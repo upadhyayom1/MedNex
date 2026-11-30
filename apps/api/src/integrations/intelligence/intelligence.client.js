@@ -16,6 +16,29 @@ const capsuleExplainResponseSchema = z.object({
   }),
 });
 
+const symptomAssessResponseSchema = z.object({
+  data: z.object({
+    urgency: z.enum(['EMERGENCY', 'URGENT', 'ROUTINE', 'SELF_CARE', 'UNCERTAIN']),
+    possibleExplanations: z
+      .array(
+        z.object({
+          label: z.string(),
+          note: z.string().optional(),
+        }),
+      )
+      .default([]),
+    guidance: z.string(),
+    ruleHits: z.array(z.string()).default([]),
+    disclaimer: z.string(),
+    seekCareWithin: z.string().nullable().optional(),
+  }),
+  meta: z.object({
+    requestId: z.string(),
+    rulesetVersion: z.string().optional(),
+    modelVersion: z.string().optional(),
+  }),
+});
+
 export class IntelligenceClient {
   constructor(options = {}) {
     this.baseUrl = options.baseUrl ?? env.INTELLIGENCE_BASE_URL;
@@ -24,29 +47,19 @@ export class IntelligenceClient {
     this.fetchImpl = options.fetchImpl ?? globalThis.fetch;
   }
 
-  async explainCapsule({ requestId, capsule }) {
+  async postInternal(path, requestId, body) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), this.timeoutMs);
 
     try {
-      const response = await this.fetchImpl(`${this.baseUrl}/internal/v1/capsules/explain`, {
+      const response = await this.fetchImpl(`${this.baseUrl}${path}`, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
           'x-service-token': this.serviceToken,
           'x-request-id': requestId,
         },
-        body: JSON.stringify({
-          requestId,
-          capsule: {
-            id: capsule.id,
-            name: capsule.name,
-            strength: capsule.strength,
-            unit: capsule.unit,
-            dosageInstructions: capsule.dosageInstructions,
-            route: capsule.route,
-          },
-        }),
+        body: JSON.stringify(body),
         signal: controller.signal,
       });
 
@@ -54,21 +67,62 @@ export class IntelligenceClient {
         return null;
       }
 
-      const json = await response.json();
-      const parsed = capsuleExplainResponseSchema.safeParse(json);
-      if (!parsed.success) {
-        return null;
-      }
-
-      return {
-        source: 'INTELLIGENCE',
-        version: parsed.data.meta.promptVersion ?? parsed.data.meta.modelVersion ?? 'v1',
-        ...parsed.data.data,
-      };
+      return await response.json();
     } catch {
       return null;
     } finally {
       clearTimeout(timer);
     }
+  }
+
+  async explainCapsule({ requestId, capsule }) {
+    const json = await this.postInternal('/internal/v1/capsules/explain', requestId, {
+      requestId,
+      capsule: {
+        id: capsule.id,
+        name: capsule.name,
+        strength: capsule.strength,
+        unit: capsule.unit,
+        dosageInstructions: capsule.dosageInstructions,
+        route: capsule.route,
+      },
+    });
+    if (!json) return null;
+
+    const parsed = capsuleExplainResponseSchema.safeParse(json);
+    if (!parsed.success) return null;
+
+    return {
+      source: 'INTELLIGENCE',
+      version: parsed.data.meta.promptVersion ?? parsed.data.meta.modelVersion ?? 'v1',
+      ...parsed.data.data,
+    };
+  }
+
+  async assessSymptoms({ requestId, assessmentId, ageBand = null, entries }) {
+    const json = await this.postInternal('/internal/v1/symptoms/assess', requestId, {
+      requestId,
+      assessmentId,
+      ageBand,
+      entries: entries.map((e) => ({
+        id: e.id,
+        symptomName: e.symptomName,
+        symptomCode: e.symptomCode,
+        severity: e.severity,
+        startedAt: e.startedAt.toISOString(),
+        endedAt: e.endedAt ? e.endedAt.toISOString() : null,
+        measuredValues: e.measuredValues ?? null,
+      })),
+    });
+    if (!json) return null;
+
+    const parsed = symptomAssessResponseSchema.safeParse(json);
+    if (!parsed.success) return null;
+
+    return {
+      modelVersion:
+        parsed.data.meta.rulesetVersion ?? parsed.data.meta.modelVersion ?? 'intelligence-v1',
+      ...parsed.data.data,
+    };
   }
 }

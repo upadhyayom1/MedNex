@@ -13,12 +13,15 @@ import { generateOpenApiDocument } from './common/openapi.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { capsulesRouter } from './modules/capsules/capsules.routes.js';
 import { careGrantsRouter } from './modules/consents/consents.routes.js';
+import { dashboardRouter } from './modules/dashboard/dashboard.routes.js';
 import { DoseScheduleService } from './modules/doses/dose-schedule.service.js';
 import { dosesRouter } from './modules/doses/doses.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
 import { notificationsRouter } from './modules/notifications/notifications.routes.js';
 import { pushSubscriptionsRouter } from './modules/notifications/push.routes.js';
 import { reminderSettingsRouter } from './modules/reminders/reminders.routes.js';
+import { symptomsRouter } from './modules/symptoms/symptoms.routes.js';
+import { timelineRouter } from './modules/timeline/timeline.routes.js';
 import { usersRouter } from './modules/users/users.routes.js';
 import { registerTimezoneChangeListener } from './modules/users/users.service.js';
 
@@ -81,6 +84,9 @@ export function createApp() {
   apiV1.use('/notifications', notificationsRouter);
   apiV1.use('/push-subscriptions', pushSubscriptionsRouter);
   apiV1.use('/reminder-settings', reminderSettingsRouter);
+  apiV1.use('/symptoms', symptomsRouter);
+  apiV1.use('/dashboard', dashboardRouter);
+  apiV1.use('/timeline', timelineRouter);
 
   app.use('/api/v1', apiV1);
 

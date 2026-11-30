@@ -194,9 +194,45 @@ def respond_assistant(
     )
     return envelope
 
+
 # ---------------------------------------------------------------------------
-# Weekly health insights endpoint (deterministic fallback – Phase 3)
+# Symptom‑risk insights endpoint (deterministic fallback – Phase 4)
 # ---------------------------------------------------------------------------
+
+from src.insights.contracts import SymptomRiskRequest, SymptomRiskEnvelope
+
+@router.post(
+    "/insights/symptom-risk",
+    response_model=SymptomRiskEnvelope,
+    dependencies=[Depends(verify_service_token)],
+)
+def generate_symptom_risk_insights(
+    payload: SymptomRiskRequest,
+    request: Request,
+    response: Response,
+    x_request_id: str | None = Header(default=None, alias="X-Request-Id"),
+) -> SymptomRiskEnvelope:
+    """Generate deterministic symptom‑risk observations.
+
+    This fallback simply echoes the supplied ``symptomTrends`` entries and flags
+    an urgent finding when any entry contains a truthy ``urgent`` or ``redFlag``
+    key.
+    """
+    req_id = _resolve_request_id(x_request_id, getattr(payload, "requestId", None))
+    request.state.request_id = req_id
+    insight_service: InsightService = request.app.state.insight_service
+    envelope = insight_service.symptom_risk(payload, req_id)
+    response.headers["X-Request-Id"] = req_id
+    log_internal_event(
+        request_id=req_id,
+        endpoint="/internal/v1/insights/symptom-risk",
+        status_code=200,
+        latency_ms=0.0,
+        model_version=envelope.meta.modelVersion,
+        ruleset_version=None,
+    )
+    return envelope
+
 
 from src.insights.service import InsightService
 from src.insights.contracts import WeeklyInsightsRequest, WeeklyInsightsEnvelope

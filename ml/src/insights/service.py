@@ -16,12 +16,64 @@ from src.insights.contracts import (
     WeeklyInsightsData,
     WeeklyInsightsEnvelope,
     WeeklyInsightsMeta,
+    SymptomRiskRequest,
+    SymptomRiskData,
+    SymptomRiskEnvelope,
+    RoutineTipsRequest,
+    RoutineTipsData,
+    RoutineTipsEnvelope,
+)
+
+    WeeklyInsightsRequest,
+    WeeklyInsightsData,
+    WeeklyInsightsEnvelope,
+    WeeklyInsightsMeta,
 )
 from src.insights.metrics import MetricVerifier, AdherenceResult
 from src.symptoms.constants import SERVICE_VERSION, DEFAULT_MODEL_VERSION
 
 
-class InsightService:
+    def symptom_risk(self, request: SymptomRiskRequest, request_id: str) -> SymptomRiskEnvelope:
+        """Deterministic symptom‑risk analysis (fallback).
+
+        The input ``symptomTrends`` is expected to be a list of opaque objects –
+        for the deterministic fallback we simply stringify each entry and flag
+        an urgent finding if any entry contains a truthy ``urgent`` key.
+        """
+        # Validate period (reuse existing helper).
+        self.validate_period(request)  # type: ignore[arg-type]
+        observations: List[str] = []
+        urgent = False
+        for entry in request.symptomTrends:
+            # ``entry`` may be any mapping; we attempt a safe string conversion.
+            try:
+                obs = str(entry)
+            except Exception:
+                obs = "<unrepresentable symptom entry>"
+            observations.append(obs)
+            # Detect urgent flag – look for a key named ``urgent`` or ``redFlag``.
+            if isinstance(entry, dict) and (
+                entry.get("urgent") or entry.get("redFlag")
+            ):
+                urgent = True
+        data = SymptomRiskData(
+            observations=observations,
+            urgentFlag=urgent,
+            model=self.MODEL_NAME,
+            promptVersion=self.PROMPT_VERSION,
+            generatedAt=datetime.utcnow(),
+            reportVersion=self.REPORT_VERSION,
+            fallback=True,
+        )
+        meta = WeeklyInsightsMeta(
+            requestId=request_id,
+            serviceVersion=SERVICE_VERSION,
+            modelVersion=DEFAULT_MODEL_VERSION,
+            promptVersion=self.PROMPT_VERSION,
+            reportVersion=self.REPORT_VERSION,
+        )
+        return SymptomRiskEnvelope(data=data, meta=meta)
+
     """Core business logic for weekly health insights.
 
     The service is deliberately pure – it does not perform any I/O, database

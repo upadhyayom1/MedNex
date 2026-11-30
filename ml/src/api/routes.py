@@ -193,3 +193,45 @@ def respond_assistant(
         urgency=envelope.data.safetyCategory.value,
     )
     return envelope
+
+# ---------------------------------------------------------------------------
+# Weekly health insights endpoint (deterministic fallback – Phase 3)
+# ---------------------------------------------------------------------------
+
+from src.insights.service import InsightService
+from src.insights.contracts import WeeklyInsightsRequest, WeeklyInsightsEnvelope
+
+@router.post(
+    "/insights/weekly",
+    response_model=WeeklyInsightsEnvelope,
+    dependencies=[Depends(verify_service_token)],
+)
+def generate_weekly_insights(
+    payload: WeeklyInsightsRequest,
+    request: Request,
+    response: Response,
+    x_request_id: str | None = Header(default=None, alias="X-Request-Id"),
+) -> WeeklyInsightsEnvelope:
+    """Generate a deterministic weekly health summary.
+
+    This implementation (Phase 3) does not call the LLM – it returns a fallback
+    report based on verified metrics only.
+    """
+    # Resolve request ID (header takes precedence).
+    req_id = _resolve_request_id(x_request_id, getattr(payload, "requestId", None))
+    request.state.request_id = req_id
+
+    insight_service: InsightService = request.app.state.insight_service
+    envelope = insight_service.generate_weekly(payload, req_id)
+    response.headers["X-Request-Id"] = req_id
+
+    # Log the internal event – similar to other endpoints.
+    log_internal_event(
+        request_id=req_id,
+        endpoint="/internal/v1/insights/weekly",
+        status_code=200,
+        latency_ms=0.0,
+        model_version=envelope.meta.modelVersion,
+        ruleset_version=None,
+    )
+    return envelope

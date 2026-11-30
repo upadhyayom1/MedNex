@@ -122,6 +122,12 @@ def create_app(
         openai_client=OpenAIClient() if llm_enabled else None,
         enable_llm=llm_enabled,
     )
+    # ---------------------------------------------------------------
+    # Insight service – deterministic fallback implementation (Phase 3)
+    # ---------------------------------------------------------------
+    from src.insights.service import InsightService
+    app.state.insight_service = InsightService()
+    # ---------------------------------------------------------------
     app.add_middleware(_RequestSizeAndIdMiddleware, max_request_bytes=settings.max_request_bytes)
 
     @app.exception_handler(SymptomServiceError)

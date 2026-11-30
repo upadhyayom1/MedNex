@@ -24,6 +24,7 @@ from src.symptoms.contracts import (
     SymptomAssessRequest,
     SymptomEntryInput,
 )
+from src.symptoms.explanations_kb import EducationalKnowledgeBase
 from src.symptoms.normalization import NormalizationResult, normalize_symptom_entries
 from src.symptoms.safety_rules import RuleEvaluationOutcome, SafetyRules
 
@@ -107,9 +108,11 @@ class TriageService:
         self,
         catalog: SymptomCatalog | None = None,
         safety_rules: SafetyRules | None = None,
+        knowledge_base: EducationalKnowledgeBase | None = None,
     ) -> None:
         self.catalog = catalog or SymptomCatalog.from_json()
         self.safety_rules = safety_rules or SafetyRules.from_json()
+        self.knowledge_base = knowledge_base or EducationalKnowledgeBase.from_json()
 
     def normalize_symptoms(
         self,
@@ -179,20 +182,46 @@ class TriageService:
         rule_outcome: RuleEvaluationOutcome,
         urgency: UrgencyLevel,
     ) -> list[PossibleExplanationItem]:
-        """Conservative placeholder explanations derived strictly from rule hits (expanded in Phase 5)."""
+        """Return curated, non-diagnostic educational possibilities without altering urgency."""
         items: list[PossibleExplanationItem] = []
+        seen_labels: set[str] = set()
+
+        def _append_unique(item: PossibleExplanationItem) -> None:
+            if item.label not in seen_labels and len(items) < 5:
+                seen_labels.add(item.label)
+                items.append(item)
+
         for rule in rule_outcome.triggered_rules:
-            items.append(
+            _append_unique(
                 PossibleExplanationItem(
                     label=f"{rule.explanation_code.replace('_', ' ').title()} (not a diagnosis)",
                     note=rule.description,
                 )
             )
-        if not items and urgency == UrgencyLevel.UNCERTAIN:
-            items.append(
+
+        if urgency == UrgencyLevel.UNCERTAIN and not items:
+            _append_unique(
                 PossibleExplanationItem(
-                    label="Insufficient or unverified symptom context (not a diagnosis)",
-                    note="Educational possibilities are omitted when symptom entries are incomplete, unsupported, or contradictory.",
+                    label="Limited educational context available (not a diagnosis)",
+                    note=(
+                        "Reliable educational possibilities cannot be provided when symptom entries "
+                        "are unsupported, incomplete, or contradictory."
+                    ),
+                )
+            )
+            return items
+
+        for entry in norm_result.normalized_entries:
+            if not entry.is_supported or entry.canonical_code is None:
+                continue
+            for kb_item in self.knowledge_base.lookup(entry.canonical_code):
+                _append_unique(kb_item)
+
+        if not items:
+            _append_unique(
+                PossibleExplanationItem(
+                    label="No curated educational summary available for this symptom entry (not a diagnosis)",
+                    note="Please discuss your symptoms with a qualified healthcare clinician.",
                 )
             )
         return items

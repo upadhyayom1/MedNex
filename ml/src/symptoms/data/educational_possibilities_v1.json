@@ -1,0 +1,60 @@
+{
+  "knowledgeBaseVersion": "symptom-kb-v1",
+  "reviewStatus": "DRAFT_REQUIRES_CLINICIAN_REVIEW",
+  "entries": {
+    "SYM_HEADACHE": [
+      {
+        "label": "Possible tension, dehydration, sleep-deficit, or migraine-related headache (not a diagnosis)",
+        "note": "Headaches have many non-specific causes; persistent, sudden severe, or worsening headaches should be reviewed by a clinician."
+      }
+    ],
+    "SYM_FEVER": [
+      {
+        "label": "Possible response to a mild viral or bacterial infection or inflammation (not a diagnosis)",
+        "note": "Temperature elevations reflect an immune response and do not identify the specific underlying cause."
+      }
+    ],
+    "SYM_COUGH": [
+      {
+        "label": "Possible upper-airway irritation, post-nasal drip, or respiratory infection (not a diagnosis)",
+        "note": "A persistent cough or cough accompanied by fever or breathing difficulty requires professional evaluation."
+      }
+    ],
+    "SYM_SORE_THROAT": [
+      {
+        "label": "Possible viral throat irritation, dry air exposure, or throat infection (not a diagnosis)",
+        "note": "Only a clinician examination or test can determine whether a bacterial cause is present."
+      }
+    ],
+    "SYM_NAUSEA_VOMITING": [
+      {
+        "label": "Possible gastrointestinal irritation, viral illness, or hydration sensitivity (not a diagnosis)",
+        "note": "Watch for inability to keep fluids down or worsening abdominal pain, which require medical review."
+      }
+    ],
+    "SYM_ABDOMINAL_PAIN": [
+      {
+        "label": "Possible digestive upset, cramping, or abdominal inflammation (not a diagnosis)",
+        "note": "Abdominal pain has a wide range of causes; severe, localized, or worsening pain needs timely medical assessment."
+      }
+    ],
+    "SYM_DIZZINESS": [
+      {
+        "label": "Possible hydration, blood-pressure fluctuation, or inner-ear balance issue (not a diagnosis)",
+        "note": "Do not drive or climb if dizzy; sudden severe dizziness or fainting requires immediate care."
+      }
+    ],
+    "SYM_RASH": [
+      {
+        "label": "Possible skin irritation, contact sensitivity, or mild allergic response (not a diagnosis)",
+        "note": "Seek emergency care immediately if a rash appears alongside breathing difficulty or facial/throat swelling."
+      }
+    ],
+    "SYM_FATIGUE": [
+      {
+        "label": "Possible inadequate rest, recovery from illness, or general physical strain (not a diagnosis)",
+        "note": "Ongoing unexplained fatigue should be discussed during a routine clinical visit."
+      }
+    ]
+  }
+}

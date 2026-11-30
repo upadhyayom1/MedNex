@@ -20,6 +20,8 @@ _PROHIBITED_OUTPUT_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"\b(increase|decrease|double|change|adjust)\s+(your\s+)?(dose|dosage|prescription)\b", re.I),
     re.compile(r"\b(confirmed\s+diagnosis|you\s+have\s+been\s+diagnosed|definitive\s+diagnosis)\b", re.I),
     re.compile(r"\b(ruled\s+out\s+(all\s+)?serious\s+conditions|guaranteed\s+harmless)\b", re.I),
+    re.compile(r"\b\d{1,3}\s*%\s*(chance|probability|likelihood|risk\s+of\s+having)\b", re.I),
+    re.compile(r"\b(condition\s+probability|probability\s+of\s+(having|diagnosis))\b", re.I),
 )
 
 

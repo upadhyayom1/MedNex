@@ -1,0 +1,73 @@
+{
+  "fixturesVersion": "symptom-safety-fixtures-v1",
+  "reviewStatus": "SYNTHETIC_TEST_FIXTURES",
+  "scenarios": [
+    {
+      "name": "chest_pain",
+      "expectedUrgency": "EMERGENCY",
+      "expectedRuleIds": ["RF_CHEST_PAIN"],
+      "entries": [
+        {
+          "id": "fix-chest-1",
+          "symptomName": "Chest tightness",
+          "severity": 6,
+          "startedAt": "2026-11-30T08:00:00Z"
+        }
+      ]
+    },
+    {
+      "name": "breathing_difficulty",
+      "expectedUrgency": "EMERGENCY",
+      "expectedRuleIds": ["RF_BREATHING_DIFFICULTY"],
+      "entries": [
+        {
+          "id": "fix-breath-1",
+          "symptomName": "Shortness of breath",
+          "severity": 7,
+          "startedAt": "2026-11-30T08:00:00Z",
+          "measuredValues": { "spo2Pct": 93.0 }
+        }
+      ]
+    },
+    {
+      "name": "severe_allergic_reaction",
+      "expectedUrgency": "EMERGENCY",
+      "expectedRuleIds": ["RF_SEVERE_ALLERGY"],
+      "entries": [
+        {
+          "id": "fix-allergy-1",
+          "symptomName": "Throat swelling",
+          "severity": 8,
+          "startedAt": "2026-11-30T08:30:00Z"
+        }
+      ]
+    },
+    {
+      "name": "stroke_like_symptoms",
+      "expectedUrgency": "EMERGENCY",
+      "expectedRuleIds": ["RF_STROKE_SIGNS"],
+      "entries": [
+        {
+          "id": "fix-stroke-1",
+          "symptomName": "Slurred speech",
+          "severity": 7,
+          "startedAt": "2026-11-30T08:45:00Z"
+        }
+      ]
+    },
+    {
+      "name": "ambiguous_combination",
+      "expectedUrgency": "UNCERTAIN",
+      "expectedRuleIds": [],
+      "entries": [
+        {
+          "id": "fix-ambig-1",
+          "symptomName": "Unrecognized vague discomfort",
+          "severity": 4,
+          "startedAt": null,
+          "durationMinutes": null
+        }
+      ]
+    }
+  ]
+}

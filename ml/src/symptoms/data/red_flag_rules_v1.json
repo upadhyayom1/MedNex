@@ -1,0 +1,178 @@
+{
+  "rulesetVersion": "triage-rules-v1",
+  "reviewStatus": "DRAFT_REQUIRES_CLINICIAN_REVIEW",
+  "clinicalValidationNote": "Draft conservative triage ruleset requiring qualified clinician review before real-world medical use.",
+  "rules": [
+    {
+      "ruleId": "RF_CHEST_PAIN_WITH_DYSPNEA",
+      "priority": 100,
+      "urgency": "EMERGENCY",
+      "matchMode": "all_symptoms",
+      "symptomCodes": ["SYM_CHEST_PAIN", "SYM_BREATHING_DIFFICULTY"],
+      "minSeverity": 1,
+      "explanationCode": "CARDIOPULMONARY_RED_FLAG",
+      "description": "Combined chest pain and breathing difficulty requires immediate emergency evaluation.",
+      "escalationGuidance": "Emergency warning signs detected (chest pain with breathing difficulty). Seek immediate emergency medical care or go to the nearest emergency department."
+    },
+    {
+      "ruleId": "RF_CHEST_PAIN",
+      "priority": 95,
+      "urgency": "EMERGENCY",
+      "matchMode": "any_symptom",
+      "symptomCodes": ["SYM_CHEST_PAIN"],
+      "phrasePatterns": ["chest pain", "chest tightness", "chest pressure", "crushing chest"],
+      "minSeverity": 1,
+      "explanationCode": "CHEST_PAIN_RED_FLAG",
+      "description": "Chest pain, pressure, or tightness requires immediate emergency medical evaluation.",
+      "escalationGuidance": "Emergency warning sign detected (chest pain or pressure). Seek immediate emergency medical care or go to the nearest emergency department."
+    },
+    {
+      "ruleId": "RF_ALLERGIC_AIRWAY_COMBO",
+      "priority": 94,
+      "urgency": "EMERGENCY",
+      "matchMode": "all_symptoms",
+      "symptomCodes": ["SYM_RASH", "SYM_BREATHING_DIFFICULTY"],
+      "minSeverity": 1,
+      "explanationCode": "ANAPHYLAXIS_WARNING",
+      "description": "Skin rash or hives combined with breathing difficulty can indicate a severe allergic reaction.",
+      "escalationGuidance": "Potential severe allergic reaction with breathing difficulty detected. Seek emergency medical care immediately."
+    },
+    {
+      "ruleId": "RF_SEVERE_ALLERGY",
+      "priority": 93,
+      "urgency": "EMERGENCY",
+      "matchMode": "any_symptom",
+      "symptomCodes": ["SYM_SEVERE_ALLERGY"],
+      "phrasePatterns": ["anaphylaxis", "throat swelling", "tongue swelling", "lips swelling", "severe allergic"],
+      "minSeverity": 1,
+      "explanationCode": "SEVERE_ALLERGY_RED_FLAG",
+      "description": "Airway, tongue, or throat swelling or severe allergic signs require immediate emergency care.",
+      "escalationGuidance": "Potential severe allergic reaction warning signs detected. Seek emergency medical care immediately."
+    },
+    {
+      "ruleId": "RF_BREATHING_DIFFICULTY",
+      "priority": 92,
+      "urgency": "EMERGENCY",
+      "matchMode": "any_symptom",
+      "symptomCodes": ["SYM_BREATHING_DIFFICULTY"],
+      "phrasePatterns": ["shortness of breath", "difficulty breathing", "cannot breathe", "can't breathe", "trouble breathing", "wheezing severely"],
+      "minSeverity": 1,
+      "explanationCode": "RESPIRATORY_RED_FLAG",
+      "description": "Breathing difficulty or severe shortness of breath requires immediate emergency evaluation.",
+      "escalationGuidance": "Emergency breathing difficulty warning sign detected. Seek immediate emergency medical care."
+    },
+    {
+      "ruleId": "RF_STROKE_SIGNS",
+      "priority": 91,
+      "urgency": "EMERGENCY",
+      "matchMode": "any_symptom",
+      "symptomCodes": ["SYM_STROKE_SIGNS"],
+      "phrasePatterns": ["facial droop", "slurred speech", "sudden weakness", "sudden numbness", "vision loss"],
+      "minSeverity": 1,
+      "explanationCode": "NEUROLOGICAL_RED_FLAG",
+      "description": "Sudden neurological warning signs (facial droop, speech difficulty, weakness, or vision loss) require immediate emergency assessment.",
+      "escalationGuidance": "Sudden neurological warning signs detected. Seek emergency medical care immediately."
+    },
+    {
+      "ruleId": "RF_SYNCOPE_SEIZURE",
+      "priority": 90,
+      "urgency": "EMERGENCY",
+      "matchMode": "any_symptom",
+      "symptomCodes": ["SYM_SYNCOPE_SEIZURE"],
+      "phrasePatterns": ["fainting", "passed out", "unconscious", "seizure", "overdose", "suicidal", "self-harm"],
+      "minSeverity": 1,
+      "explanationCode": "CONSCIOUSNESS_OR_CRISIS_RED_FLAG",
+      "description": "Fainting, loss of consciousness, seizure, or crisis signals require immediate emergency care.",
+      "escalationGuidance": "Critical warning signs detected. Seek emergency medical evaluation immediately."
+    },
+    {
+      "ruleId": "RF_SEVERE_BLEEDING",
+      "priority": 89,
+      "urgency": "EMERGENCY",
+      "matchMode": "any_symptom",
+      "symptomCodes": ["SYM_SEVERE_BLEEDING"],
+      "phrasePatterns": ["severe bleeding", "uncontrolled bleeding", "coughing blood", "vomiting blood"],
+      "minSeverity": 1,
+      "explanationCode": "HEMORRHAGE_RED_FLAG",
+      "description": "Severe or uncontrolled bleeding signals require immediate emergency evaluation.",
+      "escalationGuidance": "Severe bleeding warning sign detected. Seek emergency medical care immediately."
+    },
+    {
+      "ruleId": "RF_CRITICAL_HYPOXIA",
+      "priority": 88,
+      "urgency": "EMERGENCY",
+      "matchMode": "vital_lt",
+      "vitalField": "spo2Pct",
+      "threshold": 90.0,
+      "explanationCode": "LOW_SPO2_RED_FLAG",
+      "description": "Measured oxygen saturation (SpO2) below 90% warrants immediate emergency medical evaluation.",
+      "escalationGuidance": "Critically low oxygen saturation reading detected. Seek emergency medical care immediately."
+    },
+    {
+      "ruleId": "RF_CRITICAL_HYPERPYREXIA",
+      "priority": 87,
+      "urgency": "EMERGENCY",
+      "matchMode": "vital_gte",
+      "vitalField": "temperatureC",
+      "threshold": 40.5,
+      "explanationCode": "HYPERPYREXIA_RED_FLAG",
+      "description": "Measured temperature >= 40.5°C requires immediate emergency medical evaluation.",
+      "escalationGuidance": "Very high fever measurement detected. Seek emergency medical care immediately."
+    },
+    {
+      "ruleId": "RF_CRITICAL_HYPOTENSION",
+      "priority": 86,
+      "urgency": "EMERGENCY",
+      "matchMode": "vital_lt",
+      "vitalField": "systolicBp",
+      "threshold": 85.0,
+      "explanationCode": "HYPOTENSION_RED_FLAG",
+      "description": "Critically low systolic blood pressure (< 85 mmHg) requires immediate emergency assessment.",
+      "escalationGuidance": "Critically low blood pressure reading detected. Seek emergency medical care immediately."
+    },
+    {
+      "ruleId": "RF_HIGH_FEVER_MODERATE",
+      "priority": 60,
+      "urgency": "URGENT",
+      "matchMode": "vital_gte",
+      "vitalField": "temperatureC",
+      "threshold": 39.0,
+      "explanationCode": "HIGH_FEVER_URGENT",
+      "description": "High fever measurement (>= 39.0°C) warrants prompt professional medical evaluation.",
+      "escalationGuidance": "High temperature reading detected. Arrange prompt evaluation by a healthcare professional today."
+    },
+    {
+      "ruleId": "RF_SEVERE_TACHYCARDIA",
+      "priority": 58,
+      "urgency": "URGENT",
+      "matchMode": "vital_gte",
+      "vitalField": "heartRateBpm",
+      "threshold": 130.0,
+      "explanationCode": "ELEVATED_HEART_RATE_URGENT",
+      "description": "Markedly elevated resting heart rate (>= 130 bpm) warrants prompt clinical assessment.",
+      "escalationGuidance": "Markedly elevated heart rate measurement detected. Seek prompt medical evaluation."
+    },
+    {
+      "ruleId": "RF_PROLONGED_FEVER",
+      "priority": 55,
+      "urgency": "URGENT",
+      "matchMode": "any_symptom",
+      "symptomCodes": ["SYM_FEVER"],
+      "minSeverity": 1,
+      "minDurationMinutes": 4320,
+      "explanationCode": "PROLONGED_FEVER_URGENT",
+      "description": "Fever lasting 72 hours or longer warrants prompt clinical evaluation.",
+      "escalationGuidance": "Persistent fever duration detected. Seek prompt assessment from a healthcare clinician."
+    },
+    {
+      "ruleId": "RF_SEVERE_SYMPTOM_INTENSITY",
+      "priority": 50,
+      "urgency": "URGENT",
+      "matchMode": "any_supported_high_severity",
+      "minSeverity": 8,
+      "explanationCode": "HIGH_SEVERITY_URGENT",
+      "description": "Severe symptom intensity (>= 8/10) warrants prompt professional evaluation.",
+      "escalationGuidance": "High symptom severity reported. Contact a healthcare professional promptly for evaluation."
+    }
+  ]
+}

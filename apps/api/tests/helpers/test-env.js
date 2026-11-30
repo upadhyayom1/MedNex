@@ -12,6 +12,8 @@ export async function resetTestDatabase() {
       "idempotency_records",
       "audit_logs",
       "consent_records",
+      "assistant_messages",
+      "assistant_conversations",
       "prediction_results",
       "insight_reports",
       "calendar_event_links",

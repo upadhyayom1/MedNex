@@ -12,6 +12,7 @@ import {
 import { generateOpenApiDocument } from './common/openapi.js';
 import { adminRouter } from './modules/admin/admin.routes.js';
 import { appointmentsRouter } from './modules/appointments/appointments.routes.js';
+import { assistantRouter } from './modules/assistant/assistant.routes.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { calendarRouter } from './modules/calendar/calendar.routes.js';
 import { capsulesRouter } from './modules/capsules/capsules.routes.js';
@@ -22,7 +23,9 @@ import { DoseScheduleService } from './modules/doses/dose-schedule.service.js';
 import { dosesRouter } from './modules/doses/doses.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
 import { hospitalsRouter } from './modules/hospitals/hospitals.routes.js';
+import { insightsRouter } from './modules/insights/insights.routes.js';
 import { notificationsRouter } from './modules/notifications/notifications.routes.js';
+import { predictionsRouter } from './modules/predictions/predictions.routes.js';
 import { pushSubscriptionsRouter } from './modules/notifications/push.routes.js';
 import { reminderSettingsRouter } from './modules/reminders/reminders.routes.js';
 import { symptomsRouter } from './modules/symptoms/symptoms.routes.js';
@@ -97,6 +100,9 @@ export function createApp() {
   apiV1.use('/hospitals', hospitalsRouter);
   apiV1.use('/admin', adminRouter);
   apiV1.use('/calendar', calendarRouter);
+  apiV1.use('/predictions', predictionsRouter);
+  apiV1.use('/assistant', assistantRouter);
+  apiV1.use('/insights', insightsRouter);
 
   app.use('/api/v1', apiV1);
 

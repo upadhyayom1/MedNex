@@ -5,11 +5,13 @@ import { closeRedis, getRedis } from './config/redis.js';
 import { runCalendarSyncJob } from './jobs/calendar-sync/calendar-sync.job.js';
 import { replenishDoseWindowsJob } from './jobs/dose-materialization/dose-materialization.job.js';
 import { finalizeMissedDoseJob } from './jobs/missed-finalizer/missed-finalizer.job.js';
+import { runPredictionsJob } from './jobs/predictions/predictions.job.js';
 import { closeQueues, getBullConnection, getQueue, QUEUE_NAMES } from './jobs/queues.js';
 import {
   processReminderDelivery,
   reconcileReminders,
 } from './jobs/reminders/reminder.jobs.js';
+import { runWeeklyInsightsJob } from './jobs/weekly-insights/weekly-insights.job.js';
 
 const workers = [];
 
@@ -45,7 +47,26 @@ export function startWorkers() {
     { connection, concurrency: 3 },
   );
 
-  for (const worker of [reminderWorker, missedWorker, materializationWorker, calendarWorker]) {
+  const predictionsWorker = new Worker(
+    QUEUE_NAMES.PREDICTIONS,
+    async (job) => runPredictionsJob(job.data ?? {}),
+    { connection, concurrency: 3 },
+  );
+
+  const insightsWorker = new Worker(
+    QUEUE_NAMES.WEEKLY_INSIGHTS,
+    async (job) => runWeeklyInsightsJob(job.data ?? {}),
+    { connection, concurrency: 2 },
+  );
+
+  for (const worker of [
+    reminderWorker,
+    missedWorker,
+    materializationWorker,
+    calendarWorker,
+    predictionsWorker,
+    insightsWorker,
+  ]) {
     worker.on('failed', (job, err) => {
       logger.error(
         {
@@ -90,6 +111,13 @@ async function registerRecurringSchedules() {
     'reconcile-calendar-hourly',
     { every: 3_600_000 },
     { name: 'reconcile_calendars', data: {} },
+  );
+
+  const predQueue = getQueue(QUEUE_NAMES.PREDICTIONS);
+  await predQueue.upsertJobScheduler(
+    'refresh-predictions-6h',
+    { every: 6 * 3_600_000 },
+    { name: 'refresh_all_predictions', data: {} },
   );
 }
 

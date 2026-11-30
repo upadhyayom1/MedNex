@@ -1,0 +1,258 @@
+{
+  "version": "v1",
+  "serviceAuthHeader": "X-Service-Token",
+  "requestIdHeader": "X-Request-Id",
+  "endpoints": {
+    "predictionsBatch": {
+      "method": "POST",
+      "path": "/internal/v1/predictions/missed-dose/batch",
+      "requestExample": {
+        "requestId": "11111111-1111-4111-8111-111111111111",
+        "asOf": "2026-11-30T09:00:00.000Z",
+        "occurrences": [
+          {
+            "occurrenceId": "22222222-2222-4222-8222-222222222222",
+            "dueAt": "2026-11-30T12:30:00.000Z",
+            "timezone": "Asia/Kolkata",
+            "features": {
+              "historyCount": 28,
+              "takenLast7": 5,
+              "eligibleLast7": 7,
+              "takenLast30": 23,
+              "eligibleLast30": 28,
+              "consecutiveMisses": 1,
+              "sameHourMissRate": 0.25,
+              "sameWeekdayMissRate": 0.2,
+              "recentSnoozes": 2,
+              "minutesUntilDue": 210,
+              "scheduleRecentlyChanged": false
+            }
+          }
+        ]
+      },
+      "responseExample": {
+        "data": {
+          "results": [
+            {
+              "occurrenceId": "22222222-2222-4222-8222-222222222222",
+              "missProbability": 0.42,
+              "riskBand": "MODERATE",
+              "factors": [
+                {
+                  "code": "RECENT_MISS",
+                  "description": "1 consecutive recent missed dose"
+                }
+              ],
+              "predictionSource": "MODEL",
+              "modelVersion": "logreg-v1",
+              "featureSchemaVersion": "missed_dose_features_v1",
+              "generatedAt": "2026-11-30T09:00:01.000Z",
+              "expiresAt": "2026-11-30T12:30:00.000Z"
+            }
+          ]
+        },
+        "meta": {
+          "requestId": "11111111-1111-4111-8111-111111111111",
+          "modelVersion": "logreg-v1"
+        }
+      }
+    },
+    "symptomsAssess": {
+      "method": "POST",
+      "path": "/internal/v1/symptoms/assess",
+      "requestExample": {
+        "requestId": "33333333-3333-4333-8333-333333333333",
+        "assessmentId": "44444444-4444-4444-8444-444444444444",
+        "ageBand": "18_34",
+        "entries": [
+          {
+            "id": "55555555-5555-4555-8555-555555555555",
+            "symptomName": "Headache",
+            "symptomCode": "R51",
+            "severity": 4,
+            "startedAt": "2026-11-30T08:00:00.000Z",
+            "endedAt": null,
+            "measuredValues": { "temperatureC": 37.2 }
+          }
+        ]
+      },
+      "responseExample": {
+        "data": {
+          "urgency": "ROUTINE",
+          "possibleExplanations": [
+            { "label": "Tension or dehydration-related headache (not a diagnosis)" }
+          ],
+          "guidance": "Stay hydrated and monitor symptoms; seek care if severe or persistent.",
+          "ruleHits": [],
+          "disclaimer": "Informational triage only; not a medical diagnosis.",
+          "seekCareWithin": "24-48 hours if worsening"
+        },
+        "meta": {
+          "requestId": "33333333-3333-4333-8333-333333333333",
+          "rulesetVersion": "triage-rules-v1",
+          "modelVersion": "triage-v1"
+        }
+      }
+    },
+    "assistantRespond": {
+      "method": "POST",
+      "path": "/internal/v1/assistant/respond",
+      "requestExample": {
+        "requestId": "66666666-6666-4666-8666-666666666666",
+        "conversationId": "77777777-7777-4777-8777-777777777777",
+        "question": "How can I avoid missing my evening capsule?",
+        "priorTurns": [],
+        "consentedContext": {
+          "adherence7dPct": 80,
+          "capsules": [
+            { "name": "Vitamin D3", "dosageInstructions": "Take 1 capsule daily" }
+          ]
+        }
+      },
+      "responseExample": {
+        "data": {
+          "answer": "Setting an evening reminder 15 minutes before your scheduled time can help maintain consistency.",
+          "safetyCategory": "MEDICATION",
+          "suggestedActions": ["Review reminder settings"],
+          "disclaimerRequired": true
+        },
+        "meta": {
+          "requestId": "66666666-6666-4666-8666-666666666666",
+          "modelVersion": "gpt-assistant-v1",
+          "promptVersion": "assistant-v1"
+        }
+      }
+    },
+    "insightsWeekly": {
+      "method": "POST",
+      "path": "/internal/v1/insights/weekly",
+      "requestExample": {
+        "requestId": "88888888-8888-4888-8888-888888888888",
+        "rangerPseudonym": "ranger-anon-1",
+        "weekStart": "2026-11-23",
+        "weekEnd": "2026-11-29",
+        "eligibleDoses": 14,
+        "takenDoses": 12,
+        "missedDoses": 2,
+        "skippedDoses": 0,
+        "missedStreak": 0,
+        "symptomCount": 1,
+        "averageSeverity": 3,
+        "appointmentCount": 1
+      },
+      "responseExample": {
+        "data": {
+          "summary": "You completed 12 of 14 eligible doses this week (85.7% adherence).",
+          "highlights": ["12 doses taken on schedule"],
+          "symptomObservations": ["1 self-reported symptom logged with mild severity (3/10)."],
+          "tips": ["Keep reminders active for evening doses."],
+          "urgentFlag": false
+        },
+        "meta": {
+          "requestId": "88888888-8888-4888-8888-888888888888",
+          "modelVersion": "insights-v1",
+          "promptVersion": "weekly-v1"
+        }
+      }
+    },
+    "insightsSymptomRisk": {
+      "method": "POST",
+      "path": "/internal/v1/insights/symptom-risk",
+      "requestExample": {
+        "requestId": "99999999-9999-4999-8999-999999999999",
+        "trends": [{ "date": "2026-11-29", "count": 1, "averageSeverity": 4 }],
+        "assessmentIds": ["44444444-4444-4444-8444-444444444444"]
+      },
+      "responseExample": {
+        "data": {
+          "observations": ["Self-reported symptom severity averaged 4/10 recently."],
+          "urgency": "ROUTINE",
+          "uncertainty": "Moderate uncertainty due to limited self-reported entries; not a diagnosis."
+        },
+        "meta": {
+          "requestId": "99999999-9999-4999-8999-999999999999",
+          "promptVersion": "symptom-risk-v1"
+        }
+      }
+    },
+    "insightsRoutineTips": {
+      "method": "POST",
+      "path": "/internal/v1/insights/routine-tips",
+      "requestExample": {
+        "requestId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "adherence7dPct": 85.7,
+        "adherence30dPct": 88.0,
+        "peakMissHours": [21]
+      },
+      "responseExample": {
+        "data": {
+          "tips": ["Schedule an evening reminder 15 minutes before 21:00."]
+        },
+        "meta": {
+          "requestId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          "promptVersion": "routine-tips-v1"
+        }
+      }
+    },
+    "capsulesExplain": {
+      "method": "POST",
+      "path": "/internal/v1/capsules/explain",
+      "requestExample": {
+        "requestId": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "capsule": {
+          "id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+          "name": "Vitamin D3",
+          "strength": "1000",
+          "unit": "IU",
+          "dosageInstructions": "Take 1 capsule daily after breakfast",
+          "route": "ORAL"
+        }
+      },
+      "responseExample": {
+        "data": {
+          "plainLanguageExplanation": "Vitamin D3 1000 IU (oral) as entered: take 1 capsule daily after breakfast.",
+          "routineTips": ["Pair your morning dose with breakfast."],
+          "knownFacts": ["Entered strength: 1000 IU"],
+          "unknownFactsWarning": "Specific drug interactions are not verified here; ask your clinician or pharmacist."
+        },
+        "meta": {
+          "requestId": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+          "promptVersion": "capsule-explain-v1"
+        }
+      }
+    },
+    "healthReady": {
+      "method": "GET",
+      "path": "/internal/v1/health/ready",
+      "responseExample": {
+        "data": {
+          "status": "ready",
+          "modelStatus": "loaded",
+          "llmConfigured": true
+        },
+        "meta": {
+          "requestId": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+          "serviceVersion": "1.0.0"
+        }
+      }
+    }
+  },
+  "negativeCases": [
+    {
+      "name": "bad_schema",
+      "error": { "code": "VALIDATION_ERROR", "message": "Invalid internal payload" }
+    },
+    {
+      "name": "timeout",
+      "error": { "code": "TIMEOUT", "message": "Intelligence request exceeded deadline" }
+    },
+    {
+      "name": "service_unavailable",
+      "error": { "code": "LLM_UNAVAILABLE", "message": "Upstream model unavailable" }
+    },
+    {
+      "name": "model_untrained",
+      "fallbackBehavior": "Express uses baseline-rules-v1 or explicit fallback state"
+    }
+  ]
+}

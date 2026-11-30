@@ -1,11 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import { MapContainer, Marker, Popup, TileLayer } from 'react-leaflet';
 import L from 'leaflet';
-import { Hospital as HospitalIcon, MapPin, Navigation, Phone, Search } from 'lucide-react';
+import { Hospital as HospitalIcon, LocateFixed, MapPin, Navigation, Phone, Search } from 'lucide-react';
 import { useAppData } from '@/context/AppDataContext';
 import { StatusBadge } from '@/components/common/StatusBadge';
+import { toast } from 'sonner';
 
-// Fix default Leaflet marker icon paths in Vite
 const markerIcon = new L.Icon({
   iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
   iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
@@ -16,10 +16,13 @@ const markerIcon = new L.Icon({
 });
 
 export const HospitalsPage: React.FC = () => {
-  const { hospitals } = useAppData();
+  const { hospitals, refreshNearbyHospitals } = useAppData();
   const [search, setSearch] = useState('');
   const [maxDistance, setMaxDistance] = useState<number>(10);
   const [emergencyOnly, setEmergencyOnly] = useState(false);
+  const [center, setCenter] = useState<[number, number]>([28.6139, 77.209]);
+  const [locating, setLocating] = useState(false);
+  const [locationDenied, setLocationDenied] = useState(false);
 
   const filtered = useMemo(() => {
     return hospitals.filter((h) => {
@@ -32,44 +35,87 @@ export const HospitalsPage: React.FC = () => {
     });
   }, [hospitals, search, maxDistance, emergencyOnly]);
 
-  const center: [number, number] = [28.6139, 77.209];
+  const handleLocate = () => {
+    if (!navigator.geolocation) {
+      toast.error('Geolocation is not supported in this browser.');
+      return;
+    }
+    setLocating(true);
+    setLocationDenied(false);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const { latitude, longitude } = pos.coords;
+        setCenter([latitude, longitude]);
+        await refreshNearbyHospitals(latitude, longitude).catch(() => undefined);
+        setLocating(false);
+        toast.success('Updated nearby facilities for your area');
+      },
+      () => {
+        setLocating(false);
+        setLocationDenied(true);
+        toast.error('Location permission denied. Showing default sector facilities.');
+      }
+    );
+  };
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="font-display text-xl font-bold text-[#F8FAFC]">Nearby Hospitals</h2>
-        <p className="text-sm text-[#94A3B8]">
-          Interactive OpenStreetMap locator for emergency centers and verified clinics.
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#E5E0D5] pb-5">
+        <div>
+          <span className="editorial-kicker">OpenStreetMap Locator</span>
+          <h2 className="mt-1 font-serif-editorial text-2xl sm:text-3xl font-semibold text-[#16302B]">
+            Nearby Hospitals & Clinics
+          </h2>
+          <p className="mt-1 text-sm text-[#415953]">
+            Locate urgent care and 24/7 emergency departments without storing personal coordinates.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleLocate}
+          disabled={locating}
+          className="inline-flex items-center gap-2 rounded-full border border-[#B7D9D7] bg-[#E8F3F2] px-4 py-2 text-xs font-semibold text-[#0E7C7B] hover:bg-[#0E7C7B] hover:text-white transition-colors shrink-0"
+        >
+          <LocateFixed className="h-4 w-4" />
+          {locating ? 'Locating...' : 'Use My Location'}
+        </button>
       </div>
+
+      {locationDenied && (
+        <div className="rounded-xl border border-[#F0D6A3] bg-[#FDF4E3] px-4 py-3 text-xs text-[#6B450B]">
+          Location access was declined. You can still search facilities below or enable location
+          permissions in your browser settings.
+        </div>
+      )}
 
       {/* Filters */}
       <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center">
         <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6A7F79]" />
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search hospitals or sectors..."
-            className="w-full rounded-xl border border-slate-800 bg-[#101827] py-2 pl-9 pr-3 text-sm text-[#F8FAFC]"
+            placeholder="Search hospitals or street addresses..."
+            className="w-full rounded-full border border-[#CBD4CE] bg-white py-2 pl-9 pr-4 text-sm text-[#16302B]"
           />
         </div>
         <select
           value={maxDistance}
           onChange={(e) => setMaxDistance(Number(e.target.value))}
-          className="rounded-xl border border-slate-800 bg-[#101827] px-3 py-2 text-sm text-[#F8FAFC]"
+          className="rounded-full border border-[#CBD4CE] bg-white px-4 py-2 text-sm text-[#16302B]"
         >
           <option value={3}>Within 3 km</option>
           <option value={5}>Within 5 km</option>
           <option value={10}>Within 10 km</option>
         </select>
-        <label className="flex items-center gap-2 rounded-xl border border-slate-800 bg-[#101827] px-3.5 py-2 text-xs text-[#F8FAFC] cursor-pointer">
+        <label className="flex items-center gap-2 rounded-full border border-[#CBD4CE] bg-white px-4 py-2 text-xs font-semibold text-[#16302B] cursor-pointer">
           <input
             type="checkbox"
             checked={emergencyOnly}
             onChange={(e) => setEmergencyOnly(e.target.checked)}
-            className="h-4 w-4 rounded"
+            className="h-4 w-4 accent-[#0E7C7B]"
           />
           24/7 Emergency Only
         </label>
@@ -79,25 +125,25 @@ export const HospitalsPage: React.FC = () => {
         {/* Hospital List */}
         <div className="lg:col-span-2 space-y-3 order-2 lg:order-1">
           {filtered.length === 0 ? (
-            <div className="med-card rounded-2xl p-6 text-center text-sm text-[#94A3B8]">
-              No hospitals match your current distance or search filters.
+            <div className="med-card rounded-2xl p-6 text-center text-sm text-[#415953]">
+              No facilities match your current distance or search filters.
             </div>
           ) : (
             filtered.map((h) => (
-              <div key={h.id} className="med-card rounded-2xl p-4 space-y-2.5">
+              <article key={h.id} className="med-card rounded-2xl p-4 space-y-2.5">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2.5">
-                    <HospitalIcon className="h-4 w-4 text-[#00D4FF] shrink-0" />
-                    <h3 className="font-display text-sm font-semibold text-[#F8FAFC]">
+                    <HospitalIcon className="h-4 w-4 text-[#0E7C7B] shrink-0" />
+                    <h3 className="font-serif-editorial text-base font-semibold text-[#16302B]">
                       {h.name}
                     </h3>
                   </div>
-                  <span className="font-mono text-xs text-[#00D4FF] shrink-0">
+                  <span className="text-xs font-semibold text-[#0E7C7B] shrink-0">
                     {h.distanceKm} km
                   </span>
                 </div>
 
-                <p className="flex items-center gap-1.5 text-xs text-[#94A3B8]">
+                <p className="flex items-center gap-1.5 text-xs text-[#415953]">
                   <MapPin className="h-3.5 w-3.5 shrink-0" /> {h.address}
                 </p>
 
@@ -110,7 +156,7 @@ export const HospitalsPage: React.FC = () => {
                     {h.phone && (
                       <a
                         href={`tel:${h.phone}`}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-700 px-2.5 py-1 text-xs text-[#94A3B8] hover:text-[#F8FAFC]"
+                        className="inline-flex items-center gap-1 rounded-full border border-[#CBD4CE] bg-[#FAF9F6] px-3 py-1 text-xs font-semibold text-[#16302B] hover:border-[#0E7C7B]"
                       >
                         <Phone className="h-3 w-3" /> Call
                       </a>
@@ -119,19 +165,19 @@ export const HospitalsPage: React.FC = () => {
                       href={`https://www.openstreetmap.org/directions?to=${h.lat}%2C${h.lng}`}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1 rounded-lg bg-[#00D4FF]/15 border border-[#00D4FF]/35 px-2.5 py-1 text-xs font-medium text-[#00D4FF]"
+                      className="inline-flex items-center gap-1 rounded-full bg-[#0E7C7B] px-3 py-1 text-xs font-semibold text-white hover:bg-[#0A6261]"
                     >
                       <Navigation className="h-3 w-3" /> Directions
                     </a>
                   </div>
                 </div>
-              </div>
+              </article>
             ))
           )}
         </div>
 
         {/* Leaflet Map */}
-        <div className="lg:col-span-3 med-card-accent rounded-2xl overflow-hidden h-[420px] lg:h-[540px] order-1 lg:order-2">
+        <div className="lg:col-span-3 med-card rounded-2xl overflow-hidden h-[420px] lg:h-[540px] order-1 lg:order-2">
           <MapContainer
             center={center}
             zoom={13}

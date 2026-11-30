@@ -1,0 +1,108 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+@layer base {
+  :root {
+    --bg-primary: #080D18;
+    --bg-secondary: #101827;
+    --bg-card: #151F30;
+    --bg-elevated: #1B2840;
+    --accent-cyan: #00D4FF;
+    --accent-blue: #3478F6;
+    --status-success: #22C55E;
+    --status-warning: #F59E0B;
+    --status-danger: #EF4444;
+    --text-primary: #F8FAFC;
+    --text-secondary: #94A3B8;
+    --border-subtle: rgba(148, 163, 184, 0.14);
+    --border-cyan: rgba(0, 212, 255, 0.25);
+  }
+
+  * {
+    box-sizing: border-box;
+    border-color: var(--border-subtle);
+  }
+
+  html,
+  body,
+  #root {
+    min-height: 100%;
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+  }
+
+  .font-mono {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+}
+
+/* Subtle Morphin Grid backdrop */
+.morphin-grid-bg {
+  background-color: #080D18;
+  background-image:
+    radial-gradient(circle at 18% 0%, rgba(0, 212, 255, 0.08) 0%, transparent 45%),
+    radial-gradient(circle at 85% 12%, rgba(52, 120, 246, 0.08) 0%, transparent 40%),
+    linear-gradient(to right, rgba(0, 212, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 212, 255, 0.03) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+}
+
+.med-card {
+  background: linear-gradient(180deg, rgba(21, 31, 48, 0.92) 0%, rgba(16, 24, 39, 0.96) 100%);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  box-shadow: 0 8px 30px rgba(2, 6, 23, 0.45);
+  backdrop-filter: blur(12px);
+}
+
+.med-card-accent {
+  background: linear-gradient(180deg, rgba(21, 31, 48, 0.95) 0%, rgba(16, 24, 39, 0.98) 100%);
+  border: 1px solid rgba(0, 212, 255, 0.25);
+  box-shadow: 0 0 24px rgba(0, 212, 255, 0.06), 0 8px 30px rgba(2, 6, 23, 0.45);
+  backdrop-filter: blur(12px);
+}
+
+.energy-line {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(0, 212, 255, 0.5), rgba(52, 120, 246, 0.4), transparent);
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: #080D18;
+}
+::-webkit-scrollbar-thumb {
+  background: #1E293B;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #334155;
+}
+
+/* Leaflet dark theme adjustments */
+.leaflet-container {
+  background: #0B1221 !important;
+  font-family: 'Inter', sans-serif !important;
+}
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: #151F30 !important;
+  color: #F8FAFC !important;
+  border: 1px solid rgba(0, 212, 255, 0.25);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

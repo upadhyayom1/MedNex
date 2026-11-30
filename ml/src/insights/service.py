@@ -137,7 +137,74 @@ from src.symptoms.constants import SERVICE_VERSION, DEFAULT_MODEL_VERSION
     # ---------------------------------------------------------------------
     # Weekly summary generation – deterministic fallback.
     # ---------------------------------------------------------------------
-    def generate_weekly(self, request: WeeklyInsightsRequest, request_id: str) -> WeeklyInsightsEnvelope:
+
+    def routine_tips(self, request: RoutineTipsRequest, request_id: str) -> RoutineTipsEnvelope:
+        """Deterministic routine‑tips analysis (fallback).
+
+        Generates practical suggestions based on simple heuristics over
+        ``dailyAdherence`` and ``topReminderPatterns``.  The logic is deliberately
+        lightweight – it does not require any external data.
+        """
+        # Validate period (reuse helper).
+        self.validate_period(request)  # type: ignore[arg-type]
+
+        tips: List[str] = []
+        urgent = False
+
+        # Simple adherence‑based tip: if more than 20 % of days have low adherence.
+        low_adherence_days = 0
+        total_days = 0
+        for entry in request.dailyAdherence:
+            # Expect a mapping like {"date": "2024‑01‑01", "adherence": 75}
+            if isinstance(entry, dict) and "adherence" in entry:
+                total_days += 1
+                try:
+                    val = float(entry["adherence"])
+                except Exception:
+                    continue
+                if val < 80.0:
+                    low_adherence_days += 1
+        if total_days > 0 and low_adherence_days / total_days > 0.2:
+            tips.append(
+                "Consider reviewing your medication routine – multiple days show low adherence."
+            )
+
+        # Reminder‑pattern tip: detect frequent snoozes.
+        snooze_count = 0
+        for pattern in request.topReminderPatterns:
+            if isinstance(pattern, dict) and pattern.get("action") == "snoozed":
+                count = pattern.get("count", 0)
+                try:
+                    snooze_count += int(count)
+                except Exception:
+                    continue
+        if snooze_count >= 3:
+            tips.append(
+                "You often snooze reminders; try adjusting the reminder time to better fit your schedule."
+            )
+
+        # If no specific tip could be generated, provide a generic encouragement.
+        if not tips:
+            tips.append("Keep up the good work! Continue tracking your adherence and reminders.")
+
+        data = RoutineTipsData(
+            tips=tips,
+            urgentFlag=urgent,
+            model=self.MODEL_NAME,
+            promptVersion=self.PROMPT_VERSION,
+            generatedAt=datetime.utcnow(),
+            reportVersion=self.REPORT_VERSION,
+            fallback=True,
+        )
+        meta = WeeklyInsightsMeta(
+            requestId=request_id,
+            serviceVersion=SERVICE_VERSION,
+            modelVersion=DEFAULT_MODEL_VERSION,
+            promptVersion=self.PROMPT_VERSION,
+            reportVersion=self.REPORT_VERSION,
+        )
+        return RoutineTipsEnvelope(data=data, meta=meta)
+
         # Validate period (defensive) and metrics.
         self.validate_period(request)
         adherence = self.verify_metrics(request)

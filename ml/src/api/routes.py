@@ -195,9 +195,43 @@ def respond_assistant(
     return envelope
 
 
+
 # ---------------------------------------------------------------------------
-# Symptom‑risk insights endpoint (deterministic fallback – Phase 4)
+# Routine‑tips insights endpoint (deterministic fallback – Phase 5)
 # ---------------------------------------------------------------------------
+
+from src.insights.contracts import RoutineTipsRequest, RoutineTipsEnvelope
+
+@router.post(
+    "/insights/routine-tips",
+    response_model=RoutineTipsEnvelope,
+    dependencies=[Depends(verify_service_token)],
+)
+def generate_routine_tips_insights(
+    payload: RoutineTipsRequest,
+    request: Request,
+    response: Response,
+    x_request_id: str | None = Header(default=None, alias="X-Request-Id"),
+) -> RoutineTipsEnvelope:
+    """Generate deterministic routine‑tips based on adherence and reminder patterns.
+
+    This fallback does not call the LLM – it returns heuristic suggestions only.
+    """
+    req_id = _resolve_request_id(x_request_id, getattr(payload, "requestId", None))
+    request.state.request_id = req_id
+    insight_service: InsightService = request.app.state.insight_service
+    envelope = insight_service.routine_tips(payload, req_id)
+    response.headers["X-Request-Id"] = req_id
+    log_internal_event(
+        request_id=req_id,
+        endpoint="/internal/v1/insights/routine-tips",
+        status_code=200,
+        latency_ms=0.0,
+        model_version=envelope.meta.modelVersion,
+        ruleset_version=None,
+    )
+    return envelope
+
 
 from src.insights.contracts import SymptomRiskRequest, SymptomRiskEnvelope
 

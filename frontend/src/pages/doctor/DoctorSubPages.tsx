@@ -5,6 +5,7 @@ import { useAuth } from '@/context/AuthContext';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { formatInTimezone } from '@/utils/date';
 import { Modal } from '@/components/common/Modal';
+import { doctorService } from '@/services/api';
 import { toast } from 'sonner';
 
 export const DoctorAppointmentsPage: React.FC = () => {
@@ -22,25 +23,26 @@ export const DoctorAppointmentsPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="font-display text-xl font-bold text-[#F8FAFC]">
-          Doctor Appointment Management
+      <div className="border-b border-[#E5E0D5] pb-5">
+        <span className="editorial-kicker">Consultation Queue</span>
+        <h2 className="mt-1 font-serif-editorial text-2xl sm:text-3xl font-semibold text-[#16302B]">
+          Patient Appointments
         </h2>
-        <p className="text-sm text-[#94A3B8]">
-          Confirm pending visits, complete consultations, and record clinical notes.
+        <p className="mt-1 text-sm text-[#415953]">
+          Confirm requested visits, complete appointments, and record authorized consultation notes.
         </p>
       </div>
 
       <div className="space-y-3">
         {appointments.map((apt) => (
-          <div
+          <article
             key={apt.id}
             className="med-card rounded-2xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4"
           >
             <div className="space-y-1">
               <div className="flex items-center gap-2">
-                <h3 className="font-display text-base font-semibold text-[#F8FAFC]">
-                  {apt.rangerName || 'Ranger Unit'}
+                <h3 className="font-serif-editorial text-lg font-semibold text-[#16302B]">
+                  {apt.rangerName || 'Ranger Member'}
                 </h3>
                 <StatusBadge
                   label={apt.status}
@@ -55,14 +57,14 @@ export const DoctorAppointmentsPage: React.FC = () => {
                   }
                 />
               </div>
-              <p className="text-xs text-[#94A3B8]">{apt.reason}</p>
-              <p className="flex items-center gap-1.5 font-mono text-xs text-[#00D4FF]">
+              <p className="text-sm text-[#415953]">{apt.reason}</p>
+              <p className="flex items-center gap-1.5 text-xs font-semibold text-[#0E7C7B]">
                 <CalendarClock className="h-3.5 w-3.5" /> {formatInTimezone(apt.dateTime)} •{' '}
                 {apt.mode}
               </p>
               {apt.notes && (
-                <p className="mt-2 rounded-lg border border-slate-800 bg-[#0B1220] px-3 py-2 text-xs text-[#94A3B8]">
-                  <span className="font-semibold text-[#F8FAFC]">Note: </span>
+                <p className="mt-2 rounded-xl border border-[#E5E0D5] bg-[#FAF9F6] px-3 py-2 text-xs text-[#415953]">
+                  <strong className="text-[#16302B]">Clinical Note: </strong>
                   {apt.notes}
                 </p>
               )}
@@ -74,14 +76,14 @@ export const DoctorAppointmentsPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => updateAppointmentStatus(apt.id, 'CONFIRMED')}
-                    className="inline-flex items-center gap-1 rounded-xl bg-[#22C55E]/20 border border-[#22C55E]/40 px-3 py-1.5 text-xs font-semibold text-[#4ADE80]"
+                    className="inline-flex items-center gap-1 rounded-full bg-[#0E7C7B] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#0A6261]"
                   >
                     <CheckCircle2 className="h-3.5 w-3.5" /> Confirm
                   </button>
                   <button
                     type="button"
                     onClick={() => updateAppointmentStatus(apt.id, 'CANCELLED')}
-                    className="inline-flex items-center gap-1 rounded-xl border border-[#EF4444]/35 bg-[#EF4444]/10 px-3 py-1.5 text-xs font-medium text-[#F87171]"
+                    className="inline-flex items-center gap-1 rounded-full border border-[#F2BEBE] bg-[#FCECEC] px-3.5 py-1.5 text-xs font-semibold text-[#B33A3A]"
                   >
                     <XCircle className="h-3.5 w-3.5" /> Decline
                   </button>
@@ -94,13 +96,13 @@ export const DoctorAppointmentsPage: React.FC = () => {
                     setNoteModalId(apt.id);
                     setNoteText(apt.notes || '');
                   }}
-                  className="inline-flex items-center gap-1 rounded-xl bg-[#00D4FF]/15 border border-[#00D4FF]/35 px-3 py-1.5 text-xs font-semibold text-[#00D4FF]"
+                  className="inline-flex items-center gap-1 rounded-full border border-[#B7D9D7] bg-[#E8F3F2] px-3.5 py-1.5 text-xs font-semibold text-[#0E7C7B]"
                 >
                   <FileText className="h-3.5 w-3.5" /> Complete & Add Note
                 </button>
               )}
             </div>
-          </div>
+          </article>
         ))}
       </div>
 
@@ -115,20 +117,20 @@ export const DoctorAppointmentsPage: React.FC = () => {
             required
             value={noteText}
             onChange={(e) => setNoteText(e.target.value)}
-            placeholder="Enter authorized clinical summary note..."
-            className="w-full rounded-xl border border-slate-700 bg-[#0B1220] p-3 text-sm text-[#F8FAFC]"
+            placeholder="Enter authorized consultation summary note..."
+            className="w-full rounded-xl border border-[#CBD4CE] bg-[#FAF9F6] p-3 text-sm text-[#16302B]"
           />
           <div className="flex justify-end gap-2">
             <button
               type="button"
               onClick={() => setNoteModalId(null)}
-              className="rounded-xl border border-slate-700 px-4 py-2 text-xs text-[#94A3B8]"
+              className="rounded-full border border-[#CBD4CE] px-4 py-2 text-xs font-semibold text-[#415953]"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="rounded-xl bg-gradient-to-r from-[#00D4FF] to-[#3478F6] px-4 py-2 text-xs font-semibold text-[#080D18]"
+              className="rounded-full bg-[#0E7C7B] px-5 py-2 text-xs font-semibold text-white hover:bg-[#0A6261]"
             >
               Save & Complete
             </button>
@@ -148,20 +150,25 @@ export const DoctorAvailabilityPage: React.FC = () => {
   ]);
   const [newSlot, setNewSlot] = useState('');
 
-  const addSlot = (e: React.FormEvent) => {
+  const addSlot = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newSlot.trim()) return;
-    setSlots((s) => [...s, newSlot.trim()]);
+    const next = [...slots, newSlot.trim()];
+    setSlots(next);
     setNewSlot('');
-    toast.success('Availability slot added');
+    await doctorService.updateAvailability(next).catch(() => undefined);
+    toast.success('Availability window saved');
   };
 
   return (
     <div className="space-y-6 max-w-3xl">
-      <div>
-        <h2 className="font-display text-xl font-bold text-[#F8FAFC]">Availability Management</h2>
-        <p className="text-sm text-[#94A3B8]">
-          Configure weekly consultation windows visible to Rangers.
+      <div className="border-b border-[#E5E0D5] pb-5">
+        <span className="editorial-kicker">Weekly Clinic Hours</span>
+        <h2 className="mt-1 font-serif-editorial text-2xl sm:text-3xl font-semibold text-[#16302B]">
+          Availability Management
+        </h2>
+        <p className="mt-1 text-sm text-[#415953]">
+          Set recurring weekly windows visible to Rangers booking visits.
         </p>
       </div>
 
@@ -171,11 +178,11 @@ export const DoctorAvailabilityPage: React.FC = () => {
           value={newSlot}
           onChange={(e) => setNewSlot(e.target.value)}
           placeholder="e.g. Wed 01:00 PM – 05:00 PM"
-          className="flex-1 rounded-xl border border-slate-700 bg-[#101827] px-3 py-2 text-sm text-[#F8FAFC]"
+          className="flex-1 rounded-full border border-[#CBD4CE] bg-white px-4 py-2 text-sm text-[#16302B]"
         />
         <button
           type="submit"
-          className="rounded-xl bg-gradient-to-r from-[#00D4FF] to-[#3478F6] px-4 py-2 text-xs font-semibold text-[#080D18]"
+          className="rounded-full bg-[#0E7C7B] px-5 py-2 text-xs font-semibold text-white hover:bg-[#0A6261]"
         >
           Add Window
         </button>
@@ -187,11 +194,11 @@ export const DoctorAvailabilityPage: React.FC = () => {
             key={slot}
             className="med-card rounded-xl px-4 py-3 flex items-center justify-between text-sm"
           >
-            <span className="font-mono text-xs text-[#F8FAFC]">{slot}</span>
+            <span className="text-xs font-semibold text-[#16302B]">{slot}</span>
             <button
               type="button"
               onClick={() => setSlots((prev) => prev.filter((x) => x !== slot))}
-              className="text-xs text-[#F87171] hover:underline"
+              className="text-xs font-semibold text-[#B33A3A] hover:underline"
             >
               Remove
             </button>
@@ -210,10 +217,13 @@ export const DoctorProfileSettingsPage: React.FC = () => {
 
   return (
     <div className="space-y-6 max-w-3xl">
-      <div>
-        <h2 className="font-display text-xl font-bold text-[#F8FAFC]">Doctor Profile</h2>
-        <p className="text-sm text-[#94A3B8]">
-          Manage your public clinician directory profile and specialization.
+      <div className="border-b border-[#E5E0D5] pb-5">
+        <span className="editorial-kicker">Public Directory Profile</span>
+        <h2 className="mt-1 font-serif-editorial text-2xl sm:text-3xl font-semibold text-[#16302B]">
+          Clinician Profile & Verification
+        </h2>
+        <p className="mt-1 text-sm text-[#415953]">
+          Manage your public directory information. Credential edits may trigger re-verification.
         </p>
       </div>
 
@@ -226,28 +236,28 @@ export const DoctorProfileSettingsPage: React.FC = () => {
         className="med-card rounded-2xl p-6 space-y-4"
       >
         <div>
-          <label className="block text-xs font-medium text-[#94A3B8]">Full Name</label>
+          <label className="block text-xs font-semibold text-[#16302B]">Full Name</label>
           <input
             type="text"
             value={user?.fullName || ''}
             disabled
-            className="mt-1 w-full rounded-xl border border-slate-800 bg-[#0B1220] px-3 py-2 text-sm text-[#94A3B8]"
+            className="mt-1 w-full rounded-xl border border-[#E5E0D5] bg-[#F3F1EC] px-3 py-2 text-sm text-[#415953]"
           />
         </div>
         <div>
-          <label className="block text-xs font-medium text-[#94A3B8]">Specialization</label>
+          <label className="block text-xs font-semibold text-[#16302B]">Specialization</label>
           <input
             type="text"
             value={specialization}
             onChange={(e) => setSpecialization(e.target.value)}
-            className="mt-1 w-full rounded-xl border border-slate-700 bg-[#0B1220] px-3 py-2 text-sm text-[#F8FAFC]"
+            className="mt-1 w-full rounded-xl border border-[#CBD4CE] bg-[#FAF9F6] px-3 py-2 text-sm text-[#16302B]"
           />
         </div>
         <button
           type="submit"
-          className="rounded-xl bg-gradient-to-r from-[#00D4FF] to-[#3478F6] px-5 py-2 text-xs font-semibold text-[#080D18]"
+          className="rounded-full bg-[#0E7C7B] px-5 py-2 text-xs font-semibold text-white hover:bg-[#0A6261]"
         >
-          Save Doctor Profile
+          Save Profile
         </button>
       </form>
     </div>

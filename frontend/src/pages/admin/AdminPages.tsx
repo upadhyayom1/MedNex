@@ -7,6 +7,7 @@ import {
   ServerCog,
   ShieldAlert,
   Users,
+  XCircle,
 } from 'lucide-react';
 import { useAppData } from '@/context/AppDataContext';
 import { AuditLogEntry } from '@/types';
@@ -26,72 +27,86 @@ export const AdminDashboardPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <section className="med-card-accent rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <section className="med-card rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="font-display text-2xl font-bold text-[#F8FAFC]">
-            Health Admin Operations Console
+          <span className="editorial-kicker">Platform Operations</span>
+          <h2 className="mt-1 font-serif-editorial text-2xl sm:text-3xl font-semibold text-[#16302B]">
+            Health Admin Operations Overview
           </h2>
-          <p className="text-sm text-[#94A3B8]">
-            Operational telemetry, doctor verification, and queue health. Private clinical notes and
-            patient records are strictly excluded.
+          <p className="mt-1 text-sm text-[#415953]">
+            Operational metrics, clinician verification, and queue health. Private clinical notes,
+            symptoms, and prescriptions are strictly excluded.
           </p>
         </div>
-        <StatusBadge label="Operational Only" variant="cyan" />
+        <StatusBadge label="Operational Metadata Only" variant="cyan" />
       </section>
 
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard label="Registered Users" value={adminUsers.length} subtext={`${totalRangers} Rangers`} icon={Users} accent="cyan" />
         <StatCard label="Verified Doctors" value={verifiedDoctors} subtext={`${pendingDoctors.length} pending`} icon={FileCheck2} accent="success" />
-        <StatCard label="System Health" value="99.2%" subtext="4 active BullMQ queues" icon={Activity} accent="blue" />
-        <StatCard label="Failed Jobs / Syncs" value={failedNotifications} subtext="Last 24h window" icon={ServerCog} accent={failedNotifications > 5 ? 'danger' : 'warning'} />
+        <StatCard label="System Health" value="99.2%" subtext="4 active job queues" icon={Activity} accent="blue" />
+        <StatCard
+          label="Failed Jobs / Syncs"
+          value={failedNotifications}
+          subtext="Last 24h window"
+          icon={ServerCog}
+          accent={failedNotifications > 5 ? 'danger' : 'warning'}
+        />
       </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Pending Doctor Verifications */}
-        <section className="med-card rounded-2xl p-5 space-y-4">
-          <h3 className="font-display text-base font-semibold text-[#F8FAFC]">
+        <section className="med-card rounded-2xl p-5 sm:p-6 space-y-4">
+          <h3 className="font-serif-editorial text-xl font-semibold text-[#16302B]">
             Pending Doctor Verifications
           </h3>
           {pendingDoctors.length === 0 ? (
-            <p className="text-xs text-[#94A3B8]">All doctor accounts are verified.</p>
+            <p className="text-xs text-[#415953]">All clinician applications are reviewed.</p>
           ) : (
             pendingDoctors.map((doc) => (
               <div
                 key={doc.id}
-                className="rounded-xl border border-slate-800 bg-[#0B1220]/70 p-4 flex items-center justify-between gap-3"
+                className="rounded-xl border border-[#E5E0D5] bg-[#FAF9F6] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
               >
                 <div>
-                  <p className="text-sm font-semibold text-[#F8FAFC]">{doc.fullName}</p>
-                  <p className="text-xs text-[#94A3B8]">
+                  <p className="text-sm font-semibold text-[#16302B]">{doc.fullName}</p>
+                  <p className="text-xs text-[#415953]">
                     {doc.specialization} • {doc.email}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => verifyDoctor(doc.id)}
-                  className="inline-flex items-center gap-1 rounded-xl bg-[#22C55E]/20 border border-[#22C55E]/40 px-3 py-1.5 text-xs font-semibold text-[#4ADE80]"
-                >
-                  <CheckCircle2 className="h-3.5 w-3.5" /> Verify
-                </button>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => verifyDoctor(doc.id, 'APPROVED')}
+                    className="inline-flex items-center gap-1 rounded-full bg-[#0E7C7B] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#0A6261]"
+                  >
+                    <CheckCircle2 className="h-3.5 w-3.5" /> Approve
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => verifyDoctor(doc.id, 'REJECTED')}
+                    className="inline-flex items-center gap-1 rounded-full border border-[#F2BEBE] bg-[#FCECEC] px-3 py-1.5 text-xs font-semibold text-[#B33A3A]"
+                  >
+                    <XCircle className="h-3.5 w-3.5" /> Reject
+                  </button>
+                </div>
               </div>
             ))
           )}
         </section>
 
-        {/* Background Jobs */}
-        <section className="med-card rounded-2xl p-5 space-y-4">
-          <h3 className="font-display text-base font-semibold text-[#F8FAFC]">
-            Background Job & Sync Status
+        <section className="med-card rounded-2xl p-5 sm:p-6 space-y-4">
+          <h3 className="font-serif-editorial text-xl font-semibold text-[#16302B]">
+            Background Job & Sync Health
           </h3>
           <div className="space-y-2.5">
             {systemJobs.map((job) => (
               <div
                 key={job.name}
-                className="rounded-xl border border-slate-800 bg-[#0B1220]/70 px-4 py-3 flex items-center justify-between text-xs"
+                className="rounded-xl border border-[#E5E0D5] bg-[#FAF9F6] px-4 py-3 flex items-center justify-between text-xs"
               >
                 <div>
-                  <p className="font-mono font-semibold text-[#F8FAFC]">{job.name}</p>
-                  <p className="text-[#94A3B8]">
+                  <p className="font-semibold text-[#16302B]">{job.name}</p>
+                  <p className="text-[#415953]">
                     Processed: {job.processedCount} • Failed: {job.failedCount}
                   </p>
                 </div>
@@ -105,17 +120,17 @@ export const AdminDashboardPage: React.FC = () => {
         </section>
       </div>
 
-      {/* Restricted Audit Logs */}
-      <section className="med-card rounded-2xl p-5">
+      {/* Audit Logs */}
+      <section className="med-card rounded-2xl p-5 sm:p-6">
         <div className="flex items-center gap-2 mb-3">
-          <ShieldAlert className="h-4 w-4 text-[#00D4FF]" />
-          <h3 className="font-display text-base font-semibold text-[#F8FAFC]">
-            Restricted Audit Metadata
+          <ShieldAlert className="h-4 w-4 text-[#0E7C7B]" />
+          <h3 className="font-serif-editorial text-xl font-semibold text-[#16302B]">
+            Restricted Audit Activity
           </h3>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-slate-800 text-[#94A3B8] uppercase">
+            <thead className="border-b border-[#E5E0D5] text-[#6A7F79] uppercase tracking-wider">
               <tr>
                 <th className="pb-2.5 pr-4">Actor Role</th>
                 <th className="pb-2.5 pr-4">Action</th>
@@ -124,15 +139,13 @@ export const AdminDashboardPage: React.FC = () => {
                 <th className="pb-2.5">Outcome</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/70">
+            <tbody className="divide-y divide-[#E5E0D5]">
               {auditLogs.map((log) => (
-                <tr key={log.id} className="hover:bg-white/[0.02]">
-                  <td className="py-2.5 pr-4 font-mono text-[#A6C965]">{log.actorRole}</td>
-                  <td className="py-2.5 pr-4 font-mono text-[#F2F4EF]">{log.action}</td>
-                  <td className="py-2.5 pr-4 text-[#9CA396]">{log.targetType}</td>
-                  <td className="py-2.5 pr-4 font-mono text-[#9CA396]">
-                    {formatInTimezone(log.timestamp)}
-                  </td>
+                <tr key={log.id} className="hover:bg-[#FAF9F6]">
+                  <td className="py-2.5 pr-4 font-semibold text-[#0E7C7B]">{log.actorRole}</td>
+                  <td className="py-2.5 pr-4 font-medium text-[#16302B]">{log.action}</td>
+                  <td className="py-2.5 pr-4 text-[#415953]">{log.targetType}</td>
+                  <td className="py-2.5 pr-4 text-[#415953]">{formatInTimezone(log.timestamp)}</td>
                   <td className="py-2.5 flex items-center gap-2">
                     <StatusBadge
                       label={log.status}
@@ -141,9 +154,9 @@ export const AdminDashboardPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setSelectedAudit(log)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-white/10 px-2 py-0.5 text-[11px] text-[#9CA396] hover:text-[#F2F4EF]"
+                      className="inline-flex items-center gap-1 rounded-full border border-[#CBD4CE] px-2.5 py-0.5 text-[11px] font-semibold text-[#415953] hover:text-[#16302B]"
                     >
-                      <Eye className="h-3 w-3" /> JSON
+                      <Eye className="h-3 w-3" /> Details
                     </button>
                   </td>
                 </tr>
@@ -156,11 +169,11 @@ export const AdminDashboardPage: React.FC = () => {
       <Modal
         open={Boolean(selectedAudit)}
         onClose={() => setSelectedAudit(null)}
-        title="Forensic Audit Payload"
-        subtitle="Operational metadata only — clinical payloads are redacted."
+        title="Audit Event Metadata"
+        subtitle="Operational metadata only — clinical payloads are never exposed."
       >
         {selectedAudit && (
-          <pre className="rounded-xl border border-white/10 bg-[#0B0D0A] p-4 font-mono text-xs text-[#A6C965] overflow-x-auto">
+          <pre className="rounded-xl border border-[#E5E0D5] bg-[#FAF9F6] p-4 font-mono text-xs text-[#16302B] overflow-x-auto">
             {JSON.stringify(
               {
                 id: selectedAudit.id,
@@ -186,16 +199,19 @@ export const AdminUsersPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="font-display text-xl font-bold text-[#F8FAFC]">User Management</h2>
-        <p className="text-sm text-[#94A3B8]">
-          Manage account status and clinician verification without accessing clinical records.
+      <div className="border-b border-[#E5E0D5] pb-5">
+        <span className="editorial-kicker">Account Directory</span>
+        <h2 className="mt-1 font-serif-editorial text-2xl sm:text-3xl font-semibold text-[#16302B]">
+          User & Verification Management
+        </h2>
+        <p className="mt-1 text-sm text-[#415953]">
+          Manage account status and clinician onboarding without access to personal medical records.
         </p>
       </div>
 
       <div className="med-card rounded-2xl p-5 overflow-x-auto">
         <table className="w-full text-left text-xs">
-          <thead className="border-b border-slate-800 text-[#94A3B8] uppercase">
+          <thead className="border-b border-[#E5E0D5] text-[#6A7F79] uppercase tracking-wider">
             <tr>
               <th className="pb-3 pr-4">Name</th>
               <th className="pb-3 pr-4">Email</th>
@@ -204,12 +220,12 @@ export const AdminUsersPage: React.FC = () => {
               <th className="pb-3">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-800/70">
+          <tbody className="divide-y divide-[#E5E0D5]">
             {adminUsers.map((u) => (
-              <tr key={u.id}>
-                <td className="py-3 pr-4 font-medium text-[#F8FAFC]">{u.fullName}</td>
-                <td className="py-3 pr-4 text-[#94A3B8]">{u.email}</td>
-                <td className="py-3 pr-4 font-mono text-[#00D4FF]">{u.role}</td>
+              <tr key={u.id} className="hover:bg-[#FAF9F6]">
+                <td className="py-3 pr-4 font-semibold text-[#16302B]">{u.fullName}</td>
+                <td className="py-3 pr-4 text-[#415953]">{u.email}</td>
+                <td className="py-3 pr-4 font-semibold text-[#0E7C7B]">{u.role}</td>
                 <td className="py-3 pr-4">
                   <StatusBadge
                     label={u.status}
@@ -226,8 +242,8 @@ export const AdminUsersPage: React.FC = () => {
                   {u.role === 'DOCTOR' && !u.doctorVerified && (
                     <button
                       type="button"
-                      onClick={() => verifyDoctor(u.id)}
-                      className="rounded-lg bg-[#22C55E]/20 border border-[#22C55E]/40 px-2.5 py-1 text-[11px] font-semibold text-[#4ADE80]"
+                      onClick={() => verifyDoctor(u.id, 'APPROVED')}
+                      className="rounded-full bg-[#0E7C7B] px-3 py-1 text-[11px] font-semibold text-white"
                     >
                       Verify
                     </button>
@@ -235,7 +251,7 @@ export const AdminUsersPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => toggleUserStatus(u.id)}
-                    className="rounded-lg border border-slate-700 px-2.5 py-1 text-[11px] text-[#94A3B8] hover:text-[#F8FAFC]"
+                    className="rounded-full border border-[#CBD4CE] px-3 py-1 text-[11px] font-semibold text-[#415953] hover:text-[#16302B]"
                   >
                     {u.status === 'ACTIVE' ? 'Suspend' : 'Activate'}
                   </button>

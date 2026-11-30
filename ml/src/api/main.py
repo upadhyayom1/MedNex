@@ -11,6 +11,7 @@ from fastapi.responses import JSONResponse
 from src.api.config import ApiSettings
 from src.api.logging import log_internal_event
 from src.api.routes import router as internal_router
+from src.assistant.service import AssistantService
 from src.symptoms.constants import ErrorCode
 from src.symptoms.contracts import ErrorDetail, ErrorEnvelope
 from src.symptoms.exceptions import SymptomServiceError
@@ -97,6 +98,7 @@ class _RequestSizeAndIdMiddleware:
 def create_app(
     *,
     triage_service: TriageService | None = None,
+    assistant_service: AssistantService | None = None,
     service_token: str | None = None,
     enable_llm: bool | None = None,
 ) -> FastAPI:
@@ -113,6 +115,10 @@ def create_app(
     app.state.service_token = settings.service_token
     app.state.max_request_bytes = settings.max_request_bytes
     app.state.triage_service = triage_service or TriageService(
+        openai_client=OpenAIClient() if llm_enabled else None,
+        enable_llm=llm_enabled,
+    )
+    app.state.assistant_service = assistant_service or AssistantService(
         openai_client=OpenAIClient() if llm_enabled else None,
         enable_llm=llm_enabled,
     )

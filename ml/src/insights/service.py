@@ -84,7 +84,10 @@ from src.symptoms.constants import SERVICE_VERSION, DEFAULT_MODEL_VERSION
     MODEL_NAME = "deterministic-fallback"
     PROMPT_VERSION = "none"  # No prompt used in the deterministic fallback.
 
-    def __init__(self) -> None:
+    def __init__(self, openai_client: OpenAIClient | None = None) -> None:
+        # OpenAI client may be None if LLM disabled; deterministic fallback is always available.
+        self.openai_client = openai_client
+
         # No state needed for the deterministic implementation.
         pass
 

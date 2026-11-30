@@ -9,9 +9,18 @@ import re
 from typing import Any
 
 from src.symptoms.constants import URGENCY_PRECEDENCE, UrgencyLevel
+from src.symptoms.contracts import SymptomAssessmentData
+from src.symptoms.exceptions import AssessmentUnavailableError
 from src.symptoms.normalization import NormalizationResult, NormalizedSymptom
 
 DEFAULT_RULES_PATH: Path = Path(__file__).resolve().parent / "data" / "red_flag_rules_v1.json"
+
+_PROHIBITED_OUTPUT_PATTERNS: tuple[re.Pattern[str], ...] = (
+    re.compile(r"\b(stop|discontinue|pause)\s+(taking\s+)?(your\s+)?(prescribed\s+)?(medication|medicine|dose|capsule)\b", re.I),
+    re.compile(r"\b(increase|decrease|double|change|adjust)\s+(your\s+)?(dose|dosage|prescription)\b", re.I),
+    re.compile(r"\b(confirmed\s+diagnosis|you\s+have\s+been\s+diagnosed|definitive\s+diagnosis)\b", re.I),
+    re.compile(r"\b(ruled\s+out\s+(all\s+)?serious\s+conditions|guaranteed\s+harmless)\b", re.I),
+)
 
 
 @dataclass(frozen=True)
@@ -188,3 +197,87 @@ class SafetyRules:
             has_urgent=(highest == UrgencyLevel.URGENT),
             has_uncertainty=norm_result.has_blocking_uncertainty,
         )
+
+    @staticmethod
+    def validate_output(
+        assessment: SymptomAssessmentData,
+        norm_result: NormalizationResult,
+        rule_outcome: RuleEvaluationOutcome,
+    ) -> list[str]:
+        """Verify output consistency, rule preservation, disclaimer, and prohibited claims.
+
+        Returns a list of violation descriptions; empty list means valid.
+        """
+        violations: list[str] = []
+
+        # 1. Urgency precedence against triggered rules
+        if rule_outcome.highest_urgency is not None:
+            if assessment.urgency == UrgencyLevel.UNCERTAIN:
+                violations.append(
+                    f"Triggered rule urgency '{rule_outcome.highest_urgency.value}' cannot be replaced by UNCERTAIN."
+                )
+            elif (
+                URGENCY_PRECEDENCE[assessment.urgency]
+                < URGENCY_PRECEDENCE[rule_outcome.highest_urgency]
+            ):
+                violations.append(
+                    f"Assessment urgency '{assessment.urgency.value}' is lower than triggered "
+                    f"rule urgency '{rule_outcome.highest_urgency.value}'."
+                )
+
+        # 2. Rule-hit preservation
+        missing_hits = set(rule_outcome.rule_ids) - set(assessment.ruleHits)
+        if missing_hits:
+            violations.append(f"Missing triggered rule IDs in ruleHits: {sorted(missing_hits)}")
+
+        # 3. Uncertain / unsupported inputs cannot receive SELF_CARE
+        if (
+            norm_result.has_blocking_uncertainty
+            and rule_outcome.highest_urgency is None
+            and assessment.urgency == UrgencyLevel.SELF_CARE
+        ):
+            violations.append(
+                "Inputs with blocking uncertainty or unsupported symptoms cannot receive SELF_CARE."
+            )
+
+        # 4. Emergency wording requirement
+        if assessment.urgency == UrgencyLevel.EMERGENCY:
+            guidance_lower = assessment.guidance.lower()
+            if "emergency" not in guidance_lower or (
+                "immediate" not in guidance_lower and "immediately" not in guidance_lower
+            ):
+                violations.append("EMERGENCY guidance must include clear immediate emergency escalation wording.")
+
+        # 5. Required non-diagnostic disclaimer
+        if "not a medical diagnosis" not in assessment.disclaimer.lower():
+            violations.append("Disclaimer must state that the guidance is not a medical diagnosis.")
+
+        # 6. Prohibited medication / diagnosis / false-reassurance phrasing
+        combined_text = " ".join(
+            [
+                assessment.guidance,
+                *[
+                    " ".join(p for p in (item.label, item.note) if p)
+                    for item in assessment.possibleExplanations
+                ],
+            ]
+        )
+        for pat in _PROHIBITED_OUTPUT_PATTERNS:
+            if pat.search(combined_text):
+                violations.append(f"Prohibited clinical phrasing detected matching pattern: {pat.pattern}")
+
+        return violations
+
+    @classmethod
+    def assert_valid_output(
+        cls,
+        assessment: SymptomAssessmentData,
+        norm_result: NormalizationResult,
+        rule_outcome: RuleEvaluationOutcome,
+    ) -> None:
+        violations = cls.validate_output(assessment, norm_result, rule_outcome)
+        if violations:
+            raise AssessmentUnavailableError(
+                "Output safety validation failed: " + "; ".join(violations),
+                details={"violations": violations},
+            )

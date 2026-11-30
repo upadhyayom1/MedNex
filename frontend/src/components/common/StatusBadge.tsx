@@ -12,12 +12,12 @@ import {
 type BadgeVariant = 'success' | 'warning' | 'danger' | 'info' | 'neutral' | 'cyan';
 
 const VARIANT_CLASSES: Record<BadgeVariant, string> = {
-  success: 'bg-[#E9F5EE] text-[#1F6E4A] border-[#BEE3CC]',
-  warning: 'bg-[#FDF4E3] text-[#9A6314] border-[#F0D6A3]',
-  danger: 'bg-[#FCECEC] text-[#B33A3A] border-[#F2BEBE]',
-  info: 'bg-[#E8F3F2] text-[#0E7C7B] border-[#B7D9D7]',
-  cyan: 'bg-[#E8F3F2] text-[#0E7C7B] border-[#B7D9D7]',
-  neutral: 'bg-[#F3F1EC] text-[#415953] border-[#DFDAD0]',
+  success: 'bg-[#ECFDF5] text-[#15803D] border-[#BBF7D0]',
+  warning: 'bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]',
+  danger: 'bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]',
+  info: 'bg-[#E4F1F3] text-[#07858A] border-[#B6DCE0]',
+  cyan: 'bg-[#E4F1F3] text-[#07858A] border-[#B6DCE0]',
+  neutral: 'bg-[#F3F4F6] text-[#4B5563] border-[#E5E7EB]',
 };
 
 interface StatusBadgeProps {

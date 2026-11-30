@@ -3,26 +3,22 @@
 
 @layer base {
   :root {
-    --bg-canvas: #FAF9F6;
-    --bg-linen: #F3F1EC;
-    --bg-surface: #FFFFFF;
-    --bg-teal-soft: #E8F3F2;
-    --bg-sage-soft: #EEF4EE;
-    --border-hairline: #E5E0D5;
-    --border-strong: #CBD4CE;
-    --ink-primary: #16302B;
-    --ink-secondary: #415953;
-    --ink-muted: #6A7F79;
-    --teal-primary: #0E7C7B;
-    --teal-hover: #0A6261;
-    --emerald-ok: #1F6E4A;
-    --amber-warn: #9A6314;
-    --crimson-danger: #B33A3A;
+    --bg-canvas: #FFFFFF;
+    --bg-subtle: #F7F9F9;
+    --bg-strip: #E4F1F3;
+    --header-black: #000000;
+    --border-subtle: #E5E8E8;
+    --border-strong: #CBD3D3;
+    --ink-primary: #171717;
+    --ink-secondary: #666666;
+    --ink-muted: #767676;
+    --teal-primary: #07858A;
+    --teal-hover: #05696D;
   }
 
   * {
     box-sizing: border-box;
-    border-color: var(--border-hairline);
+    border-color: var(--border-subtle);
   }
 
   html,
@@ -31,49 +27,43 @@
     min-height: 100%;
     background-color: var(--bg-canvas);
     color: var(--ink-primary);
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     font-variant-numeric: tabular-nums;
   }
 
-  h1, h2, .font-serif-editorial {
-    font-family: 'Newsreader', Georgia, 'Times New Roman', serif;
-    letter-spacing: -0.015em;
-  }
-
-  h3, h4, .font-display {
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-    letter-spacing: -0.01em;
+  h1, h2, h3, h4, .font-display, .font-serif-editorial {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    letter-spacing: -0.02em;
   }
 }
 
-/* Warm Editorial Surface & Hairline Divider Utilities */
 .editorial-canvas {
-  background-color: #FAF9F6;
+  background-color: #FFFFFF;
 }
 
 .med-card {
   background: #FFFFFF;
-  border: 1px solid #E5E0D5;
-  box-shadow: 0 1px 3px rgba(22, 48, 43, 0.04);
+  border: 1px solid #E5E8E8;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
 }
 
 .med-card-accent {
   background: #FFFFFF;
-  border: 1px solid #B7D9D7;
-  box-shadow: 0 4px 16px rgba(14, 124, 123, 0.06);
+  border: 1px solid #B6DCE0;
+  box-shadow: 0 2px 10px rgba(7, 133, 138, 0.06);
 }
 
 .editorial-band {
-  background: #F3F1EC;
-  border: 1px solid #E5E0D5;
+  background: #F7F9F9;
+  border: 1px solid #E5E8E8;
 }
 
 .editorial-kicker {
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #0E7C7B;
+  color: #07858A;
 }
 
 /* Accessible Focus Rings */
@@ -82,36 +72,36 @@ button:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 2px solid #0E7C7B;
+  outline: 2px solid #07858A;
   outline-offset: 2px;
 }
 
-/* Custom scrollbar */
+/* Scrollbar */
 ::-webkit-scrollbar {
   width: 7px;
   height: 7px;
 }
 ::-webkit-scrollbar-track {
-  background: #F3F1EC;
+  background: #F7F9F9;
 }
 ::-webkit-scrollbar-thumb {
-  background: #C9D2CC;
+  background: #CBD3D3;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #9EB0A6;
+  background: #9BA8A8;
 }
 
 /* Leaflet Light Editorial Theme */
 .leaflet-container {
-  background: #F3F1EC !important;
-  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  background: #F7F9F9 !important;
+  font-family: 'Inter', sans-serif !important;
 }
 .leaflet-popup-content-wrapper,
 .leaflet-popup-tip {
   background: #FFFFFF !important;
-  color: #16302B !important;
-  border: 1px solid #E5E0D5;
+  color: #171717 !important;
+  border: 1px solid #E5E8E8;
 }
 
 @media (prefers-reduced-motion: reduce) {

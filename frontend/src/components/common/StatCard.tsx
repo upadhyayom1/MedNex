@@ -10,11 +10,11 @@ interface StatCardProps {
 }
 
 const ACCENT_STYLES = {
-  cyan: 'text-[#0E7C7B] bg-[#E8F3F2] border-[#B7D9D7]',
-  blue: 'text-[#0E7C7B] bg-[#E8F3F2] border-[#B7D9D7]',
-  success: 'text-[#1F6E4A] bg-[#E9F5EE] border-[#BEE3CC]',
-  warning: 'text-[#9A6314] bg-[#FDF4E3] border-[#F0D6A3]',
-  danger: 'text-[#B33A3A] bg-[#FCECEC] border-[#F2BEBE]',
+  cyan: 'text-[#07858A] bg-[#E4F1F3] border-[#B6DCE0]',
+  blue: 'text-[#07858A] bg-[#E4F1F3] border-[#B6DCE0]',
+  success: 'text-[#15803D] bg-[#ECFDF5] border-[#BBF7D0]',
+  warning: 'text-[#B45309] bg-[#FFFBEB] border-[#FDE68A]',
+  danger: 'text-[#B91C1C] bg-[#FEF2F2] border-[#FECACA]',
 };
 
 export const StatCard: React.FC<StatCardProps> = ({
@@ -25,17 +25,17 @@ export const StatCard: React.FC<StatCardProps> = ({
   accent = 'cyan',
 }) => {
   return (
-    <div className="med-card rounded-2xl p-4 sm:p-5 transition-colors hover:border-[#0E7C7B]/40">
+    <div className="med-card rounded-xl p-4 sm:p-5 transition-colors hover:border-[#07858A]/50">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-wider text-[#6A7F79]">{label}</p>
-          <p className="mt-1.5 font-serif-editorial text-2xl sm:text-3xl font-semibold text-[#16302B] tabular-nums">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-[#666666]">{label}</p>
+          <p className="mt-1.5 text-2xl sm:text-3xl font-bold text-[#171717] tabular-nums">
             {value}
           </p>
-          {subtext && <p className="mt-1 text-xs text-[#415953]">{subtext}</p>}
+          {subtext && <p className="mt-1 text-xs text-[#666666]">{subtext}</p>}
         </div>
         <div
-          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${ACCENT_STYLES[accent]}`}
+          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border ${ACCENT_STYLES[accent]}`}
         >
           <Icon className="h-5 w-5" aria-hidden="true" />
         </div>

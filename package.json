@@ -1,0 +1,17 @@
+{
+  "name": "mednex",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "apps/api",
+    "packages/contracts"
+  ],
+  "scripts": {
+    "dev:api": "npm --workspace=@mednex/api run dev",
+    "dev:worker": "npm --workspace=@mednex/api run dev:worker",
+    "check": "npm --workspace=@mednex/api run check",
+    "test": "npm --workspace=@mednex/api run test",
+    "prisma:generate": "npm --workspace=@mednex/api run prisma:generate",
+    "prisma:migrate": "npm --workspace=@mednex/api run prisma:migrate"
+  }
+}

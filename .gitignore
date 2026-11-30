@@ -1,1 +1,11 @@
 # Private implementation briefs for Antigravity
+node_modules/
+dist/
+coverage/
+.env
+.env.local
+.env.*.local
+*.log
+.DS_Store
+apps/api/prisma/*.db
+

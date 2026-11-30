@@ -117,7 +117,7 @@ export class TimelineService {
           }
         : {};
 
-    const perSourceTake = query.limit + 5;
+    const perSourceTake = Math.max(query.limit + 25, 50);
     const queries = [];
 
     if (allowedTypes.has('DOSE_EVENT')) {

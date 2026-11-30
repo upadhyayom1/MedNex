@@ -36,12 +36,20 @@ export class ConsentService {
       throw AppError.unprocessable('expiresAt must be in the future');
     }
 
-    const created = await this.repo.createGrants({
-      rangerId,
-      doctorId: input.doctorId,
-      scopes: input.scopes,
-      expiresAt,
-    });
+    let created;
+    try {
+      created = await this.repo.createGrants({
+        rangerId,
+        doctorId: input.doctorId,
+        scopes: input.scopes,
+        expiresAt,
+      });
+    } catch (err) {
+      if (err?.isConflict) {
+        throw AppError.conflict(err.message);
+      }
+      throw err;
+    }
 
     await recordAuditLog({
       actorUserId: rangerId,

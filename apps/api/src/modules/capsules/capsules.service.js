@@ -207,6 +207,16 @@ export class CapsuleService {
       throw AppError.unprocessable('endDate must be on or after startDate');
     }
 
+    if (input.prescribingDoctorId) {
+      const doctor = await prisma.user.findUnique({
+        where: { id: input.prescribingDoctorId },
+        select: { role: true, doctorProfile: { select: { verificationStatus: true } } },
+      });
+      if (!doctor || doctor.role !== 'DOCTOR' || doctor.doctorProfile?.verificationStatus !== 'VERIFIED') {
+        throw AppError.unprocessable('prescribingDoctorId must reference a verified doctor');
+      }
+    }
+
     const updated = await prisma.$transaction(async (tx) => {
       const saved = await this.repo.updateMetadata(
         capsuleId,
@@ -229,6 +239,36 @@ export class CapsuleService {
         },
         tx,
       );
+
+      if (input.endDate) {
+        const beyondEnd = await tx.doseOccurrence.findMany({
+          where: {
+            capsuleId,
+            status: 'SCHEDULED',
+            localDate: { gt: input.endDate },
+          },
+          select: { id: true },
+        });
+        if (beyondEnd.length > 0) {
+          const beyondIds = beyondEnd.map((o) => o.id);
+          await tx.reminder.updateMany({
+            where: { occurrenceId: { in: beyondIds }, state: { in: ['PENDING', 'SNOOZED'] } },
+            data: { state: 'CANCELLED' },
+          });
+          await tx.doseOccurrence.deleteMany({
+            where: { id: { in: beyondIds }, status: 'SCHEDULED' },
+          });
+        }
+      }
+
+      if (input.endDate !== undefined && saved.status === 'ACTIVE' && saved.schedules[0]) {
+        await this.scheduleService.materializeWindow({
+          capsule: saved,
+          schedule: saved.schedules[0],
+          fromUtc: new Date(),
+          tx,
+        });
+      }
 
       await recordAuditLog(
         {

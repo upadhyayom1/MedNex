@@ -502,7 +502,9 @@ export class CalendarService {
         const summary = prefs.hideMedicationNames
           ? 'Ranger Med-Core Scheduled Dose'
           : `Dose: ${dose.capsule.name} (${dose.capsule.strength} ${dose.capsule.unit})`;
-        const version = dose.scheduleVersion * 1000 + Math.floor(dose.updatedAt.getTime() / 1000);
+        const version =
+          Math.max(1, Math.floor((dose.updatedAt.getTime() - 1_700_000_000_000) / 1000)) +
+          dose.scheduleVersion;
 
         const res = await this.upsertEvent({
           connection: conn,
@@ -536,7 +538,10 @@ export class CalendarService {
 
       for (const appt of appts) {
         activeInternalKeys.add(`APPOINTMENT:${appt.id}`);
-        const version = Math.floor(appt.updatedAt.getTime() / 1000);
+        const version = Math.max(
+          1,
+          Math.floor((appt.updatedAt.getTime() - 1_700_000_000_000) / 1000),
+        );
         const res = await this.upsertEvent({
           connection: conn,
           accessToken,

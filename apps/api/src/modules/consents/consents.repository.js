@@ -20,6 +20,22 @@ export class ConsentsRepository {
 
   async createGrants(params) {
     return prisma.$transaction(async (tx) => {
+      const existingActive = await tx.careGrant.findMany({
+        where: {
+          rangerId: params.rangerId,
+          doctorId: params.doctorId,
+          scope: { in: params.scopes },
+          revokedAt: null,
+        },
+        select: { scope: true },
+      });
+      if (existingActive.length > 0) {
+        const dupScopes = existingActive.map((g) => g.scope).join(', ');
+        const err = new Error(`Active CareGrant already exists for scope(s): ${dupScopes}`);
+        err.isConflict = true;
+        throw err;
+      }
+
       const created = [];
       for (const scope of params.scopes) {
         const grant = await tx.careGrant.create({

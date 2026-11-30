@@ -61,6 +61,7 @@ export class PredictionService {
 
     const rows = await prisma.predictionResult.findMany({
       where,
+      distinct: ['occurrenceId'],
       include: {
         occurrence: {
           include: { capsule: { select: { id: true, name: true } } },

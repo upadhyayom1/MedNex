@@ -347,12 +347,15 @@ export class DoctorService {
     if (scopes.has('SUMMARY')) {
       const occurrences30d = await prisma.doseOccurrence.findMany({
         where: { rangerId, dueAt: { gte: thirtyDaysAgo, lte: now } },
-        select: { dueAt: true, status: true },
+        select: { dueAt: true, localDate: true, status: true },
         orderBy: { dueAt: 'asc' },
       });
       const occurrences7d = occurrences30d.filter((o) => o.dueAt >= sevenDaysAgo);
       const adherence7d = computeAdherenceMetrics(occurrences7d, now);
       const adherence30d = computeAdherenceMetrics(occurrences30d, now);
+      const activeDays = new Set(
+        occurrences7d.filter((o) => o.status === 'TAKEN').map((o) => o.localDate),
+      );
       summary = {
         adherence7d,
         adherence30d,
@@ -361,7 +364,7 @@ export class DoctorService {
           adherence7d,
           adherence30d,
           recentSymptoms: [],
-          activeDaysLast7: 0,
+          activeDaysLast7: activeDays.size,
         }),
       };
     }

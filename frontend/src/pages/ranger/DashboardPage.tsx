@@ -41,14 +41,8 @@ export const DashboardPage: React.FC = () => {
   const navigate = useNavigate();
 
   const todayDoses = useMemo(() => doses.slice(0, 4), [doses]);
-  const takenCount = useMemo(
-    () => doses.filter((d) => d.status === 'TAKEN').length,
-    [doses]
-  );
-  const missedCount = useMemo(
-    () => doses.filter((d) => d.status === 'MISSED').length,
-    [doses]
-  );
+  const takenCount = useMemo(() => doses.filter((d) => d.status === 'TAKEN').length, [doses]);
+  const missedCount = useMemo(() => doses.filter((d) => d.status === 'MISSED').length, [doses]);
   const adherencePct = useMemo(() => {
     const resolved = doses.filter((d) => d.status === 'TAKEN' || d.status === 'MISSED');
     if (!resolved.length) return 100;
@@ -61,54 +55,44 @@ export const DashboardPage: React.FC = () => {
   );
 
   return (
-    <div className="space-y-6">
-      {/* Header Banner */}
-      <section className="med-card-accent rounded-2xl p-5 sm:p-6">
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-md border border-[#00D4FF]/35 bg-[#00D4FF]/10 px-2 py-0.5 font-mono text-xs text-[#00D4FF]">
-                {user?.rangerId || 'RGR-01-RED'}
-              </span>
-              <span className="text-xs text-[#94A3B8]">
+    <div className="space-y-8">
+      {/* Editorial Hero Briefing */}
+      <section className="rounded-2xl border border-[#E5E0D5] bg-[#FFFFFF] p-6 sm:p-8">
+        <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+          <div className="space-y-2 max-w-2xl">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="editorial-kicker">Daily Health Briefing</span>
+              <span className="text-xs text-[#6A7F79]">
                 {format(new Date(), 'EEEE, MMMM d, yyyy')} • {user?.timezone}
               </span>
             </div>
-            <h2 className="mt-2 font-display text-2xl sm:text-3xl font-bold text-[#F8FAFC]">
-              Welcome back, Ranger {user?.fullName.split(' ')[0]}!
+            <h2 className="font-serif-editorial text-2xl sm:text-4xl font-semibold text-[#16302B] leading-tight">
+              Welcome back, {user?.fullName.split(' ')[0]}
             </h2>
-            <p className="mt-1 text-sm text-[#94A3B8]">
-              Morphin Grid telemetry synchronized. Review today’s Power Capsules and readiness metrics.
+            <p className="text-sm sm:text-base text-[#415953] leading-relaxed">
+              Here is a calm summary of today’s Power Capsules, your weekly adherence habits, and
+              upcoming clinician check-ins.
             </p>
           </div>
-          <div className="flex items-center gap-3">
-            <div className="rounded-xl border border-[#22C55E]/35 bg-[#22C55E]/10 px-4 py-2.5">
-              <p className="text-[10px] uppercase tracking-wider text-[#94A3B8]">Overall Health Status</p>
-              <div className="mt-0.5 flex items-center gap-1.5 text-sm font-semibold text-[#4ADE80]">
-                <ShieldCheck className="h-4 w-4" />
-                <span>{user?.healthStatus === 'OPTIMAL' ? 'Optimal Readiness' : user?.healthStatus}</span>
+
+          <div className="flex flex-col items-start md:items-end gap-2 shrink-0">
+            <div className="rounded-2xl border border-[#BEE3CC] bg-[#E9F5EE] px-4 py-3">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-[#1F6E4A]">
+                Current Status • {user?.rangerId || 'RGR-01-RED'}
+              </p>
+              <div className="mt-0.5 flex items-center gap-1.5 text-sm font-semibold text-[#16302B]">
+                <ShieldCheck className="h-4 w-4 text-[#1F6E4A]" />
+                <span>{user?.healthStatus === 'OPTIMAL' ? 'Steady & On Track' : user?.healthStatus}</span>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Top Statistics Cards */}
+      {/* Top Metrics Row */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-        <StatCard
-          label="Today's Capsules"
-          value={todayDoses.length}
-          subtext="Scheduled today"
-          icon={Pill}
-          accent="cyan"
-        />
-        <StatCard
-          label="Capsules Taken"
-          value={takenCount}
-          subtext="Logged on time"
-          icon={Check}
-          accent="success"
-        />
+        <StatCard label="Today's Capsules" value={todayDoses.length} subtext="Scheduled today" icon={Pill} accent="cyan" />
+        <StatCard label="Capsules Taken" value={takenCount} subtext="Logged on time" icon={Check} accent="success" />
         <StatCard
           label="Missed Doses"
           value={missedCount}
@@ -116,98 +100,213 @@ export const DashboardPage: React.FC = () => {
           icon={AlertTriangle}
           accent={missedCount > 0 ? 'danger' : 'success'}
         />
-        <StatCard
-          label="Adherence Rate"
-          value={`${adherencePct}%`}
-          subtext="Excludes upcoming"
-          icon={TrendingUp}
-          accent="blue"
-        />
-        <StatCard
-          label="Wellness Score"
-          value="88 / 100"
-          subtext="Strong alignment"
-          icon={Activity}
-          accent="cyan"
-        />
+        <StatCard label="Adherence Rate" value={`${adherencePct}%`} subtext="Excludes upcoming" icon={TrendingUp} accent="blue" />
+        <StatCard label="Wellness Score" value="88 / 100" subtext="Steady rhythm" icon={Activity} accent="cyan" />
       </section>
 
-      {/* Main Grid: Schedule + Wellness Score */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* 1. Today's Power Capsule Schedule */}
-        <section className="lg:col-span-2 med-card rounded-2xl p-5">
-          <div className="flex items-center justify-between gap-2 border-b border-slate-800 pb-4">
-            <div>
-              <h3 className="font-display text-base font-semibold text-[#F8FAFC]">
-                Today’s Power Capsule Schedule
-              </h3>
-              <p className="text-xs text-[#94A3B8]">
-                Mark doses as taken or snooze upcoming reminders
-              </p>
+      {/* Editorial Asymmetric Two-Column Body */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+        {/* Main Editorial Column (8 cols) */}
+        <div className="lg:col-span-8 space-y-7">
+          {/* Today's Power Capsule Schedule */}
+          <section className="med-card rounded-2xl p-5 sm:p-6">
+            <div className="flex items-center justify-between gap-2 border-b border-[#E5E0D5] pb-4">
+              <div>
+                <span className="editorial-kicker">Today’s Routine</span>
+                <h3 className="mt-0.5 font-serif-editorial text-xl font-semibold text-[#16302B]">
+                  Power Capsule Schedule
+                </h3>
+              </div>
+              <Link to="/doses" className="text-xs font-semibold text-[#0E7C7B] hover:underline">
+                Open Dose Tracker →
+              </Link>
             </div>
-            <Link
-              to="/doses"
-              className="text-xs font-medium text-[#00D4FF] hover:underline"
-            >
-              Full Tracker →
-            </Link>
-          </div>
 
-          <div className="mt-4 space-y-3">
-            {todayDoses.map((dose) => {
-              const badge = doseStatusBadgeProps(dose.status);
-              const isActionable = dose.status === 'UPCOMING' || dose.status === 'OVERDUE' || dose.status === 'SNOOZED';
-              return (
-                <div
-                  key={dose.id}
-                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-slate-800 bg-[#0B1220]/70 p-3.5"
-                >
-                  <div className="flex items-start gap-3">
-                    <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#00D4FF]/10 border border-[#00D4FF]/25 text-[#00D4FF]">
-                      <Pill className="h-4 w-4" />
-                    </div>
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-medium text-sm text-[#F8FAFC]">
-                          {dose.capsuleName}
-                        </span>
-                        <span className="text-xs font-mono text-[#94A3B8]">{dose.strength}</span>
-                        <StatusBadge {...badge} />
+            <div className="mt-4 divide-y divide-[#E5E0D5]">
+              {todayDoses.map((dose) => {
+                const badge = doseStatusBadgeProps(dose.status);
+                const isActionable =
+                  dose.status === 'UPCOMING' ||
+                  dose.status === 'OVERDUE' ||
+                  dose.status === 'SNOOZED';
+                return (
+                  <div
+                    key={dose.id}
+                    className="py-3.5 first:pt-1 last:pb-1 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  >
+                    <div className="flex items-start gap-3">
+                      <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E8F3F2] border border-[#B7D9D7] text-[#0E7C7B]">
+                        <Pill className="h-4 w-4" />
                       </div>
-                      <p className="mt-1 text-xs text-[#94A3B8]">
-                        {dose.dosage} • Scheduled {formatTimeOnly(dose.scheduledAt)}
-                        {dose.takenAt ? ` • Taken ${formatTimeOnly(dose.takenAt)}` : ''}
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-semibold text-sm text-[#16302B]">
+                            {dose.capsuleName}
+                          </span>
+                          <span className="text-xs text-[#6A7F79]">{dose.strength}</span>
+                          <StatusBadge {...badge} />
+                        </div>
+                        <p className="mt-0.5 text-xs text-[#415953]">
+                          {dose.dosage} • Scheduled {formatTimeOnly(dose.scheduledAt)}
+                          {dose.takenAt ? ` • Taken ${formatTimeOnly(dose.takenAt)}` : ''}
+                        </p>
+                      </div>
+                    </div>
+
+                    {isActionable && (
+                      <div className="flex items-center gap-2 self-end sm:self-center">
+                        <button
+                          type="button"
+                          onClick={() => updateDoseStatus(dose.id, 'snooze')}
+                          className="inline-flex items-center gap-1 rounded-full border border-[#CBD4CE] bg-[#FAF9F6] px-3 py-1.5 text-xs font-semibold text-[#415953] hover:border-[#0E7C7B] hover:text-[#16302B]"
+                        >
+                          <Clock className="h-3.5 w-3.5" /> Snooze
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => updateDoseStatus(dose.id, 'take')}
+                          className="inline-flex items-center gap-1 rounded-full bg-[#0E7C7B] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#0A6261]"
+                        >
+                          <Check className="h-3.5 w-3.5" /> Mark Taken
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* Everyday Health Topics */}
+          <OrbitalBiometricCard adherencePct={adherencePct} />
+
+          {/* Adherence Charts */}
+          <section className="med-card rounded-2xl p-5 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-4 border-b border-[#E5E0D5] pb-4">
+              <div>
+                <span className="editorial-kicker">7-Day Habit Review</span>
+                <h3 className="mt-0.5 font-serif-editorial text-xl font-semibold text-[#16302B]">
+                  Medication Adherence Trends
+                </h3>
+                <p className="text-xs text-[#415953]">
+                  Percentage of finalized doses taken on schedule (upcoming doses excluded).
+                </p>
+              </div>
+              <Link to="/insights" className="text-xs font-semibold text-[#0E7C7B] hover:underline">
+                Full Insights →
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div className="h-56 rounded-xl border border-[#E5E0D5] bg-[#FAF9F6] p-3">
+                <p className="mb-2 text-xs font-semibold text-[#415953]">Daily Adherence (%)</p>
+                <ResponsiveContainer width="100%" height="85%">
+                  <LineChart data={WEEKLY_ADHERENCE_CHART}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E5E0D5" />
+                    <XAxis dataKey="day" stroke="#6A7F79" fontSize={11} />
+                    <YAxis domain={[0, 100]} stroke="#6A7F79" fontSize={11} />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: '#FFFFFF',
+                        border: '1px solid #E5E0D5',
+                        borderRadius: '10px',
+                        fontSize: '12px',
+                        color: '#16302B',
+                      }}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="adherence"
+                      name="Adherence %"
+                      stroke="#0E7C7B"
+                      strokeWidth={2.5}
+                      dot={{ r: 3.5, fill: '#0E7C7B' }}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+
+              <div className="h-56 rounded-xl border border-[#E5E0D5] bg-[#FAF9F6] p-3">
+                <p className="mb-2 text-xs font-semibold text-[#415953]">Taken vs. Missed Doses</p>
+                <ResponsiveContainer width="100%" height="85%">
+                  <BarChart data={WEEKLY_ADHERENCE_CHART}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E5E0D5" />
+                    <XAxis dataKey="day" stroke="#6A7F79" fontSize={11} />
+                    <YAxis stroke="#6A7F79" fontSize={11} />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: '#FFFFFF',
+                        border: '1px solid #E5E0D5',
+                        borderRadius: '10px',
+                        fontSize: '12px',
+                        color: '#16302B',
+                      }}
+                    />
+                    <Bar dataKey="taken" name="Taken" fill="#1F6E4A" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="missed" name="Missed" fill="#B33A3A" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          </section>
+
+          {/* Self-Reported Symptom Overview */}
+          <section className="med-card rounded-2xl p-5 sm:p-6">
+            <div className="flex items-center justify-between mb-4 border-b border-[#E5E0D5] pb-3">
+              <div>
+                <span className="editorial-kicker">Self-Reported Log</span>
+                <h3 className="mt-0.5 font-serif-editorial text-xl font-semibold text-[#16302B]">
+                  Recent Symptoms & Severity
+                </h3>
+              </div>
+              <Link to="/symptoms" className="text-xs font-semibold text-[#0E7C7B] hover:underline">
+                Open Symptom Checker →
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-center">
+              <div className="h-40 rounded-xl border border-[#E5E0D5] bg-[#FAF9F6] p-3">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={SYMPTOM_TREND_CHART}>
+                    <XAxis dataKey="date" stroke="#6A7F79" fontSize={10} />
+                    <YAxis domain={[0, 10]} stroke="#6A7F79" fontSize={10} />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: '#FFFFFF',
+                        border: '1px solid #E5E0D5',
+                        borderRadius: '10px',
+                        fontSize: '12px',
+                      }}
+                    />
+                    <Line type="monotone" dataKey="severity" name="Severity" stroke="#9A6314" strokeWidth={2} />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+
+              <div className="space-y-2.5">
+                {symptoms.slice(0, 2).map((s) => (
+                  <div
+                    key={s.id}
+                    className="flex items-center justify-between rounded-xl border border-[#E5E0D5] bg-[#FAF9F6] px-3.5 py-2.5 text-xs"
+                  >
+                    <div>
+                      <p className="font-semibold text-[#16302B]">{s.name}</p>
+                      <p className="text-[#415953]">
+                        {s.category} • {s.duration}
                       </p>
                     </div>
+                    <span className="rounded-full bg-[#FDF4E3] border border-[#F0D6A3] px-2.5 py-0.5 font-semibold text-[#9A6314]">
+                      {s.severity}/10
+                    </span>
                   </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        </div>
 
-                  {isActionable && (
-                    <div className="flex items-center gap-2 self-end sm:self-center">
-                      <button
-                        type="button"
-                        onClick={() => updateDoseStatus(dose.id, 'snooze')}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800/70 px-2.5 py-1.5 text-xs font-medium text-[#94A3B8] hover:text-[#F8FAFC]"
-                      >
-                        <Clock className="h-3.5 w-3.5" /> Snooze
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => updateDoseStatus(dose.id, 'take')}
-                        className="inline-flex items-center gap-1 rounded-lg bg-[#22C55E]/20 border border-[#22C55E]/40 px-3 py-1.5 text-xs font-semibold text-[#4ADE80] hover:bg-[#22C55E]/30"
-                      >
-                        <Check className="h-3.5 w-3.5" /> Mark Taken
-                      </button>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* 2. Orbital Biometric Silhouette + Wellness Score */}
-        <div className="space-y-6">
-          <OrbitalBiometricCard adherencePct={adherencePct} />
+        {/* Right Editorial Rail (4 cols) */}
+        <aside className="lg:col-span-4 space-y-6">
           <WellnessGauge
             score={88}
             status="Optimal"
@@ -217,264 +316,130 @@ export const DashboardPage: React.FC = () => {
               { label: 'Symptom Stability', value: 87 },
             ]}
           />
-        </div>
-      </div>
 
-      {/* 3. Adherence Analytics & 4. Missed Dose Prediction */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <section className="lg:col-span-2 med-card rounded-2xl p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-            <div>
-              <h3 className="font-display text-base font-semibold text-[#F8FAFC]">
-                Adherence Analytics (Last 7 Days)
-              </h3>
-              <p className="text-xs text-[#94A3B8]">
-                Weekly adherence % line trend and daily taken vs. missed dose counts
-              </p>
-            </div>
-            <Link to="/insights" className="text-xs font-medium text-[#00D4FF] hover:underline">
-              Deep Analytics →
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="h-56 rounded-xl border border-slate-800 bg-[#0B1220]/60 p-3">
-              <p className="mb-2 text-xs font-medium text-[#94A3B8]">Adherence % Trend</p>
-              <ResponsiveContainer width="100%" height="85%">
-                <LineChart data={WEEKLY_ADHERENCE_CHART}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.1)" />
-                  <XAxis dataKey="day" stroke="#64748B" fontSize={11} />
-                  <YAxis domain={[0, 100]} stroke="#64748B" fontSize={11} />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: '#151F30',
-                      border: '1px solid rgba(0,212,255,0.3)',
-                      borderRadius: '10px',
-                      fontSize: '12px',
-                    }}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="adherence"
-                    stroke="#00D4FF"
-                    strokeWidth={2.5}
-                    dot={{ r: 3, fill: '#00D4FF' }}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-
-            <div className="h-56 rounded-xl border border-slate-800 bg-[#0B1220]/60 p-3">
-              <p className="mb-2 text-xs font-medium text-[#94A3B8]">Taken vs. Missed Doses</p>
-              <ResponsiveContainer width="100%" height="85%">
-                <BarChart data={WEEKLY_ADHERENCE_CHART}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.1)" />
-                  <XAxis dataKey="day" stroke="#64748B" fontSize={11} />
-                  <YAxis stroke="#64748B" fontSize={11} />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: '#151F30',
-                      border: '1px solid rgba(0,212,255,0.3)',
-                      borderRadius: '10px',
-                      fontSize: '12px',
-                    }}
-                  />
-                  <Bar dataKey="taken" name="Taken" fill="#22C55E" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="missed" name="Missed" fill="#EF4444" radius={[4, 4, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-        </section>
-
-        {/* 4. Missed Dose Prediction */}
-        <section className="med-card rounded-2xl p-5 flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between">
-              <h3 className="font-display text-base font-semibold text-[#F8FAFC]">
-                Missed Dose Prediction
-              </h3>
-              <StatusBadge
-                label={highRiskPred.riskLevel === 'HIGH' ? 'High Risk' : 'Low Risk'}
-                variant={highRiskPred.riskLevel === 'HIGH' ? 'warning' : 'success'}
-                icon={highRiskPred.riskLevel === 'HIGH' ? 'warning' : 'check'}
-              />
-            </div>
-            <p className="mt-1 text-xs text-[#94A3B8]">
-              Advisory model • {highRiskPred.modelVersion}
-            </p>
-
-            <div className="mt-4 rounded-xl border border-[#F59E0B]/30 bg-[#F59E0B]/10 p-3.5">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-semibold text-[#F8FAFC]">
-                  {highRiskPred.capsuleName}
-                </span>
-                {highRiskPred.riskProbability !== undefined && (
-                  <span className="font-mono text-xs font-bold text-[#FBBF24]">
-                    {Math.round(highRiskPred.riskProbability * 100)}% risk
-                  </span>
-                )}
+          {/* Advisory Missed-Dose Watch */}
+          {highRiskPred && (
+            <section className="med-card rounded-2xl p-5 space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <span className="editorial-kicker">Advisory Reminder Watch</span>
+                  <h3 className="mt-0.5 font-serif-editorial text-lg font-semibold text-[#16302B]">
+                    Upcoming Window Risk
+                  </h3>
+                </div>
+                <StatusBadge
+                  label={highRiskPred.riskLevel === 'HIGH' ? 'High Risk' : 'Low Risk'}
+                  variant={highRiskPred.riskLevel === 'HIGH' ? 'warning' : 'success'}
+                  icon={highRiskPred.riskLevel === 'HIGH' ? 'warning' : 'check'}
+                />
               </div>
-              <p className="mt-1 text-xs text-[#94A3B8]">
-                Window: {formatTimeOnly(highRiskPred.scheduledTime)}
-              </p>
-            </div>
 
-            <div className="mt-4">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">
-                Contributing Factors
-              </p>
-              <ul className="mt-2 space-y-1.5 text-xs text-[#F8FAFC]">
+              <div className="rounded-xl border border-[#F0D6A3] bg-[#FDF4E3] p-3.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-semibold text-[#16302B]">
+                    {highRiskPred.capsuleName}
+                  </span>
+                  {highRiskPred.riskProbability !== undefined && (
+                    <span className="text-xs font-bold text-[#9A6314]">
+                      {Math.round(highRiskPred.riskProbability * 100)}% likelihood
+                    </span>
+                  )}
+                </div>
+                <p className="mt-1 text-xs text-[#415953]">
+                  Scheduled {formatTimeOnly(highRiskPred.scheduledTime)}
+                </p>
+              </div>
+
+              <ul className="space-y-1.5 text-xs text-[#415953]">
                 {highRiskPred.factors.map((f) => (
                   <li key={f} className="flex items-start gap-2">
-                    <span className="mt-1 h-1.5 w-1.5 rounded-full bg-[#F59E0B] shrink-0" />
+                    <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-[#9A6314] shrink-0" />
                     <span>{f}</span>
                   </li>
                 ))}
               </ul>
-            </div>
-          </div>
 
-          <div className="mt-4 rounded-xl border border-slate-800 bg-[#0B1220] p-3 text-xs text-[#94A3B8]">
-            <span className="font-semibold text-[#00D4FF]">Suggestion: </span>
-            {highRiskPred.recommendation}
-          </div>
-        </section>
-      </div>
-
-      {/* 5. Symptom Overview, 6. Upcoming Appointments, 7. AI Health Insights, 8. Quick Actions */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* 5. Symptom Overview */}
-        <section className="med-card rounded-2xl p-5">
-          <div className="flex items-center justify-between mb-3">
-            <div>
-              <h3 className="font-display text-base font-semibold text-[#F8FAFC]">
-                Symptom Overview
-              </h3>
-              <p className="text-[11px] text-[#94A3B8]">Self-reported severity (1–10)</p>
-            </div>
-            <Link to="/symptoms" className="text-xs text-[#00D4FF] hover:underline">
-              Check Symptoms →
-            </Link>
-          </div>
-
-          <div className="h-32 mb-3">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={SYMPTOM_TREND_CHART}>
-                <XAxis dataKey="date" stroke="#64748B" fontSize={10} />
-                <YAxis domain={[0, 10]} stroke="#64748B" fontSize={10} />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: '#151F30',
-                    border: '1px solid rgba(0,212,255,0.3)',
-                    borderRadius: '10px',
-                    fontSize: '12px',
-                  }}
-                />
-                <Line type="monotone" dataKey="severity" stroke="#F59E0B" strokeWidth={2} />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-
-          <div className="space-y-2">
-            {symptoms.slice(0, 2).map((s) => (
-              <div
-                key={s.id}
-                className="flex items-center justify-between rounded-xl border border-slate-800 bg-[#0B1220]/70 px-3 py-2 text-xs"
-              >
-                <div>
-                  <p className="font-medium text-[#F8FAFC]">{s.name}</p>
-                  <p className="text-[#94A3B8]">{s.category} • {s.duration}</p>
-                </div>
-                <span className="font-mono font-semibold text-[#FBBF24]">{s.severity}/10</span>
+              <div className="rounded-xl border border-[#E5E0D5] bg-[#FAF9F6] p-3 text-xs text-[#415953]">
+                <strong className="text-[#0E7C7B]">Practical tip: </strong>
+                {highRiskPred.recommendation}
               </div>
-            ))}
-          </div>
-        </section>
+            </section>
+          )}
 
-        {/* 6. Upcoming Appointments */}
-        <section className="med-card rounded-2xl p-5">
-          <div className="flex items-center justify-between mb-3">
-            <h3 className="font-display text-base font-semibold text-[#F8FAFC]">
-              Upcoming Appointments
-            </h3>
-            <Link to="/appointments" className="text-xs text-[#00D4FF] hover:underline">
-              Manage →
-            </Link>
-          </div>
-          <div className="space-y-3">
+          {/* Upcoming Appointments */}
+          <section className="med-card rounded-2xl p-5 space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="font-serif-editorial text-lg font-semibold text-[#16302B]">
+                Upcoming Visits
+              </h3>
+              <Link to="/appointments" className="text-xs font-semibold text-[#0E7C7B] hover:underline">
+                Manage →
+              </Link>
+            </div>
             {upcomingAppointments.slice(0, 2).map((apt) => (
               <div
                 key={apt.id}
-                className="rounded-xl border border-slate-800 bg-[#0B1220]/70 p-3.5 space-y-1.5"
+                className="rounded-xl border border-[#E5E0D5] bg-[#FAF9F6] p-3.5 space-y-1"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-sm font-semibold text-[#F8FAFC]">{apt.doctorName}</p>
+                  <p className="text-sm font-semibold text-[#16302B]">{apt.doctorName}</p>
                   <StatusBadge
                     label={apt.status}
                     variant={apt.status === 'CONFIRMED' ? 'success' : 'warning'}
                   />
                 </div>
-                <p className="text-xs text-[#94A3B8]">{apt.specialization}</p>
-                <p className="text-xs font-mono text-[#00D4FF]">
+                <p className="text-xs text-[#415953]">{apt.specialization}</p>
+                <p className="text-xs font-semibold text-[#0E7C7B]">
                   {formatInTimezone(apt.dateTime)} • {apt.mode}
                 </p>
               </div>
             ))}
-          </div>
-        </section>
+          </section>
 
-        {/* 7. AI Health Insights + 8. Quick Actions */}
-        <section className="med-card rounded-2xl p-5 flex flex-col justify-between gap-4">
-          <div>
+          {/* Quick Actions & Assistant Summary */}
+          <section className="editorial-band rounded-2xl p-5 space-y-4">
             <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-[#00D4FF]" />
-              <h3 className="font-display text-base font-semibold text-[#F8FAFC]">
-                AI Health Insights
+              <Sparkles className="h-4 w-4 text-[#0E7C7B]" />
+              <h3 className="font-serif-editorial text-lg font-semibold text-[#16302B]">
+                Quick Health Tools
               </h3>
             </div>
-            <p className="mt-2 text-xs leading-relaxed text-[#94A3B8]">
-              Your morning capsule adherence is 96%, while evening doses dip slightly after 9:00 PM.
-              Adding a 15-minute lead notification can stabilize your weekly routine.
-            </p>
-          </div>
-
-          <div>
-            <p className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">
-              Quick Actions
+            <p className="text-xs leading-relaxed text-[#415953]">
+              Morning capsule adherence is 96%. Adding a 15-minute pre-dose alert can help keep
+              evening routines steady.
             </p>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => navigate('/capsules?new=1')}
-                className="flex items-center gap-2 rounded-xl border border-slate-700 bg-[#0B1220] px-3 py-2 text-xs font-medium text-[#F8FAFC] hover:border-[#00D4FF]/50"
+                className="flex items-center gap-1.5 rounded-xl border border-[#E5E0D5] bg-white px-3 py-2 text-xs font-semibold text-[#16302B] hover:border-[#0E7C7B]"
               >
-                <Plus className="h-3.5 w-3.5 text-[#00D4FF]" /> Add Capsule
+                <Plus className="h-3.5 w-3.5 text-[#0E7C7B]" /> Add Capsule
               </button>
               <button
                 type="button"
                 onClick={() => navigate('/symptoms')}
-                className="flex items-center gap-2 rounded-xl border border-slate-700 bg-[#0B1220] px-3 py-2 text-xs font-medium text-[#F8FAFC] hover:border-[#00D4FF]/50"
+                className="flex items-center gap-1.5 rounded-xl border border-[#E5E0D5] bg-white px-3 py-2 text-xs font-semibold text-[#16302B] hover:border-[#0E7C7B]"
               >
-                <HeartPulse className="h-3.5 w-3.5 text-[#F59E0B]" /> Log Symptom
+                <HeartPulse className="h-3.5 w-3.5 text-[#9A6314]" /> Log Symptom
               </button>
               <button
                 type="button"
                 onClick={() => navigate('/appointments?new=1')}
-                className="flex items-center gap-2 rounded-xl border border-slate-700 bg-[#0B1220] px-3 py-2 text-xs font-medium text-[#F8FAFC] hover:border-[#00D4FF]/50"
+                className="flex items-center gap-1.5 rounded-xl border border-[#E5E0D5] bg-white px-3 py-2 text-xs font-semibold text-[#16302B] hover:border-[#0E7C7B]"
               >
-                <CalendarClock className="h-3.5 w-3.5 text-[#3478F6]" /> Book Visit
+                <CalendarClock className="h-3.5 w-3.5 text-[#0E7C7B]" /> Book Visit
               </button>
               <button
                 type="button"
                 onClick={() => navigate('/assistant')}
-                className="flex items-center gap-2 rounded-xl border border-slate-700 bg-[#0B1220] px-3 py-2 text-xs font-medium text-[#F8FAFC] hover:border-[#00D4FF]/50"
+                className="flex items-center gap-1.5 rounded-xl border border-[#E5E0D5] bg-white px-3 py-2 text-xs font-semibold text-[#16302B] hover:border-[#0E7C7B]"
               >
-                <Bot className="h-3.5 w-3.5 text-[#22C55E]" /> Ask AI
+                <Bot className="h-3.5 w-3.5 text-[#1F6E4A]" /> Ask Assistant
               </button>
             </div>
-          </div>
-        </section>
+          </section>
+        </aside>
       </div>
     </div>
   );

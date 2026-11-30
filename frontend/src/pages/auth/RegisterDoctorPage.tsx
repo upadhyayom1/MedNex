@@ -4,7 +4,6 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { BrandLogo } from '@/components/common/BrandLogo';
-import { authService } from '@/services/api';
 import { useAuth } from '@/context/AuthContext';
 import { toast } from 'sonner';
 
@@ -21,128 +20,134 @@ const docSchema = z.object({
 type DocForm = z.infer<typeof docSchema>;
 
 export const RegisterDoctorPage: React.FC = () => {
-  const { switchDemoRole } = useAuth();
+  const { registerDoctor, isLoading } = useAuth();
   const navigate = useNavigate();
 
   const {
     register,
     handleSubmit,
-    formState: { errors, isSubmitting },
+    formState: { errors },
   } = useForm<DocForm>({ resolver: zodResolver(docSchema) });
 
   const onSubmit = async (values: DocForm) => {
-    await authService.registerDoctor(values);
-    switchDemoRole('DOCTOR');
-    toast.success('Doctor onboarding submitted for Health Admin verification');
-    navigate('/doctor/dashboard');
+    try {
+      await registerDoctor(values);
+      toast.success('Clinician registration submitted for Health Admin verification');
+      navigate('/doctor/dashboard');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Clinician registration failed');
+    }
   };
 
   return (
-    <div className="morphin-grid-bg min-h-screen flex items-center justify-center p-4 py-10">
+    <div className="editorial-canvas min-h-screen flex items-center justify-center p-4 py-10">
       <div className="w-full max-w-lg space-y-6">
         <div className="flex flex-col items-center text-center">
           <BrandLogo />
-          <h1 className="mt-5 text-2xl font-bold text-[#F2F4EF]">Clinician Registration</h1>
-          <p className="mt-1 text-sm text-[#9CA396]">
-            Submit medical credentials for Health Admin verification before accessing CareGrants.
+          <span className="editorial-kicker mt-5">Clinician Verification Flow</span>
+          <h1 className="mt-1 font-serif-editorial text-3xl font-semibold text-[#16302B]">
+            Register as a Clinician
+          </h1>
+          <p className="mt-1 text-sm text-[#415953]">
+            Your credentials are reviewed by a Health Admin before you can receive patient Care Grants.
           </p>
         </div>
 
-        <div className="med-card-accent rounded-[20px] p-6 sm:p-8">
+        <div className="med-card rounded-2xl p-6 sm:p-8">
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-medium text-[#9CA396]">Full Name</label>
+                <label className="block text-xs font-semibold text-[#16302B]">Full Name</label>
                 <input
                   type="text"
                   placeholder="Dr. Billy Cranston, MD"
                   {...register('fullName')}
-                  className="mt-1 w-full rounded-[12px] border border-white/10 bg-[#10130E] px-3 py-2 text-sm text-[#F2F4EF]"
+                  className="mt-1 w-full rounded-xl border border-[#CBD4CE] bg-[#FAF9F6] px-3 py-2 text-sm text-[#16302B]"
                 />
                 {errors.fullName && (
-                  <p className="mt-1 text-xs text-[#E59890]">{errors.fullName.message}</p>
+                  <p className="mt-1 text-xs text-[#B33A3A]">{errors.fullName.message}</p>
                 )}
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#9CA396]">Work Email</label>
+                <label className="block text-xs font-semibold text-[#16302B]">Work Email</label>
                 <input
                   type="email"
                   placeholder="clinician@rangermed.io"
                   {...register('email')}
-                  className="mt-1 w-full rounded-[12px] border border-white/10 bg-[#10130E] px-3 py-2 text-sm text-[#F2F4EF]"
+                  className="mt-1 w-full rounded-xl border border-[#CBD4CE] bg-[#FAF9F6] px-3 py-2 text-sm text-[#16302B]"
                 />
                 {errors.email && (
-                  <p className="mt-1 text-xs text-[#E59890]">{errors.email.message}</p>
+                  <p className="mt-1 text-xs text-[#B33A3A]">{errors.email.message}</p>
                 )}
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-medium text-[#9CA396]">Specialization</label>
+                <label className="block text-xs font-semibold text-[#16302B]">Specialization</label>
                 <input
                   type="text"
                   placeholder="Internal Medicine"
                   {...register('specialization')}
-                  className="mt-1 w-full rounded-[12px] border border-white/10 bg-[#10130E] px-3 py-2 text-sm text-[#F2F4EF]"
+                  className="mt-1 w-full rounded-xl border border-[#CBD4CE] bg-[#FAF9F6] px-3 py-2 text-sm text-[#16302B]"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#9CA396]">License Number</label>
+                <label className="block text-xs font-semibold text-[#16302B]">License ID</label>
                 <input
                   type="text"
                   placeholder="MD-884210"
                   {...register('licenseNumber')}
-                  className="mt-1 w-full rounded-[12px] border border-white/10 bg-[#10130E] px-3 py-2 text-sm text-[#F2F4EF]"
+                  className="mt-1 w-full rounded-xl border border-[#CBD4CE] bg-[#FAF9F6] px-3 py-2 text-sm text-[#16302B]"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-medium text-[#9CA396]">Clinic / Hospital</label>
+                <label className="block text-xs font-semibold text-[#16302B]">Clinic / Hospital</label>
                 <input
                   type="text"
                   placeholder="Angel Grove Medical"
                   {...register('clinicName')}
-                  className="mt-1 w-full rounded-[12px] border border-white/10 bg-[#10130E] px-3 py-2 text-sm text-[#F2F4EF]"
+                  className="mt-1 w-full rounded-xl border border-[#CBD4CE] bg-[#FAF9F6] px-3 py-2 text-sm text-[#16302B]"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#9CA396]">City</label>
+                <label className="block text-xs font-semibold text-[#16302B]">City</label>
                 <input
                   type="text"
                   placeholder="Angel Grove"
                   {...register('city')}
-                  className="mt-1 w-full rounded-[12px] border border-white/10 bg-[#10130E] px-3 py-2 text-sm text-[#F2F4EF]"
+                  className="mt-1 w-full rounded-xl border border-[#CBD4CE] bg-[#FAF9F6] px-3 py-2 text-sm text-[#16302B]"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#9CA396]">Password</label>
+              <label className="block text-xs font-semibold text-[#16302B]">Password</label>
               <input
                 type="password"
                 {...register('password')}
-                className="mt-1 w-full rounded-[12px] border border-white/10 bg-[#10130E] px-3 py-2 text-sm text-[#F2F4EF]"
+                className="mt-1 w-full rounded-xl border border-[#CBD4CE] bg-[#FAF9F6] px-3 py-2 text-sm text-[#16302B]"
               />
               {errors.password && (
-                <p className="mt-1 text-xs text-[#E59890]">{errors.password.message}</p>
+                <p className="mt-1 text-xs text-[#B33A3A]">{errors.password.message}</p>
               )}
             </div>
 
             <button
               type="submit"
-              disabled={isSubmitting}
-              className="w-full rounded-full bg-[#A6C965] py-2.5 text-sm font-semibold text-[#0B0D0A] hover:bg-[#B9DC78]"
+              disabled={isLoading}
+              className="w-full rounded-full bg-[#0E7C7B] py-2.5 text-sm font-semibold text-white hover:bg-[#0A6261]"
             >
-              {isSubmitting ? 'Submitting...' : 'Submit Clinician Application'}
+              {isLoading ? 'Submitting...' : 'Submit Clinician Application'}
             </button>
           </form>
 
-          <p className="mt-5 text-center text-xs text-[#9CA396]">
+          <p className="mt-5 text-center text-xs text-[#415953]">
             Already verified?{' '}
-            <Link to="/login" className="font-semibold text-[#A6C965] hover:underline">
+            <Link to="/login" className="font-semibold text-[#0E7C7B] hover:underline">
               Sign In
             </Link>
           </p>

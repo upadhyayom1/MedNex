@@ -54,7 +54,7 @@ export const RegisterPage: React.FC = () => {
           push: values.pushAlerts,
         },
       });
-      toast.success('Ranger Med-Core account created');
+      toast.success('Ranger account created');
       navigate('/dashboard');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Registration failed');
@@ -62,22 +62,23 @@ export const RegisterPage: React.FC = () => {
   };
 
   return (
-    <div className="morphin-grid-bg min-h-screen flex items-center justify-center p-4 py-10">
+    <div className="editorial-canvas min-h-screen flex items-center justify-center p-4 py-10">
       <div className="w-full max-w-lg space-y-6">
         <div className="flex flex-col items-center text-center">
           <BrandLogo />
-          <h1 className="mt-5 font-display text-2xl font-bold text-[#F8FAFC]">
-            Register Ranger Profile
+          <span className="editorial-kicker mt-5">New Member Onboarding</span>
+          <h1 className="mt-1 font-serif-editorial text-3xl font-semibold text-[#16302B]">
+            Create your Ranger profile
           </h1>
-          <p className="mt-1 text-sm text-[#94A3B8]">
-            Set your timezone and notification preferences for accurate dose scheduling.
+          <p className="mt-1 text-sm text-[#415953]">
+            Set your primary timezone so dose schedules and reminders stay accurate wherever you travel.
           </p>
         </div>
 
-        <div className="med-card-accent rounded-2xl p-6 sm:p-8">
+        <div className="med-card rounded-2xl p-6 sm:p-8">
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div>
-              <label htmlFor="fullName" className="block text-xs font-medium text-[#94A3B8]">
+              <label htmlFor="fullName" className="block text-xs font-semibold text-[#16302B]">
                 Full Name
               </label>
               <input
@@ -85,15 +86,15 @@ export const RegisterPage: React.FC = () => {
                 type="text"
                 placeholder="Kimberly Ann Hart"
                 {...register('fullName')}
-                className="mt-1.5 w-full rounded-xl border border-slate-700 bg-[#0B1220] px-3 py-2.5 text-sm text-[#F8FAFC] focus:border-[#00D4FF] focus:outline-none"
+                className="mt-1.5 w-full rounded-xl border border-[#CBD4CE] bg-[#FAF9F6] px-3 py-2.5 text-sm text-[#16302B] focus:border-[#0E7C7B] focus:bg-white"
               />
               {errors.fullName && (
-                <p className="mt-1 text-xs text-[#F87171]">{errors.fullName.message}</p>
+                <p className="mt-1 text-xs text-[#B33A3A]">{errors.fullName.message}</p>
               )}
             </div>
 
             <div>
-              <label htmlFor="reg-email" className="block text-xs font-medium text-[#94A3B8]">
+              <label htmlFor="reg-email" className="block text-xs font-semibold text-[#16302B]">
                 Email Address
               </label>
               <input
@@ -101,52 +102,52 @@ export const RegisterPage: React.FC = () => {
                 type="email"
                 placeholder="ranger@rangermed.io"
                 {...register('email')}
-                className="mt-1.5 w-full rounded-xl border border-slate-700 bg-[#0B1220] px-3 py-2.5 text-sm text-[#F8FAFC] focus:border-[#00D4FF] focus:outline-none"
+                className="mt-1.5 w-full rounded-xl border border-[#CBD4CE] bg-[#FAF9F6] px-3 py-2.5 text-sm text-[#16302B] focus:border-[#0E7C7B] focus:bg-white"
               />
               {errors.email && (
-                <p className="mt-1 text-xs text-[#F87171]">{errors.email.message}</p>
+                <p className="mt-1 text-xs text-[#B33A3A]">{errors.email.message}</p>
               )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label htmlFor="reg-pass" className="block text-xs font-medium text-[#94A3B8]">
+                <label htmlFor="reg-pass" className="block text-xs font-semibold text-[#16302B]">
                   Password
                 </label>
                 <input
                   id="reg-pass"
                   type="password"
                   {...register('password')}
-                  className="mt-1.5 w-full rounded-xl border border-slate-700 bg-[#0B1220] px-3 py-2.5 text-sm text-[#F8FAFC] focus:border-[#00D4FF] focus:outline-none"
+                  className="mt-1.5 w-full rounded-xl border border-[#CBD4CE] bg-[#FAF9F6] px-3 py-2.5 text-sm text-[#16302B] focus:border-[#0E7C7B] focus:bg-white"
                 />
                 {errors.password && (
-                  <p className="mt-1 text-xs text-[#F87171]">{errors.password.message}</p>
+                  <p className="mt-1 text-xs text-[#B33A3A]">{errors.password.message}</p>
                 )}
               </div>
               <div>
-                <label htmlFor="reg-confirm" className="block text-xs font-medium text-[#94A3B8]">
+                <label htmlFor="reg-confirm" className="block text-xs font-semibold text-[#16302B]">
                   Confirm Password
                 </label>
                 <input
                   id="reg-confirm"
                   type="password"
                   {...register('confirmPassword')}
-                  className="mt-1.5 w-full rounded-xl border border-slate-700 bg-[#0B1220] px-3 py-2.5 text-sm text-[#F8FAFC] focus:border-[#00D4FF] focus:outline-none"
+                  className="mt-1.5 w-full rounded-xl border border-[#CBD4CE] bg-[#FAF9F6] px-3 py-2.5 text-sm text-[#16302B] focus:border-[#0E7C7B] focus:bg-white"
                 />
                 {errors.confirmPassword && (
-                  <p className="mt-1 text-xs text-[#F87171]">{errors.confirmPassword.message}</p>
+                  <p className="mt-1 text-xs text-[#B33A3A]">{errors.confirmPassword.message}</p>
                 )}
               </div>
             </div>
 
             <div>
-              <label htmlFor="timezone" className="block text-xs font-medium text-[#94A3B8]">
+              <label htmlFor="timezone" className="block text-xs font-semibold text-[#16302B]">
                 Primary IANA Timezone
               </label>
               <select
                 id="timezone"
                 {...register('timezone')}
-                className="mt-1.5 w-full rounded-xl border border-slate-700 bg-[#0B1220] px-3 py-2.5 text-sm text-[#F8FAFC] focus:border-[#00D4FF] focus:outline-none"
+                className="mt-1.5 w-full rounded-xl border border-[#CBD4CE] bg-[#FAF9F6] px-3 py-2.5 text-sm text-[#16302B] focus:border-[#0E7C7B] focus:bg-white"
               >
                 {TIMEZONES.map((tz) => (
                   <option key={tz} value={tz}>
@@ -156,30 +157,30 @@ export const RegisterPage: React.FC = () => {
               </select>
             </div>
 
-            <div className="rounded-xl border border-slate-800 bg-[#0B1220]/70 p-3.5 space-y-2">
-              <p className="text-xs font-semibold text-[#F8FAFC]">Notification Preferences</p>
-              <label className="flex items-center gap-2 text-xs text-[#94A3B8]">
-                <input type="checkbox" {...register('emailAlerts')} className="h-4 w-4 rounded" />
-                Email dose summaries & appointment updates
+            <div className="rounded-xl border border-[#E5E0D5] bg-[#FAF9F6] p-3.5 space-y-2">
+              <p className="text-xs font-semibold text-[#16302B]">Notification Preferences</p>
+              <label className="flex items-center gap-2 text-xs text-[#415953]">
+                <input type="checkbox" {...register('emailAlerts')} className="h-4 w-4 accent-[#0E7C7B]" />
+                Weekly summary & appointment updates
               </label>
-              <label className="flex items-center gap-2 text-xs text-[#94A3B8]">
-                <input type="checkbox" {...register('pushAlerts')} className="h-4 w-4 rounded" />
-                Web Push capsule reminders
+              <label className="flex items-center gap-2 text-xs text-[#415953]">
+                <input type="checkbox" {...register('pushAlerts')} className="h-4 w-4 accent-[#0E7C7B]" />
+                Web Push dose reminders
               </label>
             </div>
 
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full rounded-xl bg-gradient-to-r from-[#00D4FF] to-[#3478F6] py-2.5 text-sm font-semibold text-[#080D18] hover:opacity-95 disabled:opacity-50"
+              className="w-full rounded-full bg-[#0E7C7B] py-2.5 text-sm font-semibold text-white hover:bg-[#0A6261] disabled:opacity-50"
             >
               {isLoading ? 'Creating Account...' : 'Create Account'}
             </button>
           </form>
 
-          <p className="mt-5 text-center text-xs text-[#94A3B8]">
+          <p className="mt-5 text-center text-xs text-[#415953]">
             Already registered?{' '}
-            <Link to="/login" className="font-semibold text-[#00D4FF] hover:underline">
+            <Link to="/login" className="font-semibold text-[#0E7C7B] hover:underline">
               Sign In
             </Link>
           </p>

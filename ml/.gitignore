@@ -13,8 +13,11 @@ data/processed/
 
 # Generated model binaries (keep README.md and approved manifests tracked)
 artifacts/*.joblib
+artifacts/**/*.joblib
 artifacts/*.pkl
+artifacts/**/*.pkl
 artifacts/*.onnx
+artifacts/**/*.onnx
 
 # Temporary outputs
 *.tmp

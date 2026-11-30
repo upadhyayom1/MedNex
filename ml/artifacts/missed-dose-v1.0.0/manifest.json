@@ -1,0 +1,307 @@
+{
+  "model_version": "missed-dose-v1.0.0",
+  "feature_schema_version": "missed_dose_features_v1",
+  "artifact_file": "model.joblib",
+  "checksum_sha256": "7d57492c78e67f0bec2ef2d89042dde386786ab05817e205d86737b1e94d2772",
+  "approval_status": "PENDING_REVIEW",
+  "exported_at_utc": "2026-11-30T13:25:37.681088Z",
+  "primary_scenario": "scenario_a",
+  "selected_model": "LogisticRegression",
+  "selected_params": {
+    "C": 10.0,
+    "class_weight": null
+  },
+  "calibration_method": "isotonic",
+  "risk_thresholds": {
+    "version": "missed-dose-thresholds-v1",
+    "moderate_min_probability": 0.35,
+    "high_min_probability": 0.45
+  },
+  "training_window": {
+    "train_min_datetime": "2026-01-01T07:15:00",
+    "train_max_datetime": "2026-02-28T22:30:00",
+    "val_min_datetime": "2026-03-01T07:15:00",
+    "val_max_datetime": "2026-03-15T22:30:00",
+    "test_min_datetime": "2026-03-16T07:15:00",
+    "test_max_datetime": "2026-03-31T22:30:00"
+  },
+  "dependency_versions": {
+    "python": "3.12.9",
+    "scikit-learn": "1.9.0",
+    "pandas": "2.3.3",
+    "numpy": "2.4.1",
+    "joblib": "1.5.3"
+  },
+  "evaluation_metrics": {
+    "scenario_a_test": [
+      {
+        "model": "Majority baseline",
+        "n_samples": 24112,
+        "positive_rate": 0.335518,
+        "threshold": 0.45,
+        "accuracy": 0.664482,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "auroc": 0.5,
+        "pr_auc": 0.335518,
+        "brier_score": 0.222946,
+        "ece": 0.000928,
+        "log_loss": 0.638019,
+        "false_alerts_per_ranger_week": 0.0,
+        "confusion_matrix": {
+          "tn": 16022,
+          "fp": 0,
+          "fn": 8090,
+          "tp": 0
+        }
+      },
+      {
+        "model": "Recent miss-rate baseline",
+        "n_samples": 24112,
+        "positive_rate": 0.335518,
+        "threshold": 0.45,
+        "accuracy": 0.706121,
+        "precision": 0.569606,
+        "recall": 0.507787,
+        "f1": 0.536923,
+        "auroc": 0.739245,
+        "pr_auc": 0.562002,
+        "brier_score": 0.1888,
+        "ece": 0.018958,
+        "log_loss": 0.56501,
+        "false_alerts_per_ranger_week": 2.612258,
+        "confusion_matrix": {
+          "tn": 12918,
+          "fp": 3104,
+          "fn": 3982,
+          "tp": 4108
+        }
+      },
+      {
+        "model": "Rules baseline",
+        "n_samples": 24112,
+        "positive_rate": 0.335518,
+        "threshold": 0.45,
+        "accuracy": 0.691357,
+        "precision": 0.537992,
+        "recall": 0.56712,
+        "f1": 0.552172,
+        "auroc": 0.726887,
+        "pr_auc": 0.549894,
+        "brier_score": 0.19681,
+        "ece": 0.04834,
+        "log_loss": 0.59733,
+        "false_alerts_per_ranger_week": 3.315817,
+        "confusion_matrix": {
+          "tn": 12082,
+          "fp": 3940,
+          "fn": 3502,
+          "tp": 4588
+        }
+      },
+      {
+        "model": "Logistic Regression (raw)",
+        "n_samples": 24112,
+        "positive_rate": 0.335518,
+        "threshold": 0.45,
+        "accuracy": 0.708071,
+        "precision": 0.577587,
+        "recall": 0.48356,
+        "f1": 0.526408,
+        "auroc": 0.739267,
+        "pr_auc": 0.559316,
+        "brier_score": 0.189004,
+        "ece": 0.020364,
+        "log_loss": 0.558447,
+        "false_alerts_per_ranger_week": 2.407755,
+        "confusion_matrix": {
+          "tn": 13161,
+          "fp": 2861,
+          "fn": 4178,
+          "tp": 3912
+        }
+      },
+      {
+        "model": "Logistic Regression (calibrated: isotonic)",
+        "n_samples": 24112,
+        "positive_rate": 0.335518,
+        "threshold": 0.45,
+        "accuracy": 0.706246,
+        "precision": 0.57153,
+        "recall": 0.497281,
+        "f1": 0.531826,
+        "auroc": 0.738985,
+        "pr_auc": 0.554575,
+        "brier_score": 0.188629,
+        "ece": 0.008102,
+        "log_loss": 0.556407,
+        "false_alerts_per_ranger_week": 2.538199,
+        "confusion_matrix": {
+          "tn": 13006,
+          "fp": 3016,
+          "fn": 4067,
+          "tp": 4023
+        }
+      },
+      {
+        "model": "Decision Tree challenger",
+        "n_samples": 24112,
+        "positive_rate": 0.335518,
+        "threshold": 0.45,
+        "accuracy": 0.71002,
+        "precision": 0.587728,
+        "recall": 0.454635,
+        "f1": 0.512685,
+        "auroc": 0.737038,
+        "pr_auc": 0.550999,
+        "brier_score": 0.188579,
+        "ece": 0.008012,
+        "log_loss": 0.556816,
+        "false_alerts_per_ranger_week": 2.171271,
+        "confusion_matrix": {
+          "tn": 13442,
+          "fp": 2580,
+          "fn": 4412,
+          "tp": 3678
+        }
+      }
+    ],
+    "scenario_b_test": [
+      {
+        "model": "Majority baseline",
+        "n_samples": 20010,
+        "positive_rate": 0.334683,
+        "threshold": 0.4,
+        "accuracy": 0.665317,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "auroc": 0.5,
+        "pr_auc": 0.334683,
+        "brier_score": 0.222678,
+        "ece": 0.002804,
+        "log_loss": 0.637463,
+        "false_alerts_per_ranger_week": 0.0,
+        "confusion_matrix": {
+          "tn": 13313,
+          "fp": 0,
+          "fn": 6697,
+          "tp": 0
+        }
+      },
+      {
+        "model": "Recent miss-rate baseline",
+        "n_samples": 20010,
+        "positive_rate": 0.334683,
+        "threshold": 0.4,
+        "accuracy": 0.691904,
+        "precision": 0.532848,
+        "recall": 0.644318,
+        "f1": 0.583305,
+        "auroc": 0.74308,
+        "pr_auc": 0.548353,
+        "brier_score": 0.189589,
+        "ece": 0.02912,
+        "log_loss": 0.644559,
+        "false_alerts_per_ranger_week": 3.359054,
+        "confusion_matrix": {
+          "tn": 9530,
+          "fp": 3783,
+          "fn": 2382,
+          "tp": 4315
+        }
+      },
+      {
+        "model": "Rules baseline",
+        "n_samples": 20010,
+        "positive_rate": 0.334683,
+        "threshold": 0.4,
+        "accuracy": 0.684108,
+        "precision": 0.523418,
+        "recall": 0.627445,
+        "f1": 0.57073,
+        "auroc": 0.733776,
+        "pr_auc": 0.54932,
+        "brier_score": 0.194995,
+        "ece": 0.047479,
+        "log_loss": 0.638345,
+        "false_alerts_per_ranger_week": 3.397236,
+        "confusion_matrix": {
+          "tn": 9487,
+          "fp": 3826,
+          "fn": 2495,
+          "tp": 4202
+        }
+      },
+      {
+        "model": "Logistic Regression (raw)",
+        "n_samples": 20010,
+        "positive_rate": 0.334683,
+        "threshold": 0.4,
+        "accuracy": 0.702499,
+        "precision": 0.552028,
+        "recall": 0.589368,
+        "f1": 0.570087,
+        "auroc": 0.745518,
+        "pr_auc": 0.558292,
+        "brier_score": 0.187311,
+        "ece": 0.022026,
+        "log_loss": 0.553554,
+        "false_alerts_per_ranger_week": 2.844053,
+        "confusion_matrix": {
+          "tn": 10110,
+          "fp": 3203,
+          "fn": 2750,
+          "tp": 3947
+        }
+      },
+      {
+        "model": "Logistic Regression (calibrated: none)",
+        "n_samples": 20010,
+        "positive_rate": 0.334683,
+        "threshold": 0.4,
+        "accuracy": 0.702499,
+        "precision": 0.552028,
+        "recall": 0.589368,
+        "f1": 0.570087,
+        "auroc": 0.745518,
+        "pr_auc": 0.558292,
+        "brier_score": 0.187311,
+        "ece": 0.022026,
+        "log_loss": 0.553554,
+        "false_alerts_per_ranger_week": 2.844053,
+        "confusion_matrix": {
+          "tn": 10110,
+          "fp": 3203,
+          "fn": 2750,
+          "tp": 3947
+        }
+      },
+      {
+        "model": "Decision Tree challenger",
+        "n_samples": 20010,
+        "positive_rate": 0.334683,
+        "threshold": 0.4,
+        "accuracy": 0.702449,
+        "precision": 0.554353,
+        "recall": 0.565776,
+        "f1": 0.560006,
+        "auroc": 0.744149,
+        "pr_auc": 0.54877,
+        "brier_score": 0.187034,
+        "ece": 0.01174,
+        "log_loss": 0.552048,
+        "false_alerts_per_ranger_week": 2.704647,
+        "confusion_matrix": {
+          "tn": 10267,
+          "fp": 3046,
+          "fn": 2908,
+          "tp": 3789
+        }
+      }
+    ]
+  },
+  "model_card_path": "reports/model_card.md",
+  "provenance_note": "Dataset provenance unknown / unverified; asOf timestamp missing in source CSV."
+}

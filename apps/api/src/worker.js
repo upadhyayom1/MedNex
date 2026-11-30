@@ -4,6 +4,7 @@ import { prisma } from './config/prisma.js';
 import { closeRedis, getRedis } from './config/redis.js';
 import { runCalendarSyncJob } from './jobs/calendar-sync/calendar-sync.job.js';
 import { replenishDoseWindowsJob } from './jobs/dose-materialization/dose-materialization.job.js';
+import { runRetentionCleanupJob } from './jobs/maintenance/retention.job.js';
 import { finalizeMissedDoseJob } from './jobs/missed-finalizer/missed-finalizer.job.js';
 import { runPredictionsJob } from './jobs/predictions/predictions.job.js';
 import { closeQueues, getBullConnection, getQueue, QUEUE_NAMES } from './jobs/queues.js';
@@ -37,7 +38,12 @@ export function startWorkers() {
 
   const materializationWorker = new Worker(
     QUEUE_NAMES.DOSE_MATERIALIZATION,
-    async (job) => replenishDoseWindowsJob(job.data ?? {}),
+    async (job) => {
+      if (job.name === 'retention_cleanup') {
+        return runRetentionCleanupJob(job.data ?? {});
+      }
+      return replenishDoseWindowsJob(job.data ?? {});
+    },
     { connection, concurrency: 2 },
   );
 
@@ -97,6 +103,11 @@ async function registerRecurringSchedules() {
     'replenish-rolling-window-daily',
     { every: 24 * 3_600_000 },
     { name: 'replenish_rolling_windows', data: { windowDays: 30 } },
+  );
+  await matQueue.upsertJobScheduler(
+    'retention-cleanup-daily',
+    { every: 24 * 3_600_000 },
+    { name: 'retention_cleanup', data: {} },
   );
 
   const remQueue = getQueue(QUEUE_NAMES.REMINDERS);

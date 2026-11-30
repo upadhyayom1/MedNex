@@ -44,19 +44,47 @@ describe('Contract: envelopes and OpenAPI', () => {
     expect(errRes.body).toHaveProperty('requestId');
   });
 
-  it('serves OpenAPI 3.1 document with Foundation & Module A paths', async () => {
+  it('serves OpenAPI 3.1 document with all Module A through J paths', async () => {
     const res = await request(app).get('/api/v1/openapi.json');
     expect(res.status).toBe(200);
     expect(res.body.openapi).toBe('3.1.0');
-    expect(res.body.paths).toHaveProperty('/health/live');
-    expect(res.body.paths).toHaveProperty('/health/ready');
-    expect(res.body.paths).toHaveProperty('/auth/register');
-    expect(res.body.paths).toHaveProperty('/auth/register-doctor');
-    expect(res.body.paths).toHaveProperty('/auth/login');
-    expect(res.body.paths).toHaveProperty('/auth/refresh');
-    expect(res.body.paths).toHaveProperty('/auth/logout');
-    expect(res.body.paths).toHaveProperty('/users/me');
-    expect(res.body.paths).toHaveProperty('/users/me/sessions');
-    expect(res.body.paths).toHaveProperty('/care-grants');
+    const expectedPaths = [
+      '/health/live',
+      '/health/ready',
+      '/auth/register',
+      '/auth/register-doctor',
+      '/auth/login',
+      '/auth/refresh',
+      '/auth/logout',
+      '/users/me',
+      '/users/me/sessions',
+      '/care-grants',
+      '/capsules',
+      '/capsules/{id}/schedule',
+      '/doses/today',
+      '/doses/{id}/take',
+      '/doses/{id}/snooze',
+      '/notifications',
+      '/push-subscriptions',
+      '/reminder-settings',
+      '/symptoms',
+      '/symptoms/check',
+      '/dashboard/today',
+      '/timeline',
+      '/doctors',
+      '/doctors/onboarding',
+      '/appointments',
+      '/hospitals/nearby',
+      '/calendar/providers',
+      '/calendar/export.ics',
+      '/predictions/upcoming',
+      '/assistant/conversations',
+      '/insights/weekly',
+      '/admin/users',
+      '/admin/jobs/health',
+    ];
+    for (const p of expectedPaths) {
+      expect(res.body.paths).toHaveProperty(p);
+    }
   });
 });

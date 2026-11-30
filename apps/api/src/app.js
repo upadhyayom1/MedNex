@@ -11,9 +11,16 @@ import {
 } from './common/errors.js';
 import { generateOpenApiDocument } from './common/openapi.js';
 import { authRouter } from './modules/auth/auth.routes.js';
+import { capsulesRouter } from './modules/capsules/capsules.routes.js';
 import { careGrantsRouter } from './modules/consents/consents.routes.js';
+import { DoseScheduleService } from './modules/doses/dose-schedule.service.js';
+import { dosesRouter } from './modules/doses/doses.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
 import { usersRouter } from './modules/users/users.routes.js';
+import { registerTimezoneChangeListener } from './modules/users/users.service.js';
+
+const scheduleService = new DoseScheduleService();
+registerTimezoneChangeListener((event) => scheduleService.recalculateForTimezoneChange(event));
 
 export function createApp() {
   const app = express();
@@ -66,6 +73,8 @@ export function createApp() {
   apiV1.use('/auth', authRouter);
   apiV1.use('/users', usersRouter);
   apiV1.use('/care-grants', careGrantsRouter);
+  apiV1.use('/capsules', capsulesRouter);
+  apiV1.use('/doses', dosesRouter);
 
   app.use('/api/v1', apiV1);
 

@@ -74,7 +74,22 @@ export function errorHandlerMiddleware(err, req, res, _next) {
 
   if (err instanceof AppError) {
     if (err.statusCode >= 500) {
-      logger.error({ requestId, code: err.code, statusCode: err.statusCode }, err.message);
+      if (
+    err instanceof Prisma.PrismaClientUnknownRequestError &&
+    typeof err.message === 'string' &&
+    (err.message.includes('23P01') || err.message.includes('appointments_no_doctor_overlap'))
+  ) {
+    res.status(409).json({
+      error: {
+        code: 'CONFLICT',
+        message: 'Schedule conflict with an existing active booking',
+      },
+      requestId,
+    });
+    return;
+  }
+
+  logger.error({ requestId, code: err.code, statusCode: err.statusCode }, err.message);
     }
     res.status(err.statusCode).json({
       error: {
@@ -144,6 +159,21 @@ export function errorHandlerMiddleware(err, req, res, _next) {
       });
       return;
     }
+  }
+
+  if (
+    err instanceof Prisma.PrismaClientUnknownRequestError &&
+    typeof err.message === 'string' &&
+    (err.message.includes('23P01') || err.message.includes('appointments_no_doctor_overlap'))
+  ) {
+    res.status(409).json({
+      error: {
+        code: 'CONFLICT',
+        message: 'Schedule conflict with an existing active booking',
+      },
+      requestId,
+    });
+    return;
   }
 
   logger.error(

@@ -2,13 +2,17 @@ import { Worker } from 'bullmq';
 import { logger } from './config/logger.js';
 import { prisma } from './config/prisma.js';
 import { closeRedis, getRedis } from './config/redis.js';
+import { runCalendarSyncJob } from './jobs/calendar-sync/calendar-sync.job.js';
 import { replenishDoseWindowsJob } from './jobs/dose-materialization/dose-materialization.job.js';
+import { runRetentionCleanupJob } from './jobs/maintenance/retention.job.js';
 import { finalizeMissedDoseJob } from './jobs/missed-finalizer/missed-finalizer.job.js';
+import { runPredictionsJob } from './jobs/predictions/predictions.job.js';
 import { closeQueues, getBullConnection, getQueue, QUEUE_NAMES } from './jobs/queues.js';
 import {
   processReminderDelivery,
   reconcileReminders,
 } from './jobs/reminders/reminder.jobs.js';
+import { runWeeklyInsightsJob } from './jobs/weekly-insights/weekly-insights.job.js';
 
 const workers = [];
 
@@ -34,11 +38,41 @@ export function startWorkers() {
 
   const materializationWorker = new Worker(
     QUEUE_NAMES.DOSE_MATERIALIZATION,
-    async (job) => replenishDoseWindowsJob(job.data ?? {}),
+    async (job) => {
+      if (job.name === 'retention_cleanup') {
+        return runRetentionCleanupJob(job.data ?? {});
+      }
+      return replenishDoseWindowsJob(job.data ?? {});
+    },
     { connection, concurrency: 2 },
   );
 
-  for (const worker of [reminderWorker, missedWorker, materializationWorker]) {
+  const calendarWorker = new Worker(
+    QUEUE_NAMES.CALENDAR_SYNC,
+    async (job) => runCalendarSyncJob(job.data ?? {}),
+    { connection, concurrency: 3 },
+  );
+
+  const predictionsWorker = new Worker(
+    QUEUE_NAMES.PREDICTIONS,
+    async (job) => runPredictionsJob(job.data ?? {}),
+    { connection, concurrency: 3 },
+  );
+
+  const insightsWorker = new Worker(
+    QUEUE_NAMES.WEEKLY_INSIGHTS,
+    async (job) => runWeeklyInsightsJob(job.data ?? {}),
+    { connection, concurrency: 2 },
+  );
+
+  for (const worker of [
+    reminderWorker,
+    missedWorker,
+    materializationWorker,
+    calendarWorker,
+    predictionsWorker,
+    insightsWorker,
+  ]) {
     worker.on('failed', (job, err) => {
       logger.error(
         {
@@ -70,12 +104,31 @@ async function registerRecurringSchedules() {
     { every: 24 * 3_600_000 },
     { name: 'replenish_rolling_windows', data: { windowDays: 30 } },
   );
+  await matQueue.upsertJobScheduler(
+    'retention-cleanup-daily',
+    { every: 24 * 3_600_000 },
+    { name: 'retention_cleanup', data: {} },
+  );
 
   const remQueue = getQueue(QUEUE_NAMES.REMINDERS);
   await remQueue.upsertJobScheduler(
     'reconcile-reminders-daily',
     { every: 24 * 3_600_000 },
     { name: 'reconcile_reminders', data: {} },
+  );
+
+  const calQueue = getQueue(QUEUE_NAMES.CALENDAR_SYNC);
+  await calQueue.upsertJobScheduler(
+    'reconcile-calendar-hourly',
+    { every: 3_600_000 },
+    { name: 'reconcile_calendars', data: {} },
+  );
+
+  const predQueue = getQueue(QUEUE_NAMES.PREDICTIONS);
+  await predQueue.upsertJobScheduler(
+    'refresh-predictions-6h',
+    { every: 6 * 3_600_000 },
+    { name: 'refresh_all_predictions', data: {} },
   );
 }
 

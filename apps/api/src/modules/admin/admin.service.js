@@ -3,6 +3,7 @@ import { checkRedisHealth } from '../../config/redis.js';
 import { recordAuditLog } from '../../common/audit.js';
 import { AppError } from '../../common/errors.js';
 import { decodeCursor, paginateRows } from '../../common/pagination.js';
+import { IntelligenceClient } from '../../integrations/intelligence/intelligence.client.js';
 import { getQueuesHealthSummary } from '../../jobs/queues.js';
 
 export class AdminService {
@@ -168,22 +169,41 @@ export class AdminService {
   }
 
   async jobHealth() {
-    const [database, redis, queues, failedRemindersCount, failedCalendarLinksCount] =
-      await Promise.all([
-        checkDatabaseHealth(),
-        checkRedisHealth(),
-        getQueuesHealthSummary().catch(() => null),
-        prisma.reminder.count({ where: { state: 'FAILED' } }),
-        prisma.calendarEventLink.count({ where: { syncState: 'ERROR' } }),
-      ]);
+    const intelligenceClient = new IntelligenceClient();
+    const now = new Date();
+    const [
+      database,
+      redis,
+      intelligenceReady,
+      queues,
+      failedRemindersCount,
+      failedCalendarLinksCount,
+      revokedPushSubscriptionsCount,
+      expiredIdempotencyCount,
+    ] = await Promise.all([
+      checkDatabaseHealth(),
+      checkRedisHealth(),
+      intelligenceClient.checkReadiness('admin-health-check'),
+      getQueuesHealthSummary().catch(() => null),
+      prisma.reminder.count({ where: { state: 'FAILED' } }),
+      prisma.calendarEventLink.count({ where: { syncState: 'ERROR' } }),
+      prisma.pushSubscription.count({ where: { revokedAt: { not: null } } }),
+      prisma.idempotencyRecord.count({ where: { expiresAt: { lte: now } } }),
+    ]);
 
     return {
-      timestamp: new Date().toISOString(),
-      dependencies: { database, redis },
+      timestamp: now.toISOString(),
+      dependencies: {
+        database,
+        redis,
+        intelligence: { ok: intelligenceReady !== null },
+      },
       queues,
       operationalCounts: {
         failedRemindersCount,
         failedCalendarLinksCount,
+        revokedPushSubscriptionsCount,
+        expiredIdempotencyCount,
       },
     };
   }

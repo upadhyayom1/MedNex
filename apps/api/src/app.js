@@ -16,6 +16,9 @@ import { careGrantsRouter } from './modules/consents/consents.routes.js';
 import { DoseScheduleService } from './modules/doses/dose-schedule.service.js';
 import { dosesRouter } from './modules/doses/doses.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
+import { notificationsRouter } from './modules/notifications/notifications.routes.js';
+import { pushSubscriptionsRouter } from './modules/notifications/push.routes.js';
+import { reminderSettingsRouter } from './modules/reminders/reminders.routes.js';
 import { usersRouter } from './modules/users/users.routes.js';
 import { registerTimezoneChangeListener } from './modules/users/users.service.js';
 
@@ -75,6 +78,9 @@ export function createApp() {
   apiV1.use('/care-grants', careGrantsRouter);
   apiV1.use('/capsules', capsulesRouter);
   apiV1.use('/doses', dosesRouter);
+  apiV1.use('/notifications', notificationsRouter);
+  apiV1.use('/push-subscriptions', pushSubscriptionsRouter);
+  apiV1.use('/reminder-settings', reminderSettingsRouter);
 
   app.use('/api/v1', apiV1);
 

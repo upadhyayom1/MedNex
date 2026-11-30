@@ -9,6 +9,8 @@ import {
 import { requireRole } from '../../common/rbac.js';
 import { validate } from '../../common/validation.js';
 import { DosesController } from './doses.controller.js';
+import { RemindersController } from '../reminders/reminders.controller.js';
+import { snoozeDoseBodySchema, snoozeDoseParamsSchema } from '../reminders/reminders.schema.js';
 import {
   DoseOccurrenceSchema,
   correctDoseBodySchema,
@@ -20,6 +22,7 @@ import {
 
 export const dosesRouter = Router();
 const controller = new DosesController();
+const remindersController = new RemindersController();
 
 openApiRegistry.registerPath({
   method: 'get',
@@ -107,6 +110,21 @@ openApiRegistry.registerPath({
   },
 });
 
+openApiRegistry.registerPath({
+  method: 'post',
+  path: '/doses/{id}/snooze',
+  tags: ['Reminders'],
+  summary: 'Snooze an upcoming dose reminder within safety and next-dose bounds',
+  security: [{ BearerAuth: [] }],
+  request: {
+    params: snoozeDoseParamsSchema,
+    body: { content: { 'application/json': { schema: snoozeDoseBodySchema } } },
+  },
+  responses: {
+    200: { description: 'Reminder snoozed' },
+  },
+});
+
 dosesRouter.use(requireAuth);
 
 dosesRouter.get('/today', requireRole('RANGER'), controller.getTodayDoses);
@@ -141,4 +159,11 @@ dosesRouter.post(
   requireRole('RANGER', 'DOCTOR'),
   validate({ params: doseIdParamsSchema, body: correctDoseBodySchema }),
   controller.correctDose,
+);
+dosesRouter.post(
+  '/:id/snooze',
+  requireRole('RANGER'),
+  validate({ params: snoozeDoseParamsSchema, body: snoozeDoseBodySchema }),
+  idempotencyMiddleware(),
+  remindersController.snoozeReminder,
 );

@@ -1,7 +1,9 @@
+import crypto from 'node:crypto';
 import { prisma } from '../../config/prisma.js';
 import { recordAuditLog } from '../../common/audit.js';
 import { AppError } from '../../common/errors.js';
 import { isValidIanaTimezone } from '../../common/validation.js';
+import { enqueueReminderJob, removeReminderJobs } from '../../jobs/queues.js';
 import { calculateScheduleOccurrences } from './schedule-time.js';
 
 export const DEFAULT_MATERIALIZE_DAYS = 30;
@@ -49,6 +51,14 @@ export class DoseScheduleService {
 
     const ids = futureUnfinalized.map((o) => o.id);
 
+    const pendingReminders = await tx.reminder.findMany({
+      where: {
+        occurrenceId: { in: ids },
+        state: { in: ['PENDING', 'SNOOZED'] },
+      },
+      select: { dedupeKey: true },
+    });
+
     await tx.reminder.updateMany({
       where: {
         occurrenceId: { in: ids },
@@ -56,6 +66,8 @@ export class DoseScheduleService {
       },
       data: { state: 'CANCELLED' },
     });
+
+    await removeReminderJobs(pendingReminders.map((r) => r.dedupeKey)).catch(() => {});
 
     await tx.calendarEventLink.updateMany({
       where: {
@@ -155,6 +167,7 @@ export class DoseScheduleService {
           Math.max(now.getTime(), occ.dueAt.getTime() - leadMinutes * 60_000),
         );
         return {
+          id: crypto.randomUUID(),
           occurrenceId: occ.id,
           rangerId: capsule.rangerId,
           type: 'UPCOMING',
@@ -171,6 +184,21 @@ export class DoseScheduleService {
         data: reminderRows,
         skipDuplicates: true,
       });
+
+      const horizon = new Date(now.getTime() + 48 * 3_600_000);
+      for (const rem of reminderRows) {
+        if (rem.plannedAt <= horizon) {
+          await enqueueReminderJob({
+            reminderId: rem.id,
+            occurrenceId: rem.occurrenceId,
+            rangerId: rem.rangerId,
+            scheduleVersion: rem.scheduleVersion,
+            type: rem.type,
+            plannedAt: rem.plannedAt,
+            dedupeKey: rem.dedupeKey,
+          }).catch(() => {});
+        }
+      }
     }
 
     return materialized;

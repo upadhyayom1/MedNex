@@ -3,6 +3,7 @@ import { recordAuditLog } from '../../common/audit.js';
 import { AppError } from '../../common/errors.js';
 import { hasActiveCareGrant } from '../../common/ownership.js';
 import { decodeCursor, paginateRows } from '../../common/pagination.js';
+import { removeReminderJobs } from '../../jobs/queues.js';
 import { getLocalDayBoundsUtc } from './schedule-time.js';
 import { DosesRepository } from './doses.repository.js';
 
@@ -198,6 +199,11 @@ export class DoseService {
         },
       });
 
+      const cancelledReminders = await tx.reminder.findMany({
+        where: { occurrenceId, state: { in: ['PENDING', 'SNOOZED'] } },
+        select: { dedupeKey: true },
+      });
+
       await tx.reminder.updateMany({
         where: {
           occurrenceId,
@@ -226,8 +232,14 @@ export class DoseService {
         tx,
       );
 
-      return { occurrence: refreshed, event };
+      return {
+        occurrence: refreshed,
+        event,
+        cancelledKeys: cancelledReminders.map((r) => r.dedupeKey),
+      };
     });
+
+    await removeReminderJobs(result.cancelledKeys).catch(() => {});
 
     return {
       occurrence: mapOccurrence(result.occurrence),
@@ -276,6 +288,11 @@ export class DoseService {
         },
       });
 
+      const cancelledReminders = await tx.reminder.findMany({
+        where: { occurrenceId, state: { in: ['PENDING', 'SNOOZED'] } },
+        select: { dedupeKey: true },
+      });
+
       await tx.reminder.updateMany({
         where: {
           occurrenceId,
@@ -304,8 +321,14 @@ export class DoseService {
         tx,
       );
 
-      return { occurrence: refreshed, event };
+      return {
+        occurrence: refreshed,
+        event,
+        cancelledKeys: cancelledReminders.map((r) => r.dedupeKey),
+      };
     });
+
+    await removeReminderJobs(result.cancelledKeys).catch(() => {});
 
     return {
       occurrence: mapOccurrence(result.occurrence),

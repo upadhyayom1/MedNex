@@ -26,6 +26,19 @@ import {
 } from '@/types';
 import { createIdempotencyKey } from '@/utils/date';
 
+export const healthService = {
+  async checkLive(): Promise<boolean> {
+    try {
+      const res = await apiClient.get<ApiEnvelope<{ status: string }>>('/health/live', {
+        timeout: 2500,
+      });
+      return res.data?.data?.status === 'ok';
+    } catch {
+      return false;
+    }
+  },
+};
+
 export const doctorService = {
   async list(): Promise<DoctorProfile[]> {
     if (IS_DEMO_MODE) return [...INITIAL_DOCTORS];
@@ -36,6 +49,10 @@ export const doctorService = {
     if (IS_DEMO_MODE) return [...INITIAL_ASSIGNED_RANGERS];
     const res = await apiClient.get<ApiEnvelope<AssignedRanger[]>>('/doctors/me/rangers');
     return res.data.data;
+  },
+  async updateAvailability(slots: unknown[]): Promise<void> {
+    if (IS_DEMO_MODE) return;
+    await apiClient.put('/doctors/me/availability', { slots });
   },
 };
 
@@ -54,12 +71,22 @@ export const appointmentService = {
     });
     return res.data.data;
   },
+  async confirm(id: string): Promise<void> {
+    if (IS_DEMO_MODE) return;
+    await apiClient.post(`/appointments/${id}/confirm`);
+  },
+  async cancel(id: string, reason = 'Cancelled by user'): Promise<void> {
+    if (IS_DEMO_MODE) return;
+    await apiClient.post(`/appointments/${id}/cancel`, { reason });
+  },
 };
 
 export const hospitalService = {
-  async getNearby(): Promise<Hospital[]> {
+  async getNearby(lat = 28.6139, lng = 77.209, radiusMeters = 10000): Promise<Hospital[]> {
     if (IS_DEMO_MODE) return [...INITIAL_HOSPITALS];
-    const res = await apiClient.get<ApiEnvelope<Hospital[]>>('/hospitals/nearby');
+    const res = await apiClient.get<ApiEnvelope<Hospital[]>>('/hospitals/nearby', {
+      params: { lat, lng, radiusMeters },
+    });
     return res.data.data;
   },
 };
@@ -78,6 +105,14 @@ export const notificationService = {
     const res = await apiClient.get<ApiEnvelope<AppNotification[]>>('/notifications');
     return res.data.data;
   },
+  async markRead(id: string): Promise<void> {
+    if (IS_DEMO_MODE) return;
+    await apiClient.post(`/notifications/${id}/read`);
+  },
+  async markAllRead(): Promise<void> {
+    if (IS_DEMO_MODE) return;
+    await apiClient.post('/notifications/read-all');
+  },
 };
 
 export const careGrantService = {
@@ -93,6 +128,14 @@ export const adminService = {
     if (IS_DEMO_MODE) return [...INITIAL_ADMIN_USERS];
     const res = await apiClient.get<ApiEnvelope<AdminUserSummary[]>>('/admin/users');
     return res.data.data;
+  },
+  async verifyDoctor(id: string, decision: 'APPROVED' | 'REJECTED' = 'APPROVED'): Promise<void> {
+    if (IS_DEMO_MODE) return;
+    await apiClient.post(`/admin/doctors/${id}/verify`, { decision });
+  },
+  async setUserStatus(id: string, status: 'ACTIVE' | 'SUSPENDED'): Promise<void> {
+    if (IS_DEMO_MODE) return;
+    await apiClient.patch(`/admin/users/${id}/status`, { status });
   },
   async getJobsHealth(): Promise<SystemJobHealth[]> {
     if (IS_DEMO_MODE) return [...INITIAL_JOBS];

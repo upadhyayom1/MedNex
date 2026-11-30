@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState } from 'react';
 import {
   AdminUserSummary,
   Appointment,
@@ -38,10 +38,14 @@ import {
   INITIAL_TIMELINE,
 } from '@/store/demoStore';
 import {
+  adminService,
+  appointmentService,
   assistantService,
   capsuleService,
   CheckSymptomPayload,
   doseService,
+  healthService,
+  notificationService,
   symptomService,
 } from '@/services/api';
 import { toast } from 'sonner';
@@ -104,6 +108,10 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [systemJobs] = useState<SystemJobHealth[]>(INITIAL_JOBS);
   const [auditLogs] = useState<AuditLogEntry[]>(INITIAL_AUDIT_LOGS);
   const [googleCalendarConnected, setGoogleCalendarConnected] = useState(true);
+
+  useEffect(() => {
+    healthService.checkLive().then((ok) => setApiConnected(ok));
+  }, []);
 
   const updateDoseStatus = async (
     doseId: string,
@@ -236,6 +244,7 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
   };
 
   const bookAppointment = (payload: Omit<Appointment, 'id' | 'status'>) => {
+    void appointmentService.book(payload).catch(() => undefined);
     const newApt: Appointment = {
       ...payload,
       id: `apt-${Date.now()}`,
@@ -268,6 +277,8 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
   };
 
   const updateAppointmentStatus = (id: string, status: Appointment['status'], notes?: string) => {
+    if (status === 'CONFIRMED') void appointmentService.confirm(id).catch(() => undefined);
+    if (status === 'CANCELLED') void appointmentService.cancel(id).catch(() => undefined);
     setAppointments((prev) =>
       prev.map((a) => (a.id === id ? { ...a, status, notes: notes ?? a.notes } : a))
     );
@@ -275,10 +286,12 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
   };
 
   const markNotificationRead = (id: string) => {
+    void notificationService.markRead(id).catch(() => undefined);
     setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
   };
 
   const markAllNotificationsRead = () => {
+    void notificationService.markAllRead().catch(() => undefined);
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
     toast.success('All notifications marked as read');
   };
@@ -303,6 +316,7 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
   };
 
   const verifyDoctor = (userId: string) => {
+    void adminService.verifyDoctor(userId, 'APPROVED').catch(() => undefined);
     setAdminUsers((prev) =>
       prev.map((u) =>
         u.id === userId ? { ...u, doctorVerified: true, status: 'ACTIVE' } : u
@@ -312,11 +326,12 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
   };
 
   const toggleUserStatus = (userId: string) => {
+    const target = adminUsers.find((u) => u.id === userId);
+    const nextStatus = target?.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE';
+    void adminService.setUserStatus(userId, nextStatus).catch(() => undefined);
     setAdminUsers((prev) =>
       prev.map((u) =>
-        u.id === userId
-          ? { ...u, status: u.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE' }
-          : u
+        u.id === userId ? { ...u, status: nextStatus } : u
       )
     );
     toast.success('User status updated');

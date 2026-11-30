@@ -85,20 +85,20 @@ export const CapsulesPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#E5E0D5] pb-5">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#E5E8E8] pb-5">
         <div>
           <span className="editorial-kicker">Medication Directory</span>
-          <h2 className="mt-1 font-serif-editorial text-2xl sm:text-3xl font-semibold text-[#16302B]">
+          <h2 className="mt-1 font-serif-editorial text-2xl sm:text-3xl font-semibold text-[#171717]">
             Power Capsules & Schedules
           </h2>
-          <p className="mt-1 text-sm text-[#415953]">
+          <p className="mt-1 text-sm text-[#666666]">
             Review active prescriptions, pause temporary supplements, or archive completed courses.
           </p>
         </div>
         <button
           type="button"
           onClick={() => setModalOpen(true)}
-          className="inline-flex items-center gap-2 rounded-full bg-[#0E7C7B] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#0A6261] shrink-0"
+          className="inline-flex items-center gap-2 rounded-full bg-[#07858A] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#05696D] shrink-0"
         >
           <Plus className="h-4 w-4" /> Add Power Capsule
         </button>
@@ -106,7 +106,7 @@ export const CapsulesPage: React.FC = () => {
 
       {/* Tabs + Search */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="inline-flex rounded-full border border-[#E5E0D5] bg-white p-1">
+        <div className="inline-flex rounded-full border border-[#E5E8E8] bg-white p-1">
           {(['ACTIVE', 'PAUSED', 'ARCHIVED'] as CapsuleStatus[]).map((tab) => {
             const count = capsules.filter((c) => c.status === tab).length;
             return (
@@ -116,8 +116,8 @@ export const CapsulesPage: React.FC = () => {
                 onClick={() => setActiveTab(tab)}
                 className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
                   activeTab === tab
-                    ? 'bg-[#0E7C7B] text-white'
-                    : 'text-[#415953] hover:text-[#16302B]'
+                    ? 'bg-[#07858A] text-white'
+                    : 'text-[#666666] hover:text-[#171717]'
                 }`}
               >
                 {tab.charAt(0) + tab.slice(1).toLowerCase()} ({count})
@@ -127,13 +127,13 @@ export const CapsulesPage: React.FC = () => {
         </div>
 
         <div className="relative w-full sm:w-72">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6A7F79]" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#666666]" />
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Filter by capsule or clinician..."
-            className="w-full rounded-full border border-[#CBD4CE] bg-white py-2 pl-9 pr-4 text-sm text-[#16302B] placeholder-[#6A7F79] focus:border-[#0E7C7B]"
+            className="w-full rounded-full border border-[#D1D5DB] bg-white py-2 pl-9 pr-4 text-sm text-[#171717] placeholder-[#666666] focus:border-[#07858A]"
           />
         </div>
       </div>
@@ -148,7 +148,7 @@ export const CapsulesPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setModalOpen(true)}
-              className="rounded-full bg-[#0E7C7B] px-4 py-2 text-xs font-semibold text-white"
+              className="rounded-full bg-[#07858A] px-4 py-2 text-xs font-semibold text-white"
             >
               Add Capsule
             </button>
@@ -161,14 +161,14 @@ export const CapsulesPage: React.FC = () => {
               <div>
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E8F3F2] border border-[#B7D9D7] text-[#0E7C7B]">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E4F1F3] border border-[#B6DCE0] text-[#07858A]">
                       <Pill className="h-5 w-5" />
                     </div>
                     <div>
-                      <h3 className="font-serif-editorial text-lg font-semibold text-[#16302B]">
+                      <h3 className="font-serif-editorial text-lg font-semibold text-[#171717]">
                         {cap.name}
                       </h3>
-                      <p className="text-xs text-[#415953]">
+                      <p className="text-xs text-[#666666]">
                         {cap.strength} • {cap.dosageQuantity} {cap.unit}
                       </p>
                     </div>
@@ -185,31 +185,31 @@ export const CapsulesPage: React.FC = () => {
                   />
                 </div>
 
-                <div className="mt-4 space-y-1.5 border-t border-[#E5E0D5] pt-3 text-xs text-[#415953]">
+                <div className="mt-4 space-y-1.5 border-t border-[#E5E8E8] pt-3 text-xs text-[#666666]">
                   <p>
-                    <strong className="text-[#16302B]">Schedule:</strong>{' '}
+                    <strong className="text-[#171717]">Schedule:</strong>{' '}
                     {cap.frequency.replace('_', ' ')} ({cap.doseTimes.join(', ')})
                   </p>
                   {cap.nextScheduledDose && cap.status === 'ACTIVE' && (
                     <p>
-                      <strong className="text-[#16302B]">Next Dose:</strong>{' '}
-                      <span className="font-semibold text-[#0E7C7B]">
+                      <strong className="text-[#171717]">Next Dose:</strong>{' '}
+                      <span className="font-semibold text-[#07858A]">
                         {formatInTimezone(cap.nextScheduledDose)}
                       </span>
                     </p>
                   )}
                   {cap.prescribingDoctor && (
                     <p>
-                      <strong className="text-[#16302B]">Prescriber:</strong> {cap.prescribingDoctor}
+                      <strong className="text-[#171717]">Prescriber:</strong> {cap.prescribingDoctor}
                     </p>
                   )}
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E5E0D5] pt-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E5E8E8] pt-3">
                 <Link
                   to={`/capsules/${cap.id}`}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#CBD4CE] bg-[#FAF9F6] px-3 py-1.5 text-xs font-semibold text-[#16302B] hover:border-[#0E7C7B] hover:text-[#0E7C7B]"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#D1D5DB] bg-[#FFFFFF] px-3 py-1.5 text-xs font-semibold text-[#171717] hover:border-[#07858A] hover:text-[#07858A]"
                 >
                   <Eye className="h-3.5 w-3.5" /> Read Guide
                 </Link>
@@ -219,7 +219,7 @@ export const CapsulesPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => updateCapsuleStatus(cap.id, 'pause')}
-                      className="inline-flex items-center gap-1 rounded-full border border-[#F0D6A3] bg-[#FDF4E3] px-3 py-1.5 text-xs font-semibold text-[#9A6314]"
+                      className="inline-flex items-center gap-1 rounded-full border border-[#FDE68A] bg-[#FFFBEB] px-3 py-1.5 text-xs font-semibold text-[#B45309]"
                     >
                       <Pause className="h-3.5 w-3.5" /> Pause
                     </button>
@@ -228,7 +228,7 @@ export const CapsulesPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => updateCapsuleStatus(cap.id, 'resume')}
-                      className="inline-flex items-center gap-1 rounded-full border border-[#BEE3CC] bg-[#E9F5EE] px-3 py-1.5 text-xs font-semibold text-[#1F6E4A]"
+                      className="inline-flex items-center gap-1 rounded-full border border-[#BBF7D0] bg-[#ECFDF5] px-3 py-1.5 text-xs font-semibold text-[#15803D]"
                     >
                       <Play className="h-3.5 w-3.5" /> Resume
                     </button>
@@ -237,7 +237,7 @@ export const CapsulesPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => updateCapsuleStatus(cap.id, 'archive')}
-                      className="inline-flex items-center gap-1 rounded-full border border-[#E5E0D5] px-3 py-1.5 text-xs font-semibold text-[#6A7F79] hover:text-[#16302B]"
+                      className="inline-flex items-center gap-1 rounded-full border border-[#E5E8E8] px-3 py-1.5 text-xs font-semibold text-[#666666] hover:text-[#171717]"
                     >
                       <Archive className="h-3.5 w-3.5" /> Archive
                     </button>
@@ -259,44 +259,44 @@ export const CapsulesPage: React.FC = () => {
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-[#16302B]">Capsule Name</label>
+              <label className="block text-xs font-semibold text-[#171717]">Capsule Name</label>
               <input
                 type="text"
                 placeholder="e.g. Morphin-D3 Complex"
                 {...register('name')}
-                className="mt-1 w-full rounded-xl border border-[#CBD4CE] bg-[#FAF9F6] px-3 py-2 text-sm text-[#16302B]"
+                className="mt-1 w-full rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] px-3 py-2 text-sm text-[#171717]"
               />
-              {errors.name && <p className="mt-1 text-xs text-[#B33A3A]">{errors.name.message}</p>}
+              {errors.name && <p className="mt-1 text-xs text-[#B91C1C]">{errors.name.message}</p>}
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#16302B]">Strength</label>
+              <label className="block text-xs font-semibold text-[#171717]">Strength</label>
               <input
                 type="text"
                 placeholder="e.g. 500 mg"
                 {...register('strength')}
-                className="mt-1 w-full rounded-xl border border-[#CBD4CE] bg-[#FAF9F6] px-3 py-2 text-sm text-[#16302B]"
+                className="mt-1 w-full rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] px-3 py-2 text-sm text-[#171717]"
               />
               {errors.strength && (
-                <p className="mt-1 text-xs text-[#B33A3A]">{errors.strength.message}</p>
+                <p className="mt-1 text-xs text-[#B91C1C]">{errors.strength.message}</p>
               )}
             </div>
           </div>
 
           <div className="grid grid-cols-3 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-[#16302B]">Quantity</label>
+              <label className="block text-xs font-semibold text-[#171717]">Quantity</label>
               <input
                 type="number"
                 min={1}
                 {...register('dosageQuantity')}
-                className="mt-1 w-full rounded-xl border border-[#CBD4CE] bg-[#FAF9F6] px-3 py-2 text-sm text-[#16302B]"
+                className="mt-1 w-full rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] px-3 py-2 text-sm text-[#171717]"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#16302B]">Unit</label>
+              <label className="block text-xs font-semibold text-[#171717]">Unit</label>
               <select
                 {...register('unit')}
-                className="mt-1 w-full rounded-xl border border-[#CBD4CE] bg-[#FAF9F6] px-3 py-2 text-sm text-[#16302B]"
+                className="mt-1 w-full rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] px-3 py-2 text-sm text-[#171717]"
               >
                 <option value="Capsule">Capsule</option>
                 <option value="Tablet">Tablet</option>
@@ -306,10 +306,10 @@ export const CapsulesPage: React.FC = () => {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#16302B]">Route</label>
+              <label className="block text-xs font-semibold text-[#171717]">Route</label>
               <select
                 {...register('route')}
-                className="mt-1 w-full rounded-xl border border-[#CBD4CE] bg-[#FAF9F6] px-3 py-2 text-sm text-[#16302B]"
+                className="mt-1 w-full rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] px-3 py-2 text-sm text-[#171717]"
               >
                 <option value="Oral">Oral</option>
                 <option value="Inhalation">Inhalation</option>
@@ -321,10 +321,10 @@ export const CapsulesPage: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-[#16302B]">Frequency</label>
+              <label className="block text-xs font-semibold text-[#171717]">Frequency</label>
               <select
                 {...register('frequency')}
-                className="mt-1 w-full rounded-xl border border-[#CBD4CE] bg-[#FAF9F6] px-3 py-2 text-sm text-[#16302B]"
+                className="mt-1 w-full rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] px-3 py-2 text-sm text-[#171717]"
               >
                 <option value="DAILY">Daily</option>
                 <option value="TWICE_DAILY">Twice Daily</option>
@@ -333,18 +333,18 @@ export const CapsulesPage: React.FC = () => {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#16302B]">Dose Time</label>
+              <label className="block text-xs font-semibold text-[#171717]">Dose Time</label>
               <input
                 type="time"
                 {...register('doseTime')}
-                className="mt-1 w-full rounded-xl border border-[#CBD4CE] bg-[#FAF9F6] px-3 py-2 text-sm text-[#16302B]"
+                className="mt-1 w-full rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] px-3 py-2 text-sm text-[#171717]"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#16302B]">Timezone</label>
+              <label className="block text-xs font-semibold text-[#171717]">Timezone</label>
               <select
                 {...register('timezone')}
-                className="mt-1 w-full rounded-xl border border-[#CBD4CE] bg-[#FAF9F6] px-3 py-2 text-sm text-[#16302B]"
+                className="mt-1 w-full rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] px-3 py-2 text-sm text-[#171717]"
               >
                 {TIMEZONES.map((tz) => (
                   <option key={tz} value={tz}>
@@ -357,38 +357,38 @@ export const CapsulesPage: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-[#16302B]">Start Date</label>
+              <label className="block text-xs font-semibold text-[#171717]">Start Date</label>
               <input
                 type="date"
                 {...register('startDate')}
-                className="mt-1 w-full rounded-xl border border-[#CBD4CE] bg-[#FAF9F6] px-3 py-2 text-sm text-[#16302B]"
+                className="mt-1 w-full rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] px-3 py-2 text-sm text-[#171717]"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#16302B]">
+              <label className="block text-xs font-semibold text-[#171717]">
                 Prescribing Doctor (Optional)
               </label>
               <input
                 type="text"
                 placeholder="Dr. Billy Cranston, MD"
                 {...register('prescribingDoctor')}
-                className="mt-1 w-full rounded-xl border border-[#CBD4CE] bg-[#FAF9F6] px-3 py-2 text-sm text-[#16302B]"
+                className="mt-1 w-full rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] px-3 py-2 text-sm text-[#171717]"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-[#16302B]">Instructions</label>
+            <label className="block text-xs font-semibold text-[#171717]">Instructions</label>
             <textarea
               rows={2}
               placeholder="Take with food and water..."
               {...register('instructions')}
-              className="mt-1 w-full rounded-xl border border-[#CBD4CE] bg-[#FAF9F6] px-3 py-2 text-sm text-[#16302B]"
+              className="mt-1 w-full rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] px-3 py-2 text-sm text-[#171717]"
             />
           </div>
 
-          <label className="flex items-center gap-2 text-xs text-[#415953]">
-            <input type="checkbox" {...register('reminderEnabled')} className="h-4 w-4 accent-[#0E7C7B]" />
+          <label className="flex items-center gap-2 text-xs text-[#666666]">
+            <input type="checkbox" {...register('reminderEnabled')} className="h-4 w-4 accent-[#07858A]" />
             Enable scheduled dose reminders
           </label>
 
@@ -396,14 +396,14 @@ export const CapsulesPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setModalOpen(false)}
-              className="rounded-full border border-[#CBD4CE] px-4 py-2 text-xs font-semibold text-[#415953]"
+              className="rounded-full border border-[#D1D5DB] px-4 py-2 text-xs font-semibold text-[#666666]"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="rounded-full bg-[#0E7C7B] px-5 py-2 text-xs font-semibold text-white hover:bg-[#0A6261]"
+              className="rounded-full bg-[#07858A] px-5 py-2 text-xs font-semibold text-white hover:bg-[#05696D]"
             >
               Save Capsule
             </button>

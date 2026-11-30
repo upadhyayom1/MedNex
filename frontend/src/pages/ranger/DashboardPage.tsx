@@ -57,31 +57,31 @@ export const DashboardPage: React.FC = () => {
   return (
     <div className="space-y-8">
       {/* Editorial Hero Briefing */}
-      <section className="rounded-2xl border border-[#E5E0D5] bg-[#FFFFFF] p-6 sm:p-8">
+      <section className="rounded-2xl border border-[#E5E8E8] bg-[#FFFFFF] p-6 sm:p-8">
         <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
           <div className="space-y-2 max-w-2xl">
             <div className="flex flex-wrap items-center gap-2.5">
               <span className="editorial-kicker">Daily Health Briefing</span>
-              <span className="text-xs text-[#6A7F79]">
+              <span className="text-xs text-[#666666]">
                 {format(new Date(), 'EEEE, MMMM d, yyyy')} • {user?.timezone}
               </span>
             </div>
-            <h2 className="font-serif-editorial text-2xl sm:text-4xl font-semibold text-[#16302B] leading-tight">
+            <h2 className="font-serif-editorial text-2xl sm:text-4xl font-semibold text-[#171717] leading-tight">
               Welcome back, {user?.fullName.split(' ')[0]}
             </h2>
-            <p className="text-sm sm:text-base text-[#415953] leading-relaxed">
+            <p className="text-sm sm:text-base text-[#666666] leading-relaxed">
               Here is a calm summary of today’s Power Capsules, your weekly adherence habits, and
               upcoming clinician check-ins.
             </p>
           </div>
 
           <div className="flex flex-col items-start md:items-end gap-2 shrink-0">
-            <div className="rounded-2xl border border-[#BEE3CC] bg-[#E9F5EE] px-4 py-3">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-[#1F6E4A]">
+            <div className="rounded-2xl border border-[#BBF7D0] bg-[#ECFDF5] px-4 py-3">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-[#15803D]">
                 Current Status • {user?.rangerId || 'RGR-01-RED'}
               </p>
-              <div className="mt-0.5 flex items-center gap-1.5 text-sm font-semibold text-[#16302B]">
-                <ShieldCheck className="h-4 w-4 text-[#1F6E4A]" />
+              <div className="mt-0.5 flex items-center gap-1.5 text-sm font-semibold text-[#171717]">
+                <ShieldCheck className="h-4 w-4 text-[#15803D]" />
                 <span>{user?.healthStatus === 'OPTIMAL' ? 'Steady & On Track' : user?.healthStatus}</span>
               </div>
             </div>
@@ -110,19 +110,19 @@ export const DashboardPage: React.FC = () => {
         <div className="lg:col-span-8 space-y-7">
           {/* Today's Power Capsule Schedule */}
           <section className="med-card rounded-2xl p-5 sm:p-6">
-            <div className="flex items-center justify-between gap-2 border-b border-[#E5E0D5] pb-4">
+            <div className="flex items-center justify-between gap-2 border-b border-[#E5E8E8] pb-4">
               <div>
                 <span className="editorial-kicker">Today’s Routine</span>
-                <h3 className="mt-0.5 font-serif-editorial text-xl font-semibold text-[#16302B]">
+                <h3 className="mt-0.5 font-serif-editorial text-xl font-semibold text-[#171717]">
                   Power Capsule Schedule
                 </h3>
               </div>
-              <Link to="/doses" className="text-xs font-semibold text-[#0E7C7B] hover:underline">
+              <Link to="/doses" className="text-xs font-semibold text-[#07858A] hover:underline">
                 Open Dose Tracker →
               </Link>
             </div>
 
-            <div className="mt-4 divide-y divide-[#E5E0D5]">
+            <div className="mt-4 divide-y divide-[#E5E8E8]">
               {todayDoses.map((dose) => {
                 const badge = doseStatusBadgeProps(dose.status);
                 const isActionable =
@@ -135,18 +135,18 @@ export const DashboardPage: React.FC = () => {
                     className="py-3.5 first:pt-1 last:pb-1 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                   >
                     <div className="flex items-start gap-3">
-                      <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E8F3F2] border border-[#B7D9D7] text-[#0E7C7B]">
+                      <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E4F1F3] border border-[#B6DCE0] text-[#07858A]">
                         <Pill className="h-4 w-4" />
                       </div>
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-semibold text-sm text-[#16302B]">
+                          <span className="font-semibold text-sm text-[#171717]">
                             {dose.capsuleName}
                           </span>
-                          <span className="text-xs text-[#6A7F79]">{dose.strength}</span>
+                          <span className="text-xs text-[#666666]">{dose.strength}</span>
                           <StatusBadge {...badge} />
                         </div>
-                        <p className="mt-0.5 text-xs text-[#415953]">
+                        <p className="mt-0.5 text-xs text-[#666666]">
                           {dose.dosage} • Scheduled {formatTimeOnly(dose.scheduledAt)}
                           {dose.takenAt ? ` • Taken ${formatTimeOnly(dose.takenAt)}` : ''}
                         </p>
@@ -158,14 +158,14 @@ export const DashboardPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => updateDoseStatus(dose.id, 'snooze')}
-                          className="inline-flex items-center gap-1 rounded-full border border-[#CBD4CE] bg-[#FAF9F6] px-3 py-1.5 text-xs font-semibold text-[#415953] hover:border-[#0E7C7B] hover:text-[#16302B]"
+                          className="inline-flex items-center gap-1 rounded-full border border-[#D1D5DB] bg-[#FFFFFF] px-3 py-1.5 text-xs font-semibold text-[#666666] hover:border-[#07858A] hover:text-[#171717]"
                         >
                           <Clock className="h-3.5 w-3.5" /> Snooze
                         </button>
                         <button
                           type="button"
                           onClick={() => updateDoseStatus(dose.id, 'take')}
-                          className="inline-flex items-center gap-1 rounded-full bg-[#0E7C7B] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#0A6261]"
+                          className="inline-flex items-center gap-1 rounded-full bg-[#07858A] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#05696D]"
                         >
                           <Check className="h-3.5 w-3.5" /> Mark Taken
                         </button>
@@ -182,68 +182,68 @@ export const DashboardPage: React.FC = () => {
 
           {/* Adherence Charts */}
           <section className="med-card rounded-2xl p-5 sm:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-4 border-b border-[#E5E0D5] pb-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-4 border-b border-[#E5E8E8] pb-4">
               <div>
                 <span className="editorial-kicker">7-Day Habit Review</span>
-                <h3 className="mt-0.5 font-serif-editorial text-xl font-semibold text-[#16302B]">
+                <h3 className="mt-0.5 font-serif-editorial text-xl font-semibold text-[#171717]">
                   Medication Adherence Trends
                 </h3>
-                <p className="text-xs text-[#415953]">
+                <p className="text-xs text-[#666666]">
                   Percentage of finalized doses taken on schedule (upcoming doses excluded).
                 </p>
               </div>
-              <Link to="/insights" className="text-xs font-semibold text-[#0E7C7B] hover:underline">
+              <Link to="/insights" className="text-xs font-semibold text-[#07858A] hover:underline">
                 Full Insights →
               </Link>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              <div className="h-56 rounded-xl border border-[#E5E0D5] bg-[#FAF9F6] p-3">
-                <p className="mb-2 text-xs font-semibold text-[#415953]">Daily Adherence (%)</p>
+              <div className="h-56 rounded-xl border border-[#E5E8E8] bg-[#FFFFFF] p-3">
+                <p className="mb-2 text-xs font-semibold text-[#666666]">Daily Adherence (%)</p>
                 <ResponsiveContainer width="100%" height="85%">
                   <LineChart data={WEEKLY_ADHERENCE_CHART}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#E5E0D5" />
-                    <XAxis dataKey="day" stroke="#6A7F79" fontSize={11} />
-                    <YAxis domain={[0, 100]} stroke="#6A7F79" fontSize={11} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E5E8E8" />
+                    <XAxis dataKey="day" stroke="#666666" fontSize={11} />
+                    <YAxis domain={[0, 100]} stroke="#666666" fontSize={11} />
                     <Tooltip
                       contentStyle={{
                         backgroundColor: '#FFFFFF',
-                        border: '1px solid #E5E0D5',
+                        border: '1px solid #E5E8E8',
                         borderRadius: '10px',
                         fontSize: '12px',
-                        color: '#16302B',
+                        color: '#171717',
                       }}
                     />
                     <Line
                       type="monotone"
                       dataKey="adherence"
                       name="Adherence %"
-                      stroke="#0E7C7B"
+                      stroke="#07858A"
                       strokeWidth={2.5}
-                      dot={{ r: 3.5, fill: '#0E7C7B' }}
+                      dot={{ r: 3.5, fill: '#07858A' }}
                     />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
 
-              <div className="h-56 rounded-xl border border-[#E5E0D5] bg-[#FAF9F6] p-3">
-                <p className="mb-2 text-xs font-semibold text-[#415953]">Taken vs. Missed Doses</p>
+              <div className="h-56 rounded-xl border border-[#E5E8E8] bg-[#FFFFFF] p-3">
+                <p className="mb-2 text-xs font-semibold text-[#666666]">Taken vs. Missed Doses</p>
                 <ResponsiveContainer width="100%" height="85%">
                   <BarChart data={WEEKLY_ADHERENCE_CHART}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#E5E0D5" />
-                    <XAxis dataKey="day" stroke="#6A7F79" fontSize={11} />
-                    <YAxis stroke="#6A7F79" fontSize={11} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E5E8E8" />
+                    <XAxis dataKey="day" stroke="#666666" fontSize={11} />
+                    <YAxis stroke="#666666" fontSize={11} />
                     <Tooltip
                       contentStyle={{
                         backgroundColor: '#FFFFFF',
-                        border: '1px solid #E5E0D5',
+                        border: '1px solid #E5E8E8',
                         borderRadius: '10px',
                         fontSize: '12px',
-                        color: '#16302B',
+                        color: '#171717',
                       }}
                     />
-                    <Bar dataKey="taken" name="Taken" fill="#1F6E4A" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="missed" name="Missed" fill="#B33A3A" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="taken" name="Taken" fill="#15803D" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="missed" name="Missed" fill="#B91C1C" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -252,33 +252,33 @@ export const DashboardPage: React.FC = () => {
 
           {/* Self-Reported Symptom Overview */}
           <section className="med-card rounded-2xl p-5 sm:p-6">
-            <div className="flex items-center justify-between mb-4 border-b border-[#E5E0D5] pb-3">
+            <div className="flex items-center justify-between mb-4 border-b border-[#E5E8E8] pb-3">
               <div>
                 <span className="editorial-kicker">Self-Reported Log</span>
-                <h3 className="mt-0.5 font-serif-editorial text-xl font-semibold text-[#16302B]">
+                <h3 className="mt-0.5 font-serif-editorial text-xl font-semibold text-[#171717]">
                   Recent Symptoms & Severity
                 </h3>
               </div>
-              <Link to="/symptoms" className="text-xs font-semibold text-[#0E7C7B] hover:underline">
+              <Link to="/symptoms" className="text-xs font-semibold text-[#07858A] hover:underline">
                 Open Symptom Checker →
               </Link>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-center">
-              <div className="h-40 rounded-xl border border-[#E5E0D5] bg-[#FAF9F6] p-3">
+              <div className="h-40 rounded-xl border border-[#E5E8E8] bg-[#FFFFFF] p-3">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={SYMPTOM_TREND_CHART}>
-                    <XAxis dataKey="date" stroke="#6A7F79" fontSize={10} />
-                    <YAxis domain={[0, 10]} stroke="#6A7F79" fontSize={10} />
+                    <XAxis dataKey="date" stroke="#666666" fontSize={10} />
+                    <YAxis domain={[0, 10]} stroke="#666666" fontSize={10} />
                     <Tooltip
                       contentStyle={{
                         backgroundColor: '#FFFFFF',
-                        border: '1px solid #E5E0D5',
+                        border: '1px solid #E5E8E8',
                         borderRadius: '10px',
                         fontSize: '12px',
                       }}
                     />
-                    <Line type="monotone" dataKey="severity" name="Severity" stroke="#9A6314" strokeWidth={2} />
+                    <Line type="monotone" dataKey="severity" name="Severity" stroke="#B45309" strokeWidth={2} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
@@ -287,15 +287,15 @@ export const DashboardPage: React.FC = () => {
                 {symptoms.slice(0, 2).map((s) => (
                   <div
                     key={s.id}
-                    className="flex items-center justify-between rounded-xl border border-[#E5E0D5] bg-[#FAF9F6] px-3.5 py-2.5 text-xs"
+                    className="flex items-center justify-between rounded-xl border border-[#E5E8E8] bg-[#FFFFFF] px-3.5 py-2.5 text-xs"
                   >
                     <div>
-                      <p className="font-semibold text-[#16302B]">{s.name}</p>
-                      <p className="text-[#415953]">
+                      <p className="font-semibold text-[#171717]">{s.name}</p>
+                      <p className="text-[#666666]">
                         {s.category} • {s.duration}
                       </p>
                     </div>
-                    <span className="rounded-full bg-[#FDF4E3] border border-[#F0D6A3] px-2.5 py-0.5 font-semibold text-[#9A6314]">
+                    <span className="rounded-full bg-[#FFFBEB] border border-[#FDE68A] px-2.5 py-0.5 font-semibold text-[#B45309]">
                       {s.severity}/10
                     </span>
                   </div>
@@ -323,7 +323,7 @@ export const DashboardPage: React.FC = () => {
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <span className="editorial-kicker">Advisory Reminder Watch</span>
-                  <h3 className="mt-0.5 font-serif-editorial text-lg font-semibold text-[#16302B]">
+                  <h3 className="mt-0.5 font-serif-editorial text-lg font-semibold text-[#171717]">
                     Upcoming Window Risk
                   </h3>
                 </div>
@@ -334,33 +334,33 @@ export const DashboardPage: React.FC = () => {
                 />
               </div>
 
-              <div className="rounded-xl border border-[#F0D6A3] bg-[#FDF4E3] p-3.5">
+              <div className="rounded-xl border border-[#FDE68A] bg-[#FFFBEB] p-3.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm font-semibold text-[#16302B]">
+                  <span className="text-sm font-semibold text-[#171717]">
                     {highRiskPred.capsuleName}
                   </span>
                   {highRiskPred.riskProbability !== undefined && (
-                    <span className="text-xs font-bold text-[#9A6314]">
+                    <span className="text-xs font-bold text-[#B45309]">
                       {Math.round(highRiskPred.riskProbability * 100)}% likelihood
                     </span>
                   )}
                 </div>
-                <p className="mt-1 text-xs text-[#415953]">
+                <p className="mt-1 text-xs text-[#666666]">
                   Scheduled {formatTimeOnly(highRiskPred.scheduledTime)}
                 </p>
               </div>
 
-              <ul className="space-y-1.5 text-xs text-[#415953]">
+              <ul className="space-y-1.5 text-xs text-[#666666]">
                 {highRiskPred.factors.map((f) => (
                   <li key={f} className="flex items-start gap-2">
-                    <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-[#9A6314] shrink-0" />
+                    <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-[#B45309] shrink-0" />
                     <span>{f}</span>
                   </li>
                 ))}
               </ul>
 
-              <div className="rounded-xl border border-[#E5E0D5] bg-[#FAF9F6] p-3 text-xs text-[#415953]">
-                <strong className="text-[#0E7C7B]">Practical tip: </strong>
+              <div className="rounded-xl border border-[#E5E8E8] bg-[#FFFFFF] p-3 text-xs text-[#666666]">
+                <strong className="text-[#07858A]">Practical tip: </strong>
                 {highRiskPred.recommendation}
               </div>
             </section>
@@ -369,27 +369,27 @@ export const DashboardPage: React.FC = () => {
           {/* Upcoming Appointments */}
           <section className="med-card rounded-2xl p-5 space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="font-serif-editorial text-lg font-semibold text-[#16302B]">
+              <h3 className="font-serif-editorial text-lg font-semibold text-[#171717]">
                 Upcoming Visits
               </h3>
-              <Link to="/appointments" className="text-xs font-semibold text-[#0E7C7B] hover:underline">
+              <Link to="/appointments" className="text-xs font-semibold text-[#07858A] hover:underline">
                 Manage →
               </Link>
             </div>
             {upcomingAppointments.slice(0, 2).map((apt) => (
               <div
                 key={apt.id}
-                className="rounded-xl border border-[#E5E0D5] bg-[#FAF9F6] p-3.5 space-y-1"
+                className="rounded-xl border border-[#E5E8E8] bg-[#FFFFFF] p-3.5 space-y-1"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-sm font-semibold text-[#16302B]">{apt.doctorName}</p>
+                  <p className="text-sm font-semibold text-[#171717]">{apt.doctorName}</p>
                   <StatusBadge
                     label={apt.status}
                     variant={apt.status === 'CONFIRMED' ? 'success' : 'warning'}
                   />
                 </div>
-                <p className="text-xs text-[#415953]">{apt.specialization}</p>
-                <p className="text-xs font-semibold text-[#0E7C7B]">
+                <p className="text-xs text-[#666666]">{apt.specialization}</p>
+                <p className="text-xs font-semibold text-[#07858A]">
                   {formatInTimezone(apt.dateTime)} • {apt.mode}
                 </p>
               </div>
@@ -399,12 +399,12 @@ export const DashboardPage: React.FC = () => {
           {/* Quick Actions & Assistant Summary */}
           <section className="editorial-band rounded-2xl p-5 space-y-4">
             <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-[#0E7C7B]" />
-              <h3 className="font-serif-editorial text-lg font-semibold text-[#16302B]">
+              <Sparkles className="h-4 w-4 text-[#07858A]" />
+              <h3 className="font-serif-editorial text-lg font-semibold text-[#171717]">
                 Quick Health Tools
               </h3>
             </div>
-            <p className="text-xs leading-relaxed text-[#415953]">
+            <p className="text-xs leading-relaxed text-[#666666]">
               Morning capsule adherence is 96%. Adding a 15-minute pre-dose alert can help keep
               evening routines steady.
             </p>
@@ -412,30 +412,30 @@ export const DashboardPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigate('/capsules?new=1')}
-                className="flex items-center gap-1.5 rounded-xl border border-[#E5E0D5] bg-white px-3 py-2 text-xs font-semibold text-[#16302B] hover:border-[#0E7C7B]"
+                className="flex items-center gap-1.5 rounded-xl border border-[#E5E8E8] bg-white px-3 py-2 text-xs font-semibold text-[#171717] hover:border-[#07858A]"
               >
-                <Plus className="h-3.5 w-3.5 text-[#0E7C7B]" /> Add Capsule
+                <Plus className="h-3.5 w-3.5 text-[#07858A]" /> Add Capsule
               </button>
               <button
                 type="button"
                 onClick={() => navigate('/symptoms')}
-                className="flex items-center gap-1.5 rounded-xl border border-[#E5E0D5] bg-white px-3 py-2 text-xs font-semibold text-[#16302B] hover:border-[#0E7C7B]"
+                className="flex items-center gap-1.5 rounded-xl border border-[#E5E8E8] bg-white px-3 py-2 text-xs font-semibold text-[#171717] hover:border-[#07858A]"
               >
-                <HeartPulse className="h-3.5 w-3.5 text-[#9A6314]" /> Log Symptom
+                <HeartPulse className="h-3.5 w-3.5 text-[#B45309]" /> Log Symptom
               </button>
               <button
                 type="button"
                 onClick={() => navigate('/appointments?new=1')}
-                className="flex items-center gap-1.5 rounded-xl border border-[#E5E0D5] bg-white px-3 py-2 text-xs font-semibold text-[#16302B] hover:border-[#0E7C7B]"
+                className="flex items-center gap-1.5 rounded-xl border border-[#E5E8E8] bg-white px-3 py-2 text-xs font-semibold text-[#171717] hover:border-[#07858A]"
               >
-                <CalendarClock className="h-3.5 w-3.5 text-[#0E7C7B]" /> Book Visit
+                <CalendarClock className="h-3.5 w-3.5 text-[#07858A]" /> Book Visit
               </button>
               <button
                 type="button"
                 onClick={() => navigate('/assistant')}
-                className="flex items-center gap-1.5 rounded-xl border border-[#E5E0D5] bg-white px-3 py-2 text-xs font-semibold text-[#16302B] hover:border-[#0E7C7B]"
+                className="flex items-center gap-1.5 rounded-xl border border-[#E5E8E8] bg-white px-3 py-2 text-xs font-semibold text-[#171717] hover:border-[#07858A]"
               >
-                <Bot className="h-3.5 w-3.5 text-[#1F6E4A]" /> Ask Assistant
+                <Bot className="h-3.5 w-3.5 text-[#15803D]" /> Ask Assistant
               </button>
             </div>
           </section>

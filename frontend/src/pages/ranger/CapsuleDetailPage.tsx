@@ -13,8 +13,8 @@ export const CapsuleDetailPage: React.FC = () => {
   if (!capsule) {
     return (
       <div className="med-card rounded-2xl p-8 text-center">
-        <p className="text-sm text-[#415953]">Power Capsule not found.</p>
-        <Link to="/capsules" className="mt-3 inline-block text-xs font-semibold text-[#0E7C7B] hover:underline">
+        <p className="text-sm text-[#666666]">Power Capsule not found.</p>
+        <Link to="/capsules" className="mt-3 inline-block text-xs font-semibold text-[#07858A] hover:underline">
           ← Back to Power Capsules
         </Link>
       </div>
@@ -27,20 +27,20 @@ export const CapsuleDetailPage: React.FC = () => {
     <div className="space-y-6 max-w-4xl">
       <Link
         to="/capsules"
-        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0E7C7B] hover:underline"
+        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#07858A] hover:underline"
       >
         <ArrowLeft className="h-4 w-4" /> Back to Medication Directory
       </Link>
 
       <article className="med-card rounded-2xl p-6 sm:p-8 space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E5E0D5] pb-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E5E8E8] pb-5">
           <div className="flex items-center gap-4">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#E8F3F2] border border-[#B7D9D7] text-[#0E7C7B]">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#E4F1F3] border border-[#B6DCE0] text-[#07858A]">
               <Pill className="h-6 w-6" />
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2.5">
-                <h2 className="font-serif-editorial text-2xl sm:text-3xl font-semibold text-[#16302B]">
+                <h2 className="font-serif-editorial text-2xl sm:text-3xl font-semibold text-[#171717]">
                   {capsule.name}
                 </h2>
                 <StatusBadge
@@ -48,7 +48,7 @@ export const CapsuleDetailPage: React.FC = () => {
                   variant={capsule.status === 'ACTIVE' ? 'success' : 'warning'}
                 />
               </div>
-              <p className="text-sm text-[#415953]">
+              <p className="text-sm text-[#666666]">
                 {capsule.strength} • {capsule.dosageQuantity} {capsule.unit} ({capsule.route})
               </p>
             </div>
@@ -59,7 +59,7 @@ export const CapsuleDetailPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => updateCapsuleStatus(capsule.id, 'pause')}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#F0D6A3] bg-[#FDF4E3] px-4 py-2 text-xs font-semibold text-[#9A6314]"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#FDE68A] bg-[#FFFBEB] px-4 py-2 text-xs font-semibold text-[#B45309]"
               >
                 <Pause className="h-3.5 w-3.5" /> Pause Schedule
               </button>
@@ -67,7 +67,7 @@ export const CapsuleDetailPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => updateCapsuleStatus(capsule.id, 'resume')}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#BEE3CC] bg-[#E9F5EE] px-4 py-2 text-xs font-semibold text-[#1F6E4A]"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#BBF7D0] bg-[#ECFDF5] px-4 py-2 text-xs font-semibold text-[#15803D]"
               >
                 <Play className="h-3.5 w-3.5" /> Resume Schedule
               </button>
@@ -76,67 +76,67 @@ export const CapsuleDetailPage: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-          <div className="rounded-xl border border-[#E5E0D5] bg-[#FAF9F6] p-4">
-            <p className="font-bold uppercase tracking-wider text-[10px] text-[#6A7F79]">
+          <div className="rounded-xl border border-[#E5E8E8] bg-[#FFFFFF] p-4">
+            <p className="font-bold uppercase tracking-wider text-[10px] text-[#666666]">
               Schedule & Timezone
             </p>
-            <p className="mt-1.5 font-semibold text-[#16302B]">
+            <p className="mt-1.5 font-semibold text-[#171717]">
               {capsule.frequency.replace('_', ' ')} at {capsule.doseTimes.join(', ')}
             </p>
-            <p className="mt-0.5 text-[#415953]">{capsule.timezone}</p>
+            <p className="mt-0.5 text-[#666666]">{capsule.timezone}</p>
           </div>
-          <div className="rounded-xl border border-[#E5E0D5] bg-[#FAF9F6] p-4">
-            <p className="font-bold uppercase tracking-wider text-[10px] text-[#6A7F79]">
+          <div className="rounded-xl border border-[#E5E8E8] bg-[#FFFFFF] p-4">
+            <p className="font-bold uppercase tracking-wider text-[10px] text-[#666666]">
               Adherence Rate
             </p>
-            <p className="mt-1.5 font-serif-editorial text-2xl font-semibold text-[#0E7C7B]">
+            <p className="mt-1.5 font-serif-editorial text-2xl font-semibold text-[#07858A]">
               {capsule.adherenceRate}%
             </p>
-            <p className="mt-0.5 text-[#415953]">
+            <p className="mt-0.5 text-[#666666]">
               Prescribed by {capsule.prescribingDoctor || 'Self-managed'}
             </p>
           </div>
-          <div className="rounded-xl border border-[#E5E0D5] bg-[#FAF9F6] p-4">
-            <p className="font-bold uppercase tracking-wider text-[10px] text-[#6A7F79]">
+          <div className="rounded-xl border border-[#E5E8E8] bg-[#FFFFFF] p-4">
+            <p className="font-bold uppercase tracking-wider text-[10px] text-[#666666]">
               Administration Guidance
             </p>
-            <p className="mt-1.5 text-[#16302B] leading-relaxed">
+            <p className="mt-1.5 text-[#171717] leading-relaxed">
               {capsule.instructions || 'Follow standard regimen guidance.'}
             </p>
           </div>
         </div>
 
         {/* Plain-Language Advisory Guide */}
-        <div className="rounded-2xl border border-[#B7D9D7] bg-[#E8F3F2]/60 p-5 space-y-2">
-          <div className="flex items-center gap-2 text-sm font-semibold text-[#16302B]">
-            <Bot className="h-4 w-4 text-[#0E7C7B]" />
+        <div className="rounded-2xl border border-[#B6DCE0] bg-[#E4F1F3]/60 p-5 space-y-2">
+          <div className="flex items-center gap-2 text-sm font-semibold text-[#171717]">
+            <Bot className="h-4 w-4 text-[#07858A]" />
             <span>Plain-Language Medication Summary</span>
           </div>
-          <p className="text-sm text-[#415953] leading-relaxed">
+          <p className="text-sm text-[#666666] leading-relaxed">
             {capsule.aiExplanation || 'No plain-language summary available yet.'}
           </p>
-          <p className="text-[11px] text-[#6A7F79]">
+          <p className="text-[11px] text-[#666666]">
             Informational overview only. Never alter your dosage or timing without consulting your clinician.
           </p>
         </div>
 
         {/* Dose History */}
         <div>
-          <h3 className="font-serif-editorial text-lg font-semibold text-[#16302B] mb-3">
+          <h3 className="font-serif-editorial text-lg font-semibold text-[#171717] mb-3">
             Recent Dose Log
           </h3>
-          <div className="divide-y divide-[#E5E0D5] rounded-xl border border-[#E5E0D5]">
+          <div className="divide-y divide-[#E5E8E8] rounded-xl border border-[#E5E8E8]">
             {capsuleDoses.length === 0 ? (
-              <p className="p-4 text-xs text-[#415953]">No dose occurrences recorded yet.</p>
+              <p className="p-4 text-xs text-[#666666]">No dose occurrences recorded yet.</p>
             ) : (
               capsuleDoses.map((d) => (
                 <div key={d.id} className="flex items-center justify-between px-4 py-3 text-xs">
                   <div>
-                    <p className="font-semibold text-[#16302B]">
+                    <p className="font-semibold text-[#171717]">
                       Scheduled: {formatInTimezone(d.scheduledAt)}
                     </p>
                     {d.takenAt && (
-                      <p className="text-[#415953]">Taken: {formatInTimezone(d.takenAt)}</p>
+                      <p className="text-[#666666]">Taken: {formatInTimezone(d.takenAt)}</p>
                     )}
                   </div>
                   <StatusBadge {...doseStatusBadgeProps(d.status)} />

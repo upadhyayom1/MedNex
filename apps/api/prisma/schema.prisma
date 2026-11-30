@@ -1,0 +1,706 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  RANGER
+  DOCTOR
+  HEALTH_ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+enum VerificationStatus {
+  UNVERIFIED
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum CareGrantScope {
+  SUMMARY
+  SYMPTOMS
+  MEDICATIONS
+  APPOINTMENTS
+}
+
+enum CapsuleStatus {
+  ACTIVE
+  PAUSED
+  ARCHIVED
+}
+
+enum RecurrenceType {
+  DAILY
+  WEEKLY
+  INTERVAL_DAYS
+}
+
+enum DoseStatus {
+  SCHEDULED
+  TAKEN
+  MISSED
+  SKIPPED
+}
+
+enum DoseEventAction {
+  TAKEN
+  UNDO_TAKEN
+  SKIPPED
+  AUTO_MISSED
+  CORRECTED
+  SNOOZED
+}
+
+enum ReminderType {
+  UPCOMING
+  MISSED
+  HIGH_RISK_EARLY
+  SNOOZED
+}
+
+enum ReminderState {
+  PENDING
+  SENT
+  FAILED
+  CANCELLED
+  SNOOZED
+}
+
+enum NotificationChannel {
+  IN_APP
+  WEB_PUSH
+  BOTH
+}
+
+enum DeliveryState {
+  PENDING
+  DELIVERED
+  FAILED
+}
+
+enum TriageUrgency {
+  EMERGENCY
+  URGENT
+  ROUTINE
+  SELF_CARE
+  UNCERTAIN
+}
+
+enum AssessmentStatus {
+  COMPLETED
+  PENDING
+  FALLBACK
+}
+
+enum AppointmentStatus {
+  REQUESTED
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+  NO_SHOW
+}
+
+enum CalendarConnectionStatus {
+  ACTIVE
+  REVOKED
+  ERROR
+}
+
+enum CalendarInternalType {
+  DOSE
+  APPOINTMENT
+}
+
+enum CalendarSyncState {
+  SYNCED
+  PENDING
+  DELETED
+  ERROR
+}
+
+enum RiskBand {
+  LOW
+  MODERATE
+  HIGH
+  INSUFFICIENT_DATA
+}
+
+enum AssistantMessageRole {
+  USER
+  ASSISTANT
+}
+
+model User {
+  id              String     @id @default(uuid()) @db.Uuid
+  email           String     @unique
+  passwordHash    String?    @map("password_hash")
+  externalSubject String?    @unique @map("external_subject")
+  role            Role
+  status          UserStatus @default(ACTIVE)
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  sessions               UserSession[]
+  rangerProfile          RangerProfile?
+  doctorProfile          DoctorProfile?
+  rangerCareGrants       CareGrant[]                @relation("RangerGrants")
+  doctorCareGrants       CareGrant[]                @relation("DoctorGrants")
+  capsules               Capsule[]                  @relation("RangerCapsules")
+  prescribedCapsules     Capsule[]                  @relation("PrescribingDoctor")
+  doseOccurrences        DoseOccurrence[]
+  doseEvents             DoseEvent[]
+  reminders              Reminder[]
+  notifications          Notification[]
+  pushSubscriptions      PushSubscription[]
+  symptomEntries         SymptomEntry[]
+  symptomRevisions       SymptomRevision[]
+  symptomAssessments     SymptomAssessment[]
+  doctorAvailabilities   DoctorAvailability[]
+  doctorExceptions       DoctorAvailabilityException[]
+  rangerAppointments     Appointment[]              @relation("RangerAppointments")
+  doctorAppointments     Appointment[]              @relation("DoctorAppointments")
+  appointmentNotes       AppointmentNote[]
+  calendarConnections    CalendarConnection[]
+  calendarEventLinks     CalendarEventLink[]
+  predictionResults      PredictionResult[]
+  insightReports         InsightReport[]
+  assistantConversations AssistantConversation[]
+  consentRecords         ConsentRecord[]
+  auditLogs              AuditLog[]
+  idempotencyRecords     IdempotencyRecord[]
+
+  @@map("users")
+}
+
+model UserSession {
+  id               String    @id @default(uuid()) @db.Uuid
+  userId           String    @map("user_id") @db.Uuid
+  refreshTokenHash String    @unique @map("refresh_token_hash")
+  tokenFamilyId    String    @map("token_family_id") @db.Uuid
+  userAgent        String?   @map("user_agent")
+  ipAddress        String?   @map("ip_address")
+  deviceName       String?   @map("device_name")
+  expiresAt        DateTime  @map("expires_at") @db.Timestamptz(6)
+  revokedAt        DateTime? @map("revoked_at") @db.Timestamptz(6)
+  lastUsedAt       DateTime  @default(now()) @map("last_used_at") @db.Timestamptz(6)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@index([tokenFamilyId])
+  @@map("user_sessions")
+}
+
+model RangerProfile {
+  id                      String   @id @default(uuid()) @db.Uuid
+  userId                  String   @unique @map("user_id") @db.Uuid
+  displayName             String   @map("display_name")
+  timezone                String   @default("UTC")
+  birthYear               Int?     @map("birth_year")
+  notificationPreferences Json     @default("{}") @map("notification_preferences")
+  consentFlags            Json     @default("{}") @map("consent_flags")
+  createdAt               DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt               DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("ranger_profiles")
+}
+
+model DoctorProfile {
+  id                  String             @id @default(uuid()) @db.Uuid
+  userId              String             @unique @map("user_id") @db.Uuid
+  name                String
+  specialization      String
+  licenseId           String             @map("license_id")
+  clinicName          String             @map("clinic_name")
+  clinicCity          String?            @map("clinic_city")
+  clinicAddress       String?            @map("clinic_address")
+  verificationStatus  VerificationStatus @default(UNVERIFIED) @map("verification_status")
+  verifiedAt          DateTime?          @map("verified_at") @db.Timestamptz(6)
+  verifiedByUserId    String?            @map("verified_by_user_id") @db.Uuid
+  verificationNotes   String?            @map("verification_notes")
+  appointmentSettings Json               @default("{}") @map("appointment_settings")
+  createdAt           DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([verificationStatus, specialization])
+  @@map("doctor_profiles")
+}
+
+model CareGrant {
+  id        String         @id @default(uuid()) @db.Uuid
+  rangerId  String         @map("ranger_id") @db.Uuid
+  doctorId  String         @map("doctor_id") @db.Uuid
+  scope     CareGrantScope
+  grantedAt DateTime       @default(now()) @map("granted_at") @db.Timestamptz(6)
+  revokedAt DateTime?      @map("revoked_at") @db.Timestamptz(6)
+  expiresAt DateTime?      @map("expires_at") @db.Timestamptz(6)
+
+  ranger User @relation("RangerGrants", fields: [rangerId], references: [id], onDelete: Cascade)
+  doctor User @relation("DoctorGrants", fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@index([rangerId, doctorId, scope, revokedAt])
+  @@index([doctorId, revokedAt])
+  @@map("care_grants")
+}
+
+model Capsule {
+  id                  String        @id @default(uuid()) @db.Uuid
+  rangerId            String        @map("ranger_id") @db.Uuid
+  name                String
+  strength            String
+  unit                String
+  dosageInstructions  String        @map("dosage_instructions")
+  route               String
+  notes               String?
+  startDate           String        @map("start_date")
+  endDate             String?       @map("end_date")
+  status              CapsuleStatus @default(ACTIVE)
+  prescribingDoctorId String?       @map("prescribing_doctor_id") @db.Uuid
+  explanationCache    Json?         @map("explanation_cache")
+  explanationVersion  String?       @map("explanation_version")
+  createdAt           DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt           DateTime?     @map("deleted_at") @db.Timestamptz(6)
+
+  ranger            User             @relation("RangerCapsules", fields: [rangerId], references: [id], onDelete: Cascade)
+  prescribingDoctor User?            @relation("PrescribingDoctor", fields: [prescribingDoctorId], references: [id], onDelete: SetNull)
+  schedules         DoseSchedule[]
+  occurrences       DoseOccurrence[]
+
+  @@index([rangerId, status, deletedAt])
+  @@map("capsules")
+}
+
+model DoseSchedule {
+  id              String         @id @default(uuid()) @db.Uuid
+  capsuleId       String         @map("capsule_id") @db.Uuid
+  version         Int
+  timezone        String
+  localTimes      String[]       @map("local_times")
+  recurrenceType  RecurrenceType @map("recurrence_type")
+  daysOfWeek      Int[]          @default([]) @map("days_of_week")
+  intervalDays    Int?           @map("interval_days")
+  quantityPerDose Float          @default(1) @map("quantity_per_dose")
+  effectiveFrom   DateTime       @map("effective_from") @db.Timestamptz(6)
+  effectiveTo     DateTime?      @map("effective_to") @db.Timestamptz(6)
+  isActive        Boolean        @default(true) @map("is_active")
+  createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  capsule     Capsule          @relation(fields: [capsuleId], references: [id], onDelete: Cascade)
+  occurrences DoseOccurrence[]
+
+  @@unique([capsuleId, version])
+  @@index([capsuleId, isActive])
+  @@map("dose_schedules")
+}
+
+model DoseOccurrence {
+  id              String     @id @default(uuid()) @db.Uuid
+  capsuleId       String     @map("capsule_id") @db.Uuid
+  scheduleId      String     @map("schedule_id") @db.Uuid
+  rangerId        String     @map("ranger_id") @db.Uuid
+  scheduleVersion Int        @map("schedule_version")
+  dueAt           DateTime   @map("due_at") @db.Timestamptz(6)
+  localDate       String     @map("local_date")
+  status          DoseStatus @default(SCHEDULED)
+  takenAt         DateTime?  @map("taken_at") @db.Timestamptz(6)
+  finalizedAt     DateTime?  @map("finalized_at") @db.Timestamptz(6)
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  capsule     Capsule            @relation(fields: [capsuleId], references: [id], onDelete: Cascade)
+  schedule    DoseSchedule       @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+  ranger      User               @relation(fields: [rangerId], references: [id], onDelete: Cascade)
+  events      DoseEvent[]
+  reminders   Reminder[]
+  predictions PredictionResult[]
+
+  @@unique([scheduleId, dueAt])
+  @@index([rangerId, dueAt, status])
+  @@index([capsuleId, dueAt, status])
+  @@map("dose_occurrences")
+}
+
+model DoseEvent {
+  id           String          @id @default(uuid()) @db.Uuid
+  occurrenceId String          @map("occurrence_id") @db.Uuid
+  actorUserId  String          @map("actor_user_id") @db.Uuid
+  action       DoseEventAction
+  recordedAt   DateTime        @default(now()) @map("recorded_at") @db.Timestamptz(6)
+  reason       String?
+  metadata     Json?
+
+  occurrence DoseOccurrence @relation(fields: [occurrenceId], references: [id], onDelete: Cascade)
+  actor      User           @relation(fields: [actorUserId], references: [id], onDelete: Cascade)
+
+  @@index([occurrenceId, recordedAt])
+  @@index([actorUserId, recordedAt])
+  @@map("dose_events")
+}
+
+model Reminder {
+  id              String              @id @default(uuid()) @db.Uuid
+  occurrenceId    String              @map("occurrence_id") @db.Uuid
+  rangerId        String              @map("ranger_id") @db.Uuid
+  type            ReminderType
+  plannedAt       DateTime            @map("planned_at") @db.Timestamptz(6)
+  deliveredAt     DateTime?           @map("delivered_at") @db.Timestamptz(6)
+  state           ReminderState       @default(PENDING)
+  snoozeCount     Int                 @default(0) @map("snooze_count")
+  channel         NotificationChannel @default(BOTH)
+  dedupeKey       String              @unique @map("dedupe_key")
+  scheduleVersion Int                 @map("schedule_version")
+  createdAt       DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  occurrence DoseOccurrence @relation(fields: [occurrenceId], references: [id], onDelete: Cascade)
+  ranger     User           @relation(fields: [rangerId], references: [id], onDelete: Cascade)
+
+  @@index([occurrenceId, state])
+  @@index([rangerId, plannedAt, state])
+  @@map("reminders")
+}
+
+model Notification {
+  id            String        @id @default(uuid()) @db.Uuid
+  recipientId   String        @map("recipient_id") @db.Uuid
+  category      String
+  title         String
+  body          String
+  payload       Json          @default("{}")
+  readAt        DateTime?     @map("read_at") @db.Timestamptz(6)
+  deliveryState DeliveryState @default(PENDING) @map("delivery_state")
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  recipient User @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@index([recipientId, createdAt])
+  @@index([recipientId, readAt])
+  @@map("notifications")
+}
+
+model PushSubscription {
+  id               String    @id @default(uuid()) @db.Uuid
+  userId           String    @map("user_id") @db.Uuid
+  endpointHash     String    @map("endpoint_hash")
+  encryptedPayload String    @map("encrypted_payload")
+  browserMeta      Json?     @map("browser_meta")
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  lastUsedAt       DateTime? @map("last_used_at") @db.Timestamptz(6)
+  revokedAt        DateTime? @map("revoked_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, endpointHash])
+  @@map("push_subscriptions")
+}
+
+model SymptomEntry {
+  id             String    @id @default(uuid()) @db.Uuid
+  rangerId       String    @map("ranger_id") @db.Uuid
+  symptomName    String    @map("symptom_name")
+  symptomCode    String?   @map("symptom_code")
+  severity       Int
+  startedAt      DateTime  @map("started_at") @db.Timestamptz(6)
+  endedAt        DateTime? @map("ended_at") @db.Timestamptz(6)
+  notes          String?
+  measuredValues Json?     @map("measured_values")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt      DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  ranger    User              @relation(fields: [rangerId], references: [id], onDelete: Cascade)
+  revisions SymptomRevision[]
+
+  @@index([rangerId, createdAt])
+  @@map("symptom_entries")
+}
+
+model SymptomRevision {
+  id             String   @id @default(uuid()) @db.Uuid
+  symptomEntryId String   @map("symptom_entry_id") @db.Uuid
+  actorUserId    String   @map("actor_user_id") @db.Uuid
+  previousData   Json     @map("previous_data")
+  newData        Json     @map("new_data")
+  reason         String?
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  symptomEntry SymptomEntry @relation(fields: [symptomEntryId], references: [id], onDelete: Cascade)
+  actor        User         @relation(fields: [actorUserId], references: [id], onDelete: Cascade)
+
+  @@index([symptomEntryId, createdAt])
+  @@map("symptom_revisions")
+}
+
+model SymptomAssessment {
+  id                   String           @id @default(uuid()) @db.Uuid
+  rangerId             String           @map("ranger_id") @db.Uuid
+  entryIds             String[]         @map("entry_ids") @db.Uuid
+  urgency              TriageUrgency
+  possibleExplanations Json             @default("[]") @map("possible_explanations")
+  guidance             String
+  ruleHits             String[]         @default([]) @map("rule_hits")
+  modelVersion         String           @map("model_version")
+  status               AssessmentStatus @default(COMPLETED)
+  disclaimer           String
+  generatedAt          DateTime         @default(now()) @map("generated_at") @db.Timestamptz(6)
+
+  ranger User @relation(fields: [rangerId], references: [id], onDelete: Cascade)
+
+  @@index([rangerId, generatedAt])
+  @@map("symptom_assessments")
+}
+
+model DoctorAvailability {
+  id                  String   @id @default(uuid()) @db.Uuid
+  doctorId            String   @map("doctor_id") @db.Uuid
+  timezone            String
+  dayOfWeek           Int      @map("day_of_week")
+  startTime           String   @map("start_time")
+  endTime             String   @map("end_time")
+  slotDurationMinutes Int      @default(30) @map("slot_duration_minutes")
+  isActive            Boolean  @default(true) @map("is_active")
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  doctor User @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@index([doctorId, dayOfWeek, isActive])
+  @@map("doctor_availabilities")
+}
+
+model DoctorAvailabilityException {
+  id            String   @id @default(uuid()) @db.Uuid
+  doctorId      String   @map("doctor_id") @db.Uuid
+  exceptionDate String   @map("exception_date")
+  startTime     String?  @map("start_time")
+  endTime       String?  @map("end_time")
+  isAvailable   Boolean  @default(false) @map("is_available")
+  reason        String?
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  doctor User @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@index([doctorId, exceptionDate])
+  @@map("doctor_availability_exceptions")
+}
+
+model Appointment {
+  id                 String            @id @default(uuid()) @db.Uuid
+  rangerId           String            @map("ranger_id") @db.Uuid
+  doctorId           String            @map("doctor_id") @db.Uuid
+  startAt            DateTime          @map("start_at") @db.Timestamptz(6)
+  endAt              DateTime          @map("end_at") @db.Timestamptz(6)
+  reason             String
+  status             AppointmentStatus @default(REQUESTED)
+  cancelledByUserId  String?           @map("cancelled_by_user_id") @db.Uuid
+  cancellationReason String?           @map("cancellation_reason")
+  cancelledAt        DateTime?         @map("cancelled_at") @db.Timestamptz(6)
+  createdAt          DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  ranger User              @relation("RangerAppointments", fields: [rangerId], references: [id], onDelete: Cascade)
+  doctor User              @relation("DoctorAppointments", fields: [doctorId], references: [id], onDelete: Cascade)
+  notes  AppointmentNote[]
+
+  @@index([doctorId, startAt])
+  @@index([rangerId, startAt])
+  @@map("appointments")
+}
+
+model AppointmentNote {
+  id             String   @id @default(uuid()) @db.Uuid
+  appointmentId  String   @map("appointment_id") @db.Uuid
+  doctorId       String   @map("doctor_id") @db.Uuid
+  content        String
+  recommendation String?
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  doctor      User        @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@index([appointmentId])
+  @@map("appointment_notes")
+}
+
+model CalendarConnection {
+  id                    String                   @id @default(uuid()) @db.Uuid
+  ownerId               String                   @map("owner_id") @db.Uuid
+  provider              String
+  encryptedRefreshToken String                   @map("encrypted_refresh_token")
+  scopes                String[]
+  syncToken             String?                  @map("sync_token")
+  preferences           Json                     @default("{}")
+  status                CalendarConnectionStatus @default(ACTIVE)
+  connectedAt           DateTime                 @default(now()) @map("connected_at") @db.Timestamptz(6)
+  updatedAt             DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  owner      User                @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  eventLinks CalendarEventLink[]
+
+  @@unique([ownerId, provider])
+  @@map("calendar_connections")
+}
+
+model CalendarEventLink {
+  id                String               @id @default(uuid()) @db.Uuid
+  ownerId           String               @map("owner_id") @db.Uuid
+  connectionId      String               @map("connection_id") @db.Uuid
+  provider          String
+  providerEventId   String               @map("provider_event_id")
+  internalType      CalendarInternalType @map("internal_type")
+  internalId        String               @map("internal_id") @db.Uuid
+  lastSyncedVersion Int                  @default(1) @map("last_synced_version")
+  syncState         CalendarSyncState    @default(PENDING) @map("sync_state")
+  updatedAt         DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  owner      User               @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  connection CalendarConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerEventId])
+  @@unique([connectionId, internalType, internalId])
+  @@map("calendar_event_links")
+}
+
+model PredictionResult {
+  id               String   @id @default(uuid()) @db.Uuid
+  rangerId         String   @map("ranger_id") @db.Uuid
+  occurrenceId     String   @map("occurrence_id") @db.Uuid
+  probability      Float
+  riskBand         RiskBand @map("risk_band")
+  factors          Json     @default("[]")
+  featureSnapshot  Json     @map("feature_snapshot")
+  predictionSource String   @map("prediction_source")
+  modelVersion     String   @map("model_version")
+  predictedAt      DateTime @default(now()) @map("predicted_at") @db.Timestamptz(6)
+  expiresAt        DateTime @map("expires_at") @db.Timestamptz(6)
+
+  ranger     User           @relation(fields: [rangerId], references: [id], onDelete: Cascade)
+  occurrence DoseOccurrence @relation(fields: [occurrenceId], references: [id], onDelete: Cascade)
+
+  @@index([occurrenceId, predictedAt])
+  @@index([rangerId, expiresAt])
+  @@map("prediction_results")
+}
+
+model InsightReport {
+  id               String   @id @default(uuid()) @db.Uuid
+  rangerId         String   @map("ranger_id") @db.Uuid
+  weekStart        DateTime @map("week_start") @db.Timestamptz(6)
+  weekEnd          DateTime @map("week_end") @db.Timestamptz(6)
+  summary          String
+  adherenceMetrics Json     @map("adherence_metrics")
+  symptomInsights  Json     @map("symptom_insights")
+  tips             Json     @default("[]")
+  generatorVersion String   @map("generator_version")
+  modelVersion     String   @map("model_version")
+  status           String   @default("COMPLETED")
+  generatedAt      DateTime @default(now()) @map("generated_at") @db.Timestamptz(6)
+
+  ranger User @relation(fields: [rangerId], references: [id], onDelete: Cascade)
+
+  @@unique([rangerId, weekStart])
+  @@map("insight_reports")
+}
+
+model AssistantConversation {
+  id              String    @id @default(uuid()) @db.Uuid
+  rangerId        String    @map("ranger_id") @db.Uuid
+  title           String?
+  consentSettings Json      @default("{}") @map("consent_settings")
+  retentionDays   Int       @default(30) @map("retention_days")
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt       DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  ranger   User               @relation(fields: [rangerId], references: [id], onDelete: Cascade)
+  messages AssistantMessage[]
+
+  @@index([rangerId, createdAt])
+  @@map("assistant_conversations")
+}
+
+model AssistantMessage {
+  id               String               @id @default(uuid()) @db.Uuid
+  conversationId   String               @map("conversation_id") @db.Uuid
+  role             AssistantMessageRole
+  content          String
+  safetyCategory   String?              @map("safety_category")
+  suggestedActions Json?                @map("suggested_actions")
+  modelVersion     String?              @map("model_version")
+  createdAt        DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  expiresAt        DateTime?            @map("expires_at") @db.Timestamptz(6)
+
+  conversation AssistantConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+  @@map("assistant_messages")
+}
+
+model ConsentRecord {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  consentType String   @map("consent_type")
+  version     String
+  granted     Boolean
+  metadata    Json?
+  recordedAt  DateTime @default(now()) @map("recorded_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, consentType, recordedAt])
+  @@map("consent_records")
+}
+
+model AuditLog {
+  id          String   @id @default(uuid()) @db.Uuid
+  actorUserId String?  @map("actor_user_id") @db.Uuid
+  actorRole   Role?    @map("actor_role")
+  objectType  String   @map("object_type")
+  objectId    String?  @map("object_id")
+  action      String
+  metadata    Json?
+  requestId   String?  @map("request_id")
+  recordedAt  DateTime @default(now()) @map("recorded_at") @db.Timestamptz(6)
+
+  actor User? @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([actorUserId, recordedAt])
+  @@index([objectType, objectId, recordedAt])
+  @@map("audit_logs")
+}
+
+model IdempotencyRecord {
+  id             String   @id @default(uuid()) @db.Uuid
+  idempotencyKey String   @map("idempotency_key")
+  actorUserId    String   @map("actor_user_id") @db.Uuid
+  route          String
+  requestHash    String   @map("request_hash")
+  statusCode     Int      @map("status_code")
+  responseBody   Json     @map("response_body")
+  expiresAt      DateTime @map("expires_at") @db.Timestamptz(6)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  actor User @relation(fields: [actorUserId], references: [id], onDelete: Cascade)
+
+  @@unique([idempotencyKey, actorUserId, route])
+  @@index([expiresAt])
+  @@map("idempotency_records")
+}

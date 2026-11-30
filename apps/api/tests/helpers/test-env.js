@@ -16,6 +16,8 @@ export async function resetTestDatabase() {
       "insight_reports",
       "appointment_notes",
       "appointments",
+      "doctor_availability_exceptions",
+      "doctor_availabilities",
       "symptom_assessments",
       "symptom_revisions",
       "symptom_entries",

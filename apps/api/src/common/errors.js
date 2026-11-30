@@ -134,6 +134,16 @@ export function errorHandlerMiddleware(err, req, res, _next) {
       });
       return;
     }
+    if (err.code === 'P2004' || (typeof err.message === 'string' && err.message.includes('23P01'))) {
+      res.status(409).json({
+        error: {
+          code: 'CONFLICT',
+          message: 'Schedule conflict with an existing active booking',
+        },
+        requestId,
+      });
+      return;
+    }
   }
 
   logger.error(

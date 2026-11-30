@@ -20,10 +20,10 @@ export const DoctorDashboardPage: React.FC = () => {
       <section className="med-card rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1.5">
           <span className="editorial-kicker">Clinician Workspace • {user?.rangerId}</span>
-          <h2 className="font-serif-editorial text-2xl sm:text-3xl font-semibold text-[#16302B]">
+          <h2 className="font-serif-editorial text-2xl sm:text-3xl font-semibold text-[#171717]">
             {user?.fullName}
           </h2>
-          <p className="text-sm text-[#415953]">
+          <p className="text-sm text-[#666666]">
             Patient views are scoped strictly to Rangers who have granted active Care Grant permissions.
           </p>
         </div>
@@ -46,35 +46,35 @@ export const DoctorDashboardPage: React.FC = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <section className="med-card rounded-2xl p-5 sm:p-6 space-y-4">
-          <div className="flex items-center justify-between border-b border-[#E5E0D5] pb-3">
-            <h3 className="font-serif-editorial text-xl font-semibold text-[#16302B]">
+          <div className="flex items-center justify-between border-b border-[#E5E8E8] pb-3">
+            <h3 className="font-serif-editorial text-xl font-semibold text-[#171717]">
               Pending Appointment Requests
             </h3>
-            <Link to="/doctor/appointments" className="text-xs font-semibold text-[#0E7C7B] hover:underline">
+            <Link to="/doctor/appointments" className="text-xs font-semibold text-[#07858A] hover:underline">
               Manage All →
             </Link>
           </div>
           {pending.length === 0 ? (
-            <p className="text-xs text-[#415953]">No pending appointment requests.</p>
+            <p className="text-xs text-[#666666]">No pending appointment requests.</p>
           ) : (
             pending.map((apt) => (
               <div
                 key={apt.id}
-                className="rounded-xl border border-[#E5E0D5] bg-[#FAF9F6] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                className="rounded-xl border border-[#E5E8E8] bg-[#FFFFFF] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
               >
                 <div>
-                  <p className="text-sm font-semibold text-[#16302B]">
+                  <p className="text-sm font-semibold text-[#171717]">
                     {apt.rangerName || 'Ranger Member'}
                   </p>
-                  <p className="text-xs text-[#415953]">{apt.reason}</p>
-                  <p className="mt-1 text-xs font-semibold text-[#0E7C7B]">
+                  <p className="text-xs text-[#666666]">{apt.reason}</p>
+                  <p className="mt-1 text-xs font-semibold text-[#07858A]">
                     {formatInTimezone(apt.dateTime)}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => updateAppointmentStatus(apt.id, 'CONFIRMED')}
-                  className="inline-flex items-center gap-1 rounded-full bg-[#0E7C7B] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#0A6261]"
+                  className="inline-flex items-center gap-1 rounded-full bg-[#07858A] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#05696D]"
                 >
                   <CheckCircle2 className="h-3.5 w-3.5" /> Confirm
                 </button>
@@ -84,30 +84,30 @@ export const DoctorDashboardPage: React.FC = () => {
         </section>
 
         <section className="med-card rounded-2xl p-5 sm:p-6 space-y-4">
-          <div className="flex items-center justify-between border-b border-[#E5E0D5] pb-3">
-            <h3 className="font-serif-editorial text-xl font-semibold text-[#16302B]">
+          <div className="flex items-center justify-between border-b border-[#E5E8E8] pb-3">
+            <h3 className="font-serif-editorial text-xl font-semibold text-[#171717]">
               Shared Ranger Records
             </h3>
-            <Link to="/doctor/rangers" className="text-xs font-semibold text-[#0E7C7B] hover:underline">
+            <Link to="/doctor/rangers" className="text-xs font-semibold text-[#07858A] hover:underline">
               Open Workspace →
             </Link>
           </div>
           {assignedRangers.map((r) => (
             <div
               key={r.id}
-              className="rounded-xl border border-[#E5E0D5] bg-[#FAF9F6] p-4 flex items-center justify-between gap-3"
+              className="rounded-xl border border-[#E5E8E8] bg-[#FFFFFF] p-4 flex items-center justify-between gap-3"
             >
               <div>
-                <p className="text-sm font-semibold text-[#16302B]">{r.fullName}</p>
-                <p className="text-xs text-[#415953]">
-                  Granted Scopes: <span className="font-semibold text-[#0E7C7B]">{r.scopes.join(', ')}</span>
+                <p className="text-sm font-semibold text-[#171717]">{r.fullName}</p>
+                <p className="text-xs text-[#666666]">
+                  Granted Scopes: <span className="font-semibold text-[#07858A]">{r.scopes.join(', ')}</span>
                 </p>
               </div>
               <div className="text-right">
-                <p className="font-serif-editorial text-lg font-semibold text-[#1F6E4A]">
+                <p className="font-serif-editorial text-lg font-semibold text-[#15803D]">
                   {r.adherenceRate}%
                 </p>
-                <p className="text-[11px] text-[#6A7F79]">Adherence</p>
+                <p className="text-[11px] text-[#666666]">Adherence</p>
               </div>
             </div>
           ))}

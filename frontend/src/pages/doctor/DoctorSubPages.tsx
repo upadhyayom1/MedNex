@@ -23,12 +23,12 @@ export const DoctorAppointmentsPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="border-b border-[#E5E0D5] pb-5">
+      <div className="border-b border-[#E5E8E8] pb-5">
         <span className="editorial-kicker">Consultation Queue</span>
-        <h2 className="mt-1 font-serif-editorial text-2xl sm:text-3xl font-semibold text-[#16302B]">
+        <h2 className="mt-1 font-serif-editorial text-2xl sm:text-3xl font-semibold text-[#171717]">
           Patient Appointments
         </h2>
-        <p className="mt-1 text-sm text-[#415953]">
+        <p className="mt-1 text-sm text-[#666666]">
           Confirm requested visits, complete appointments, and record authorized consultation notes.
         </p>
       </div>
@@ -41,7 +41,7 @@ export const DoctorAppointmentsPage: React.FC = () => {
           >
             <div className="space-y-1">
               <div className="flex items-center gap-2">
-                <h3 className="font-serif-editorial text-lg font-semibold text-[#16302B]">
+                <h3 className="font-serif-editorial text-lg font-semibold text-[#171717]">
                   {apt.rangerName || 'Ranger Member'}
                 </h3>
                 <StatusBadge
@@ -57,14 +57,14 @@ export const DoctorAppointmentsPage: React.FC = () => {
                   }
                 />
               </div>
-              <p className="text-sm text-[#415953]">{apt.reason}</p>
-              <p className="flex items-center gap-1.5 text-xs font-semibold text-[#0E7C7B]">
+              <p className="text-sm text-[#666666]">{apt.reason}</p>
+              <p className="flex items-center gap-1.5 text-xs font-semibold text-[#07858A]">
                 <CalendarClock className="h-3.5 w-3.5" /> {formatInTimezone(apt.dateTime)} •{' '}
                 {apt.mode}
               </p>
               {apt.notes && (
-                <p className="mt-2 rounded-xl border border-[#E5E0D5] bg-[#FAF9F6] px-3 py-2 text-xs text-[#415953]">
-                  <strong className="text-[#16302B]">Clinical Note: </strong>
+                <p className="mt-2 rounded-xl border border-[#E5E8E8] bg-[#FFFFFF] px-3 py-2 text-xs text-[#666666]">
+                  <strong className="text-[#171717]">Clinical Note: </strong>
                   {apt.notes}
                 </p>
               )}
@@ -76,14 +76,14 @@ export const DoctorAppointmentsPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => updateAppointmentStatus(apt.id, 'CONFIRMED')}
-                    className="inline-flex items-center gap-1 rounded-full bg-[#0E7C7B] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#0A6261]"
+                    className="inline-flex items-center gap-1 rounded-full bg-[#07858A] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#05696D]"
                   >
                     <CheckCircle2 className="h-3.5 w-3.5" /> Confirm
                   </button>
                   <button
                     type="button"
                     onClick={() => updateAppointmentStatus(apt.id, 'CANCELLED')}
-                    className="inline-flex items-center gap-1 rounded-full border border-[#F2BEBE] bg-[#FCECEC] px-3.5 py-1.5 text-xs font-semibold text-[#B33A3A]"
+                    className="inline-flex items-center gap-1 rounded-full border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-1.5 text-xs font-semibold text-[#B91C1C]"
                   >
                     <XCircle className="h-3.5 w-3.5" /> Decline
                   </button>
@@ -96,7 +96,7 @@ export const DoctorAppointmentsPage: React.FC = () => {
                     setNoteModalId(apt.id);
                     setNoteText(apt.notes || '');
                   }}
-                  className="inline-flex items-center gap-1 rounded-full border border-[#B7D9D7] bg-[#E8F3F2] px-3.5 py-1.5 text-xs font-semibold text-[#0E7C7B]"
+                  className="inline-flex items-center gap-1 rounded-full border border-[#B6DCE0] bg-[#E4F1F3] px-3.5 py-1.5 text-xs font-semibold text-[#07858A]"
                 >
                   <FileText className="h-3.5 w-3.5" /> Complete & Add Note
                 </button>
@@ -118,19 +118,19 @@ export const DoctorAppointmentsPage: React.FC = () => {
             value={noteText}
             onChange={(e) => setNoteText(e.target.value)}
             placeholder="Enter authorized consultation summary note..."
-            className="w-full rounded-xl border border-[#CBD4CE] bg-[#FAF9F6] p-3 text-sm text-[#16302B]"
+            className="w-full rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] p-3 text-sm text-[#171717]"
           />
           <div className="flex justify-end gap-2">
             <button
               type="button"
               onClick={() => setNoteModalId(null)}
-              className="rounded-full border border-[#CBD4CE] px-4 py-2 text-xs font-semibold text-[#415953]"
+              className="rounded-full border border-[#D1D5DB] px-4 py-2 text-xs font-semibold text-[#666666]"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="rounded-full bg-[#0E7C7B] px-5 py-2 text-xs font-semibold text-white hover:bg-[#0A6261]"
+              className="rounded-full bg-[#07858A] px-5 py-2 text-xs font-semibold text-white hover:bg-[#05696D]"
             >
               Save & Complete
             </button>
@@ -162,12 +162,12 @@ export const DoctorAvailabilityPage: React.FC = () => {
 
   return (
     <div className="space-y-6 max-w-3xl">
-      <div className="border-b border-[#E5E0D5] pb-5">
+      <div className="border-b border-[#E5E8E8] pb-5">
         <span className="editorial-kicker">Weekly Clinic Hours</span>
-        <h2 className="mt-1 font-serif-editorial text-2xl sm:text-3xl font-semibold text-[#16302B]">
+        <h2 className="mt-1 font-serif-editorial text-2xl sm:text-3xl font-semibold text-[#171717]">
           Availability Management
         </h2>
-        <p className="mt-1 text-sm text-[#415953]">
+        <p className="mt-1 text-sm text-[#666666]">
           Set recurring weekly windows visible to Rangers booking visits.
         </p>
       </div>
@@ -178,11 +178,11 @@ export const DoctorAvailabilityPage: React.FC = () => {
           value={newSlot}
           onChange={(e) => setNewSlot(e.target.value)}
           placeholder="e.g. Wed 01:00 PM – 05:00 PM"
-          className="flex-1 rounded-full border border-[#CBD4CE] bg-white px-4 py-2 text-sm text-[#16302B]"
+          className="flex-1 rounded-full border border-[#D1D5DB] bg-white px-4 py-2 text-sm text-[#171717]"
         />
         <button
           type="submit"
-          className="rounded-full bg-[#0E7C7B] px-5 py-2 text-xs font-semibold text-white hover:bg-[#0A6261]"
+          className="rounded-full bg-[#07858A] px-5 py-2 text-xs font-semibold text-white hover:bg-[#05696D]"
         >
           Add Window
         </button>
@@ -194,11 +194,11 @@ export const DoctorAvailabilityPage: React.FC = () => {
             key={slot}
             className="med-card rounded-xl px-4 py-3 flex items-center justify-between text-sm"
           >
-            <span className="text-xs font-semibold text-[#16302B]">{slot}</span>
+            <span className="text-xs font-semibold text-[#171717]">{slot}</span>
             <button
               type="button"
               onClick={() => setSlots((prev) => prev.filter((x) => x !== slot))}
-              className="text-xs font-semibold text-[#B33A3A] hover:underline"
+              className="text-xs font-semibold text-[#B91C1C] hover:underline"
             >
               Remove
             </button>
@@ -217,12 +217,12 @@ export const DoctorProfileSettingsPage: React.FC = () => {
 
   return (
     <div className="space-y-6 max-w-3xl">
-      <div className="border-b border-[#E5E0D5] pb-5">
+      <div className="border-b border-[#E5E8E8] pb-5">
         <span className="editorial-kicker">Public Directory Profile</span>
-        <h2 className="mt-1 font-serif-editorial text-2xl sm:text-3xl font-semibold text-[#16302B]">
+        <h2 className="mt-1 font-serif-editorial text-2xl sm:text-3xl font-semibold text-[#171717]">
           Clinician Profile & Verification
         </h2>
-        <p className="mt-1 text-sm text-[#415953]">
+        <p className="mt-1 text-sm text-[#666666]">
           Manage your public directory information. Credential edits may trigger re-verification.
         </p>
       </div>
@@ -236,26 +236,26 @@ export const DoctorProfileSettingsPage: React.FC = () => {
         className="med-card rounded-2xl p-6 space-y-4"
       >
         <div>
-          <label className="block text-xs font-semibold text-[#16302B]">Full Name</label>
+          <label className="block text-xs font-semibold text-[#171717]">Full Name</label>
           <input
             type="text"
             value={user?.fullName || ''}
             disabled
-            className="mt-1 w-full rounded-xl border border-[#E5E0D5] bg-[#F3F1EC] px-3 py-2 text-sm text-[#415953]"
+            className="mt-1 w-full rounded-xl border border-[#E5E8E8] bg-[#F7F9F9] px-3 py-2 text-sm text-[#666666]"
           />
         </div>
         <div>
-          <label className="block text-xs font-semibold text-[#16302B]">Specialization</label>
+          <label className="block text-xs font-semibold text-[#171717]">Specialization</label>
           <input
             type="text"
             value={specialization}
             onChange={(e) => setSpecialization(e.target.value)}
-            className="mt-1 w-full rounded-xl border border-[#CBD4CE] bg-[#FAF9F6] px-3 py-2 text-sm text-[#16302B]"
+            className="mt-1 w-full rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] px-3 py-2 text-sm text-[#171717]"
           />
         </div>
         <button
           type="submit"
-          className="rounded-full bg-[#0E7C7B] px-5 py-2 text-xs font-semibold text-white hover:bg-[#0A6261]"
+          className="rounded-full bg-[#07858A] px-5 py-2 text-xs font-semibold text-white hover:bg-[#05696D]"
         >
           Save Profile
         </button>

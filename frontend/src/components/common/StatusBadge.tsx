@@ -9,21 +9,15 @@ import {
   XCircle,
 } from 'lucide-react';
 
-type BadgeVariant =
-  | 'success'
-  | 'warning'
-  | 'danger'
-  | 'info'
-  | 'neutral'
-  | 'cyan';
+type BadgeVariant = 'success' | 'warning' | 'danger' | 'info' | 'neutral' | 'cyan';
 
 const VARIANT_CLASSES: Record<BadgeVariant, string> = {
-  success: 'bg-[#22C55E]/15 text-[#4ADE80] border-[#22C55E]/35',
-  warning: 'bg-[#F59E0B]/15 text-[#FBBF24] border-[#F59E0B]/35',
-  danger: 'bg-[#EF4444]/15 text-[#F87171] border-[#EF4444]/40',
-  info: 'bg-[#3478F6]/15 text-[#60A5FA] border-[#3478F6]/35',
-  cyan: 'bg-[#00D4FF]/15 text-[#00D4FF] border-[#00D4FF]/35',
-  neutral: 'bg-slate-800/80 text-[#94A3B8] border-slate-700',
+  success: 'bg-[#ECFDF5] text-[#15803D] border-[#BBF7D0]',
+  warning: 'bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]',
+  danger: 'bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]',
+  info: 'bg-[#E4F1F3] text-[#07858A] border-[#B6DCE0]',
+  cyan: 'bg-[#E4F1F3] text-[#07858A] border-[#B6DCE0]',
+  neutral: 'bg-[#F3F4F6] text-[#4B5563] border-[#E5E7EB]',
 };
 
 interface StatusBadgeProps {
@@ -54,7 +48,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium tracking-wide ${VARIANT_CLASSES[variant]}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${VARIANT_CLASSES[variant]}`}
     >
       {Icon && <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
       <span>{label}</span>
@@ -67,7 +61,7 @@ export function doseStatusBadgeProps(status: string): StatusBadgeProps {
     case 'TAKEN':
       return { label: 'Taken', variant: 'success', icon: 'check' };
     case 'UPCOMING':
-      return { label: 'Upcoming', variant: 'cyan', icon: 'clock' };
+      return { label: 'Upcoming', variant: 'info', icon: 'clock' };
     case 'SNOOZED':
       return { label: 'Snoozed', variant: 'info', icon: 'clock' };
     case 'OVERDUE':
@@ -88,7 +82,7 @@ export function urgencyBadgeProps(urgency: string): StatusBadgeProps {
     case 'URGENT':
       return { label: 'Urgent Care', variant: 'warning', icon: 'warning' };
     case 'ROUTINE':
-      return { label: 'Routine', variant: 'info', icon: 'clock' };
+      return { label: 'Routine Care', variant: 'info', icon: 'clock' };
     case 'SELF_CARE':
       return { label: 'Self-Care', variant: 'success', icon: 'check' };
     default:

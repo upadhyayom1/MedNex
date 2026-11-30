@@ -7,12 +7,8 @@ import { formatInTimezone } from '@/utils/date';
 import { Link } from 'react-router-dom';
 
 export const NotificationsPage: React.FC = () => {
-  const {
-    notifications,
-    markNotificationRead,
-    markAllNotificationsRead,
-    snoozeNotification,
-  } = useAppData();
+  const { notifications, markNotificationRead, markAllNotificationsRead, snoozeNotification } =
+    useAppData();
   const [filter, setFilter] = useState<'ALL' | 'UNREAD' | NotificationCategory>('ALL');
 
   const filtered = useMemo(() => {
@@ -22,20 +18,23 @@ export const NotificationsPage: React.FC = () => {
   }, [notifications, filter]);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="space-y-6 max-w-4xl">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#E5E8E8] pb-5">
         <div>
-          <h2 className="font-display text-xl font-bold text-[#F8FAFC]">Notifications Center</h2>
-          <p className="text-sm text-[#94A3B8]">
-            Dose reminders, high-risk prediction alerts, appointment updates, and insights.
+          <span className="editorial-kicker">Alerts & Reminders</span>
+          <h2 className="mt-1 font-serif-editorial text-2xl sm:text-3xl font-semibold text-[#171717]">
+            Notifications Center
+          </h2>
+          <p className="mt-1 text-sm text-[#666666]">
+            Stay informed on upcoming doses, high-risk windows, appointment updates, and weekly insights.
           </p>
         </div>
         <button
           type="button"
           onClick={markAllNotificationsRead}
-          className="inline-flex items-center gap-2 rounded-xl border border-[#00D4FF]/35 bg-[#00D4FF]/10 px-4 py-2 text-xs font-semibold text-[#00D4FF]"
+          className="inline-flex items-center gap-2 rounded-full border border-[#B6DCE0] bg-[#E4F1F3] px-4 py-2 text-xs font-semibold text-[#07858A] hover:bg-[#07858A] hover:text-white transition-colors shrink-0"
         >
-          <CheckCheck className="h-4 w-4" /> Mark All as Read
+          <CheckCheck className="h-4 w-4" /> Mark All Read
         </button>
       </div>
 
@@ -54,10 +53,10 @@ export const NotificationsPage: React.FC = () => {
             key={item.key}
             type="button"
             onClick={() => setFilter(item.key)}
-            className={`rounded-xl border px-3 py-1.5 text-xs font-semibold ${
+            className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold ${
               filter === item.key
-                ? 'border-[#00D4FF]/40 bg-[#00D4FF]/15 text-[#00D4FF]'
-                : 'border-slate-800 bg-[#101827] text-[#94A3B8]'
+                ? 'border-[#07858A] bg-[#E4F1F3] text-[#07858A]'
+                : 'border-[#E5E8E8] bg-white text-[#666666]'
             }`}
           >
             {item.label}
@@ -67,29 +66,29 @@ export const NotificationsPage: React.FC = () => {
 
       <div className="space-y-3">
         {filtered.map((n) => (
-          <div
+          <article
             key={n.id}
-            className={`med-card rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
-              !n.read ? 'border-[#00D4FF]/35' : 'opacity-80'
+            className={`med-card rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+              !n.read ? 'border-[#07858A]/50' : 'opacity-85'
             }`}
           >
             <div className="flex items-start gap-3">
               <div
                 className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${
                   n.category === 'HIGH_RISK_PREDICTION'
-                    ? 'border-[#F59E0B]/40 bg-[#F59E0B]/10 text-[#FBBF24]'
-                    : 'border-[#00D4FF]/30 bg-[#00D4FF]/10 text-[#00D4FF]'
+                    ? 'border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]'
+                    : 'border-[#B6DCE0] bg-[#E4F1F3] text-[#07858A]'
                 }`}
               >
                 <Bell className="h-4 w-4" />
               </div>
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="text-sm font-semibold text-[#F8FAFC]">{n.title}</h3>
+                  <h3 className="text-sm font-semibold text-[#171717]">{n.title}</h3>
                   {!n.read && <StatusBadge label="Unread" variant="cyan" />}
                 </div>
-                <p className="mt-1 text-xs text-[#94A3B8]">{n.message}</p>
-                <p className="mt-1 font-mono text-[11px] text-[#64748B]">
+                <p className="mt-1 text-xs text-[#666666]">{n.message}</p>
+                <p className="mt-1 text-[11px] text-[#666666]">
                   {formatInTimezone(n.timestamp)}
                 </p>
               </div>
@@ -100,7 +99,7 @@ export const NotificationsPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => snoozeNotification(n.id)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-700 px-2.5 py-1.5 text-xs text-[#94A3B8] hover:text-[#F8FAFC]"
+                  className="inline-flex items-center gap-1 rounded-full border border-[#D1D5DB] bg-[#FFFFFF] px-3 py-1.5 text-xs font-semibold text-[#666666] hover:text-[#171717]"
                 >
                   <Clock className="h-3.5 w-3.5" /> Snooze
                 </button>
@@ -109,7 +108,7 @@ export const NotificationsPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => markNotificationRead(n.id)}
-                  className="rounded-lg border border-slate-700 px-2.5 py-1.5 text-xs text-[#F8FAFC] hover:border-[#00D4FF]/40"
+                  className="rounded-full border border-[#D1D5DB] px-3 py-1.5 text-xs font-semibold text-[#171717] hover:border-[#07858A]"
                 >
                   Mark Read
                 </button>
@@ -117,13 +116,13 @@ export const NotificationsPage: React.FC = () => {
               {n.actionUrl && (
                 <Link
                   to={n.actionUrl}
-                  className="rounded-lg bg-[#00D4FF]/15 border border-[#00D4FF]/35 px-3 py-1.5 text-xs font-semibold text-[#00D4FF]"
+                  className="rounded-full bg-[#07858A] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#05696D]"
                 >
                   Open
                 </Link>
               )}
             </div>
-          </div>
+          </article>
         ))}
       </div>
     </div>

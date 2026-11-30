@@ -4,6 +4,7 @@ import { useAuth } from '@/context/AuthContext';
 import { AppShell } from '@/components/layout/AppShell';
 import { LoginPage } from '@/pages/auth/LoginPage';
 import { RegisterPage } from '@/pages/auth/RegisterPage';
+import { RegisterDoctorPage } from '@/pages/auth/RegisterDoctorPage';
 import { ForgotPasswordPage } from '@/pages/auth/ForgotPasswordPage';
 import { DashboardPage } from '@/pages/ranger/DashboardPage';
 import { CapsulesPage } from '@/pages/ranger/CapsulesPage';
@@ -60,6 +61,7 @@ export const AppRouter: React.FC = () => {
         {/* Public Auth Routes */}
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
+        <Route path="/register-doctor" element={<RegisterDoctorPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
 
         {/* Protected Command Center Shell */}

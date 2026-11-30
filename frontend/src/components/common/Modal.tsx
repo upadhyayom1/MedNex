@@ -31,25 +31,25 @@ export const Modal: React.FC<ModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[1px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="modal-title"
     >
       <div
-        className={`med-card-accent w-full ${maxWidth} max-h-[90vh] overflow-y-auto rounded-2xl p-6`}
+        className={`bg-white border border-[#E5E8E8] shadow-2xl w-full ${maxWidth} max-h-[90vh] overflow-y-auto rounded-xl p-6`}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-slate-800 pb-4">
+        <div className="flex items-start justify-between gap-4 border-b border-[#E5E8E8] pb-4">
           <div>
-            <h2 id="modal-title" className="font-display text-lg font-semibold text-[#F8FAFC]">
+            <h2 id="modal-title" className="text-xl font-bold text-[#171717]">
               {title}
             </h2>
-            {subtitle && <p className="mt-0.5 text-sm text-[#94A3B8]">{subtitle}</p>}
+            {subtitle && <p className="mt-0.5 text-sm text-[#666666]">{subtitle}</p>}
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-[#94A3B8] hover:bg-slate-800 hover:text-[#F8FAFC] focus:outline-none focus:ring-2 focus:ring-[#00D4FF]"
+            className="rounded-lg p-1.5 text-[#666666] hover:bg-[#F7F9F9] hover:text-[#171717]"
             aria-label="Close modal"
           >
             <X className="h-5 w-5" />

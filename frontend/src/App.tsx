@@ -21,13 +21,14 @@ export function App() {
         <AppDataProvider>
           <AppRouter />
           <Toaster
-            theme="dark"
+            theme="light"
             position="top-right"
             toastOptions={{
               style: {
-                background: '#151F30',
-                border: '1px solid rgba(0, 212, 255, 0.3)',
-                color: '#F8FAFC',
+                background: '#FFFFFF',
+                border: '1px solid #E5E0D5',
+                color: '#16302B',
+                boxShadow: '0 8px 24px rgba(22, 48, 43, 0.08)',
               },
             }}
           />

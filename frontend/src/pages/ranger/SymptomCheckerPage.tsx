@@ -25,9 +25,7 @@ type SymptomForm = z.infer<typeof symptomSchema>;
 
 export const SymptomCheckerPage: React.FC = () => {
   const { symptoms, logAndAssessSymptom } = useAppData();
-  const [latestResult, setLatestResult] = useState<SymptomRecord | null>(
-    symptoms[0] || null
-  );
+  const [latestResult, setLatestResult] = useState<SymptomRecord | null>(symptoms[0] || null);
 
   const {
     register,
@@ -73,20 +71,30 @@ export const SymptomCheckerPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-2xl border border-[#F59E0B]/30 bg-[#F59E0B]/10 p-4 flex items-start gap-3">
-        <ShieldAlert className="h-5 w-5 shrink-0 text-[#FBBF24] mt-0.5" />
-        <p className="text-xs text-[#FDE68A] leading-relaxed">{MEDICAL_DISCLAIMER}</p>
+      <div className="border-b border-[#E5E8E8] pb-5">
+        <span className="editorial-kicker">Informational Symptom Triage</span>
+        <h2 className="mt-1 font-serif-editorial text-2xl sm:text-3xl font-semibold text-[#171717]">
+          Guided Symptom Checker
+        </h2>
+        <p className="mt-1 text-sm text-[#666666]">
+          Log how you feel and review non-diagnostic guidance, red-flag checks, and next-step options.
+        </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Input Section */}
+      <div className="rounded-2xl border border-[#FDE68A] bg-[#FFFBEB] p-4 flex items-start gap-3">
+        <ShieldAlert className="h-5 w-5 shrink-0 text-[#B45309] mt-0.5" />
+        <p className="text-xs text-[#6B450B] leading-relaxed">{MEDICAL_DISCLAIMER}</p>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+        {/* Input Form */}
         <section className="med-card rounded-2xl p-5 sm:p-6 space-y-4">
           <div>
-            <h2 className="font-display text-lg font-semibold text-[#F8FAFC]">
-              Record & Assess Symptom
-            </h2>
-            <p className="text-xs text-[#94A3B8]">
-              Select a common symptom or enter details below for advisory triage guidance.
+            <h3 className="font-serif-editorial text-xl font-semibold text-[#171717]">
+              Record a Symptom
+            </h3>
+            <p className="text-xs text-[#666666]">
+              Choose a common topic or enter your own description below.
             </p>
           </div>
 
@@ -99,7 +107,7 @@ export const SymptomCheckerPage: React.FC = () => {
                   setValue('name', item.name);
                   setValue('category', item.category);
                 }}
-                className="rounded-lg border border-slate-700 bg-[#0B1220] px-2.5 py-1 text-xs text-[#94A3B8] hover:border-[#00D4FF]/50 hover:text-[#00D4FF]"
+                className="rounded-full border border-[#E5E8E8] bg-[#FFFFFF] px-3 py-1 text-xs font-medium text-[#666666] hover:border-[#07858A] hover:text-[#07858A]"
               >
                 {item.name}
               </button>
@@ -109,22 +117,22 @@ export const SymptomCheckerPage: React.FC = () => {
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-medium text-[#94A3B8]">Symptom Name</label>
+                <label className="block text-xs font-semibold text-[#171717]">Symptom Name</label>
                 <input
                   type="text"
                   placeholder="e.g. Fatigue"
                   {...register('name')}
-                  className="mt-1 w-full rounded-xl border border-slate-700 bg-[#0B1220] px-3 py-2 text-sm text-[#F8FAFC]"
+                  className="mt-1 w-full rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] px-3 py-2 text-sm text-[#171717]"
                 />
                 {errors.name && (
-                  <p className="mt-1 text-xs text-[#F87171]">{errors.name.message}</p>
+                  <p className="mt-1 text-xs text-[#B91C1C]">{errors.name.message}</p>
                 )}
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#94A3B8]">Category</label>
+                <label className="block text-xs font-semibold text-[#171717]">Category</label>
                 <select
                   {...register('category')}
-                  className="mt-1 w-full rounded-xl border border-slate-700 bg-[#0B1220] px-3 py-2 text-sm text-[#F8FAFC]"
+                  className="mt-1 w-full rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] px-3 py-2 text-sm text-[#171717]"
                 >
                   <option value="General">General</option>
                   <option value="Neurological">Neurological</option>
@@ -139,96 +147,96 @@ export const SymptomCheckerPage: React.FC = () => {
 
             <div>
               <div className="flex justify-between text-xs">
-                <label className="font-medium text-[#94A3B8]">Severity (1–10)</label>
-                <span className="font-mono font-bold text-[#00D4FF]">{severityVal} / 10</span>
+                <label className="font-semibold text-[#171717]">Severity (1–10)</label>
+                <span className="font-bold text-[#07858A]">{severityVal} / 10</span>
               </div>
               <input
                 type="range"
                 min={1}
                 max={10}
                 {...register('severity')}
-                className="mt-2 w-full accent-[#00D4FF]"
+                className="mt-2 w-full accent-[#07858A]"
               />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-medium text-[#94A3B8]">Start Date</label>
+                <label className="block text-xs font-semibold text-[#171717]">Start Date</label>
                 <input
                   type="date"
                   {...register('startDate')}
-                  className="mt-1 w-full rounded-xl border border-slate-700 bg-[#0B1220] px-3 py-2 text-sm text-[#F8FAFC]"
+                  className="mt-1 w-full rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] px-3 py-2 text-sm text-[#171717]"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#94A3B8]">Duration</label>
+                <label className="block text-xs font-semibold text-[#171717]">Duration</label>
                 <input
                   type="text"
                   placeholder="e.g. 4 hours, 2 days"
                   {...register('duration')}
-                  className="mt-1 w-full rounded-xl border border-slate-700 bg-[#0B1220] px-3 py-2 text-sm text-[#F8FAFC]"
+                  className="mt-1 w-full rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] px-3 py-2 text-sm text-[#171717]"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-3 gap-3">
               <div>
-                <label className="block text-[11px] text-[#94A3B8]">Temp (Optional)</label>
+                <label className="block text-[11px] font-semibold text-[#666666]">Temp (Optional)</label>
                 <input
                   type="text"
-                  placeholder="98.6°F"
+                  placeholder="37.2 °C"
                   {...register('temperature')}
-                  className="mt-1 w-full rounded-xl border border-slate-700 bg-[#0B1220] px-2.5 py-1.5 text-xs text-[#F8FAFC]"
+                  className="mt-1 w-full rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] px-2.5 py-1.5 text-xs text-[#171717]"
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-[#94A3B8]">Heart Rate</label>
+                <label className="block text-[11px] font-semibold text-[#666666]">Heart Rate</label>
                 <input
                   type="text"
                   placeholder="72 bpm"
                   {...register('heartRate')}
-                  className="mt-1 w-full rounded-xl border border-slate-700 bg-[#0B1220] px-2.5 py-1.5 text-xs text-[#F8FAFC]"
+                  className="mt-1 w-full rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] px-2.5 py-1.5 text-xs text-[#171717]"
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-[#94A3B8]">Blood Pressure</label>
+                <label className="block text-[11px] font-semibold text-[#666666]">Blood Pressure</label>
                 <input
                   type="text"
                   placeholder="120/80"
                   {...register('bloodPressure')}
-                  className="mt-1 w-full rounded-xl border border-slate-700 bg-[#0B1220] px-2.5 py-1.5 text-xs text-[#F8FAFC]"
+                  className="mt-1 w-full rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] px-2.5 py-1.5 text-xs text-[#171717]"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#94A3B8]">Additional Notes</label>
+              <label className="block text-xs font-semibold text-[#171717]">Additional Notes</label>
               <textarea
                 rows={2}
                 placeholder="Context, triggers, or timing..."
                 {...register('notes')}
-                className="mt-1 w-full rounded-xl border border-slate-700 bg-[#0B1220] px-3 py-2 text-sm text-[#F8FAFC]"
+                className="mt-1 w-full rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] px-3 py-2 text-sm text-[#171717]"
               />
             </div>
 
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full rounded-xl bg-gradient-to-r from-[#00D4FF] to-[#3478F6] py-2.5 text-sm font-semibold text-[#080D18] hover:opacity-95"
+              className="w-full rounded-full bg-[#07858A] py-2.5 text-sm font-semibold text-white hover:bg-[#05696D]"
             >
-              {isSubmitting ? 'Analyzing...' : 'Log & Run Advisory Assessment'}
+              {isSubmitting ? 'Reviewing...' : 'Log & Review Guidance'}
             </button>
           </form>
         </section>
 
         {/* Assessment Results */}
-        <section className="med-card-accent rounded-2xl p-5 sm:p-6 space-y-4">
-          <div className="flex items-center justify-between">
+        <section className="med-card rounded-2xl p-5 sm:p-6 space-y-4">
+          <div className="flex items-center justify-between border-b border-[#E5E8E8] pb-3">
             <div>
-              <h2 className="font-display text-lg font-semibold text-[#F8FAFC]">
+              <span className="editorial-kicker">Advisory Summary</span>
+              <h3 className="mt-0.5 font-serif-editorial text-xl font-semibold text-[#171717]">
                 Assessment Results
-              </h2>
-              <p className="text-xs text-[#94A3B8]">Self-reported symptom guidance</p>
+              </h3>
             </div>
             {latestResult?.assessment && (
               <StatusBadge {...urgencyBadgeProps(latestResult.assessment.urgency)} />
@@ -238,12 +246,12 @@ export const SymptomCheckerPage: React.FC = () => {
           {latestResult?.assessment ? (
             <div className="space-y-4">
               {latestResult.assessment.redFlagWarnings.length > 0 && (
-                <div className="rounded-xl border border-[#EF4444] bg-[#EF4444]/15 p-4 space-y-2">
-                  <div className="flex items-center gap-2 text-sm font-bold text-[#FCA5A5]">
+                <div className="rounded-xl border border-[#B91C1C] bg-[#FEF2F2] p-4 space-y-2">
+                  <div className="flex items-center gap-2 text-sm font-bold text-[#B91C1C]">
                     <AlertOctagon className="h-5 w-5" />
-                    <span>RED-FLAG EMERGENCY WARNING</span>
+                    <span>URGENT SAFETY WARNING</span>
                   </div>
-                  <ul className="list-disc pl-5 text-xs text-[#FECACA] space-y-1">
+                  <ul className="list-disc pl-5 text-xs text-[#7F2323] space-y-1">
                     {latestResult.assessment.redFlagWarnings.map((w) => (
                       <li key={w}>{w}</li>
                     ))}
@@ -251,27 +259,27 @@ export const SymptomCheckerPage: React.FC = () => {
                 </div>
               )}
 
-              <div className="rounded-xl border border-slate-800 bg-[#0B1220]/70 p-4 text-xs space-y-1">
-                <p className="font-semibold text-[#F8FAFC]">
+              <div className="rounded-xl border border-[#E5E8E8] bg-[#FFFFFF] p-4 text-xs space-y-1">
+                <p className="font-semibold text-[#171717] text-sm">
                   {latestResult.name} ({latestResult.category}) — Severity {latestResult.severity}/10
                 </p>
-                <p className="text-[#94A3B8]">
+                <p className="text-[#666666]">
                   Assessed {formatInTimezone(latestResult.assessment.assessedAt)} • Professional care
                   recommended:{' '}
-                  <span className="text-[#F8FAFC] font-semibold">
-                    {latestResult.assessment.professionalCareRecommended ? 'Yes' : 'Optional / Monitor'}
-                  </span>
+                  <strong className="text-[#171717]">
+                    {latestResult.assessment.professionalCareRecommended ? 'Yes' : 'Monitor / Optional'}
+                  </strong>
                 </p>
               </div>
 
               <div>
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-[#666666]">
                   Possible Explanations (Not a Diagnosis)
-                </h3>
-                <ul className="mt-2 space-y-1.5 text-xs text-[#F8FAFC]">
+                </h4>
+                <ul className="mt-2 space-y-1.5 text-sm text-[#666666]">
                   {latestResult.assessment.possibleExplanations.map((ex) => (
                     <li key={ex} className="flex items-start gap-2">
-                      <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-[#00D4FF] shrink-0" />
+                      <span className="mt-2 h-1.5 w-1.5 rounded-full bg-[#07858A] shrink-0" />
                       <span>{ex}</span>
                     </li>
                   ))}
@@ -279,13 +287,13 @@ export const SymptomCheckerPage: React.FC = () => {
               </div>
 
               <div>
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-[#666666]">
                   Recommended Next Steps
-                </h3>
-                <ul className="mt-2 space-y-1.5 text-xs text-[#F8FAFC]">
+                </h4>
+                <ul className="mt-2 space-y-1.5 text-sm text-[#666666]">
                   {latestResult.assessment.recommendedNextSteps.map((st) => (
                     <li key={st} className="flex items-start gap-2">
-                      <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-[#22C55E] shrink-0" />
+                      <span className="mt-2 h-1.5 w-1.5 rounded-full bg-[#15803D] shrink-0" />
                       <span>{st}</span>
                     </li>
                   ))}
@@ -293,39 +301,39 @@ export const SymptomCheckerPage: React.FC = () => {
               </div>
             </div>
           ) : (
-            <div className="py-12 text-center text-sm text-[#94A3B8]">
-              Log a symptom to view advisory triage guidance.
+            <div className="py-12 text-center text-sm text-[#666666]">
+              Log a symptom to view non-diagnostic advisory guidance.
             </div>
           )}
         </section>
       </div>
 
       {/* Symptom History */}
-      <section className="med-card rounded-2xl p-5">
-        <h3 className="font-display text-base font-semibold text-[#F8FAFC] mb-3">
-          Symptom History & Previous Assessments
+      <section className="med-card rounded-2xl p-5 sm:p-6">
+        <h3 className="font-serif-editorial text-lg font-semibold text-[#171717] mb-3">
+          Recorded Symptom History
         </h3>
-        <div className="space-y-2.5">
+        <div className="divide-y divide-[#E5E8E8]">
           {symptoms.map((s) => (
             <button
               key={s.id}
               type="button"
               onClick={() => setLatestResult(s)}
-              className="w-full text-left flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-slate-800 bg-[#0B1220]/70 p-3.5 hover:border-[#00D4FF]/40"
+              className="w-full text-left flex flex-col sm:flex-row sm:items-center justify-between gap-2 py-3.5 hover:bg-[#FFFFFF] px-2 rounded-xl transition-colors"
             >
               <div className="flex items-center gap-3">
-                <HeartPulse className="h-4 w-4 text-[#F59E0B] shrink-0" />
+                <HeartPulse className="h-4 w-4 text-[#B45309] shrink-0" />
                 <div>
-                  <p className="text-sm font-medium text-[#F8FAFC]">
-                    {s.name} <span className="text-xs text-[#94A3B8]">({s.category})</span>
+                  <p className="text-sm font-semibold text-[#171717]">
+                    {s.name} <span className="font-normal text-xs text-[#666666]">({s.category})</span>
                   </p>
-                  <p className="text-xs text-[#94A3B8]">
+                  <p className="text-xs text-[#666666]">
                     Duration: {s.duration} • Logged {formatInTimezone(s.createdAt)}
                   </p>
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <span className="font-mono text-xs text-[#FBBF24]">{s.severity}/10</span>
+                <span className="text-xs font-semibold text-[#B45309]">{s.severity}/10</span>
                 {s.assessment && <StatusBadge {...urgencyBadgeProps(s.assessment.urgency)} />}
               </div>
             </button>

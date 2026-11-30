@@ -32,36 +32,35 @@ export const DoseTrackerPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#E5E8E8] pb-5">
         <div>
-          <h2 className="font-display text-xl font-bold text-[#F8FAFC]">Dose Tracker</h2>
-          <p className="text-sm text-[#94A3B8]">
-            Record taken, skipped, or snoozed doses and correct past occurrences.
+          <span className="editorial-kicker">Daily Adherence Log</span>
+          <h2 className="mt-1 font-serif-editorial text-2xl sm:text-3xl font-semibold text-[#171717]">
+            Dose Tracker
+          </h2>
+          <p className="mt-1 text-sm text-[#666666]">
+            Mark doses taken, record deliberate skips, snooze reminders, or correct past entries.
           </p>
         </div>
 
-        <div className="inline-flex rounded-xl border border-slate-800 bg-[#101827] p-1">
+        <div className="inline-flex rounded-full border border-[#E5E8E8] bg-white p-1 self-start sm:self-auto">
           <button
             type="button"
             onClick={() => setViewMode('timeline')}
-            className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
-              viewMode === 'timeline'
-                ? 'bg-[#00D4FF]/15 text-[#00D4FF]'
-                : 'text-[#94A3B8]'
+            className={`rounded-full px-4 py-1.5 text-xs font-semibold ${
+              viewMode === 'timeline' ? 'bg-[#07858A] text-white' : 'text-[#666666]'
             }`}
           >
-            Daily Timeline
+            Daily Schedule
           </button>
           <button
             type="button"
             onClick={() => setViewMode('weekly')}
-            className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
-              viewMode === 'weekly'
-                ? 'bg-[#00D4FF]/15 text-[#00D4FF]'
-                : 'text-[#94A3B8]'
+            className={`rounded-full px-4 py-1.5 text-xs font-semibold ${
+              viewMode === 'weekly' ? 'bg-[#07858A] text-white' : 'text-[#666666]'
             }`}
           >
-            Weekly Overview
+            Weekly Grid
           </button>
         </div>
       </div>
@@ -73,35 +72,35 @@ export const DoseTrackerPage: React.FC = () => {
             key={tab}
             type="button"
             onClick={() => setFilter(tab)}
-            className={`rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+            className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
               filter === tab
-                ? 'border-[#00D4FF]/40 bg-[#00D4FF]/15 text-[#00D4FF]'
-                : 'border-slate-800 bg-[#101827] text-[#94A3B8] hover:text-[#F8FAFC]'
+                ? 'border-[#07858A] bg-[#E4F1F3] text-[#07858A]'
+                : 'border-[#E5E8E8] bg-white text-[#666666] hover:text-[#171717]'
             }`}
           >
-            {tab} ({counts[tab]})
+            {tab.charAt(0) + tab.slice(1).toLowerCase()} ({counts[tab]})
           </button>
         ))}
       </div>
 
       {viewMode === 'weekly' ? (
         <div className="med-card rounded-2xl p-5">
-          <h3 className="font-display text-base font-semibold text-[#F8FAFC] mb-4">
-            Weekly Adherence Grid
+          <h3 className="font-serif-editorial text-lg font-semibold text-[#171717] mb-4">
+            Weekly Completion Summary
           </h3>
           <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-3">
             {weekDays.map((day, idx) => (
               <div
                 key={day}
-                className="rounded-xl border border-slate-800 bg-[#0B1220]/70 p-3 text-center"
+                className="rounded-xl border border-[#E5E8E8] bg-[#FFFFFF] p-3 text-center"
               >
-                <p className="text-xs font-semibold text-[#94A3B8]">{day}</p>
-                <p className="mt-2 font-display text-lg font-bold text-[#F8FAFC]">
+                <p className="text-xs font-semibold text-[#666666]">{day}</p>
+                <p className="mt-2 font-serif-editorial text-xl font-semibold text-[#171717]">
                   {idx === 2 || idx === 4 ? '3/4' : '4/4'}
                 </p>
                 <span
-                  className={`mt-1 inline-block text-[10px] font-medium ${
-                    idx === 2 || idx === 4 ? 'text-[#FBBF24]' : 'text-[#4ADE80]'
+                  className={`mt-1 inline-block text-[11px] font-semibold ${
+                    idx === 2 || idx === 4 ? 'text-[#B45309]' : 'text-[#15803D]'
                   }`}
                 >
                   {idx === 2 || idx === 4 ? '1 Missed' : '100%'}
@@ -121,17 +120,17 @@ export const DoseTrackerPage: React.FC = () => {
             return (
               <div
                 key={dose.id}
-                className="med-card rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4"
+                className="med-card rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4"
               >
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-display text-base font-semibold text-[#F8FAFC]">
+                    <span className="font-serif-editorial text-lg font-semibold text-[#171717]">
                       {dose.capsuleName}
                     </span>
-                    <span className="font-mono text-xs text-[#94A3B8]">{dose.strength}</span>
+                    <span className="text-xs text-[#666666]">{dose.strength}</span>
                     <StatusBadge {...badge} />
                   </div>
-                  <p className="mt-1 text-xs text-[#94A3B8]">
+                  <p className="mt-1 text-xs text-[#666666]">
                     {dose.dosage} • Scheduled {formatInTimezone(dose.scheduledAt)}
                     {dose.takenAt ? ` • Actual ${formatTimeOnly(dose.takenAt)}` : ''}
                   </p>
@@ -143,21 +142,21 @@ export const DoseTrackerPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => updateDoseStatus(dose.id, 'take')}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#22C55E]/20 border border-[#22C55E]/40 px-3 py-1.5 text-xs font-semibold text-[#4ADE80]"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-[#07858A] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#05696D]"
                       >
                         <Check className="h-3.5 w-3.5" /> Mark Taken
                       </button>
                       <button
                         type="button"
                         onClick={() => updateDoseStatus(dose.id, 'skip')}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/70 px-3 py-1.5 text-xs font-medium text-[#94A3B8] hover:text-[#F8FAFC]"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-[#D1D5DB] bg-[#FFFFFF] px-3 py-1.5 text-xs font-semibold text-[#666666] hover:text-[#171717]"
                       >
                         <SkipForward className="h-3.5 w-3.5" /> Skip
                       </button>
                       <button
                         type="button"
                         onClick={() => updateDoseStatus(dose.id, 'snooze')}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-[#00D4FF]/30 bg-[#00D4FF]/10 px-3 py-1.5 text-xs font-medium text-[#00D4FF]"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-[#B6DCE0] bg-[#E4F1F3] px-3 py-1.5 text-xs font-semibold text-[#07858A]"
                       >
                         <Clock className="h-3.5 w-3.5" /> Snooze 15m
                       </button>
@@ -172,9 +171,9 @@ export const DoseTrackerPage: React.FC = () => {
                           (dose.status === 'TAKEN' ? 'UPCOMING' : 'TAKEN') as DoseStatus
                         )
                       }
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 px-3 py-1.5 text-xs font-medium text-[#94A3B8] hover:text-[#F8FAFC]"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#D1D5DB] bg-[#FFFFFF] px-3.5 py-1.5 text-xs font-semibold text-[#666666] hover:border-[#07858A] hover:text-[#171717]"
                     >
-                      <RotateCcw className="h-3.5 w-3.5" />{' '}
+                      <RotateCcw className="h-3.5 w-3.5" />
                       {dose.status === 'TAKEN' ? 'Undo to Upcoming' : 'Correct to Taken'}
                     </button>
                   )}
@@ -185,14 +184,54 @@ export const DoseTrackerPage: React.FC = () => {
         </div>
       )}
 
+      {/* 14-Day Dose Adherence Heatmap */}
+      <section className="med-card rounded-2xl p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 className="font-serif-editorial text-lg font-semibold text-[#171717]">
+              14-Day Adherence Pattern
+            </h3>
+            <p className="text-xs text-[#666666]">Daily completion rate across recent days</p>
+          </div>
+          <div className="flex items-center gap-3 text-[11px] text-[#666666]">
+            <span className="flex items-center gap-1">
+              <span className="h-2.5 w-2.5 rounded-xs bg-[#15803D]" /> 100%
+            </span>
+            <span className="flex items-center gap-1">
+              <span className="h-2.5 w-2.5 rounded-xs bg-[#B45309]" /> Partial
+            </span>
+            <span className="flex items-center gap-1">
+              <span className="h-2.5 w-2.5 rounded-xs bg-[#B91C1C]" /> Missed
+            </span>
+          </div>
+        </div>
+        <div className="grid grid-cols-7 sm:grid-cols-14 gap-2">
+          {[100, 100, 75, 100, 100, 100, 50, 100, 100, 75, 100, 100, 75, 100].map((pct, i) => (
+            <div
+              key={i}
+              title={`Day -${14 - i}: ${pct}%`}
+              className={`h-9 rounded-lg border flex items-center justify-center text-[11px] font-semibold ${
+                pct === 100
+                  ? 'bg-[#ECFDF5] border-[#BBF7D0] text-[#15803D]'
+                  : pct >= 75
+                  ? 'bg-[#FFFBEB] border-[#FDE68A] text-[#B45309]'
+                  : 'bg-[#FEF2F2] border-[#FECACA] text-[#B91C1C]'
+              }`}
+            >
+              {pct}%
+            </div>
+          ))}
+        </div>
+      </section>
+
       {/* Capsule History Table */}
       <section className="med-card rounded-2xl p-5">
-        <h3 className="font-display text-base font-semibold text-[#F8FAFC] mb-4">
-          Capsule Dose History
+        <h3 className="font-serif-editorial text-lg font-semibold text-[#171717] mb-4">
+          Dose Occurrence History
         </h3>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-slate-800 text-[#94A3B8] uppercase tracking-wider">
+            <thead className="border-b border-[#E5E8E8] text-[#666666] uppercase tracking-wider">
               <tr>
                 <th className="pb-3 pr-4">Power Capsule</th>
                 <th className="pb-3 pr-4">Scheduled Time</th>
@@ -200,16 +239,14 @@ export const DoseTrackerPage: React.FC = () => {
                 <th className="pb-3">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/70">
+            <tbody className="divide-y divide-[#E5E8E8]">
               {doses.map((d) => (
-                <tr key={d.id} className="hover:bg-slate-800/30">
-                  <td className="py-3 pr-4 font-medium text-[#F8FAFC]">
-                    {d.capsuleName} <span className="text-[#94A3B8]">({d.strength})</span>
+                <tr key={d.id} className="hover:bg-[#FFFFFF]">
+                  <td className="py-3 pr-4 font-semibold text-[#171717]">
+                    {d.capsuleName} <span className="font-normal text-[#666666]">({d.strength})</span>
                   </td>
-                  <td className="py-3 pr-4 font-mono text-[#94A3B8]">
-                    {formatInTimezone(d.scheduledAt)}
-                  </td>
-                  <td className="py-3 pr-4 font-mono text-[#94A3B8]">
+                  <td className="py-3 pr-4 text-[#666666]">{formatInTimezone(d.scheduledAt)}</td>
+                  <td className="py-3 pr-4 text-[#666666]">
                     {d.takenAt ? formatInTimezone(d.takenAt) : '—'}
                   </td>
                   <td className="py-3">

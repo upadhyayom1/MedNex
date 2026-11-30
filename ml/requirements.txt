@@ -1,0 +1,10 @@
+# Pinned dependencies for Ranger Med-Core Missed-Dose ML pipeline
+numpy==2.4.1
+pandas==2.3.3
+scikit-learn==1.9.0
+scipy==1.17.0
+joblib==1.5.3
+pydantic==2.12.5
+pytest==9.1.1
+matplotlib==3.11.1
+seaborn==0.13.2

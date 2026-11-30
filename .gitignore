@@ -1,4 +1,10 @@
 # Private implementation briefs for Antigravity
+ADYA.md
+OM.md
+
+# Datasets
+datasets/
+=======
 node_modules/
 dist/
 coverage/

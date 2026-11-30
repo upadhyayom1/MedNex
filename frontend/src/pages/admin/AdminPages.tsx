@@ -1,19 +1,23 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Activity,
   CheckCircle2,
+  Eye,
   FileCheck2,
   ServerCog,
   ShieldAlert,
   Users,
 } from 'lucide-react';
 import { useAppData } from '@/context/AppDataContext';
+import { AuditLogEntry } from '@/types';
 import { StatCard } from '@/components/common/StatCard';
 import { StatusBadge } from '@/components/common/StatusBadge';
+import { Modal } from '@/components/common/Modal';
 import { formatInTimezone } from '@/utils/date';
 
 export const AdminDashboardPage: React.FC = () => {
   const { adminUsers, systemJobs, auditLogs, verifyDoctor } = useAppData();
+  const [selectedAudit, setSelectedAudit] = useState<AuditLogEntry | null>(null);
 
   const totalRangers = adminUsers.filter((u) => u.role === 'RANGER').length;
   const verifiedDoctors = adminUsers.filter((u) => u.role === 'DOCTOR' && u.doctorVerified).length;
@@ -122,18 +126,25 @@ export const AdminDashboardPage: React.FC = () => {
             </thead>
             <tbody className="divide-y divide-slate-800/70">
               {auditLogs.map((log) => (
-                <tr key={log.id}>
-                  <td className="py-2.5 pr-4 font-mono text-[#00D4FF]">{log.actorRole}</td>
-                  <td className="py-2.5 pr-4 font-mono text-[#F8FAFC]">{log.action}</td>
-                  <td className="py-2.5 pr-4 text-[#94A3B8]">{log.targetType}</td>
-                  <td className="py-2.5 pr-4 font-mono text-[#94A3B8]">
+                <tr key={log.id} className="hover:bg-white/[0.02]">
+                  <td className="py-2.5 pr-4 font-mono text-[#A6C965]">{log.actorRole}</td>
+                  <td className="py-2.5 pr-4 font-mono text-[#F2F4EF]">{log.action}</td>
+                  <td className="py-2.5 pr-4 text-[#9CA396]">{log.targetType}</td>
+                  <td className="py-2.5 pr-4 font-mono text-[#9CA396]">
                     {formatInTimezone(log.timestamp)}
                   </td>
-                  <td className="py-2.5">
+                  <td className="py-2.5 flex items-center gap-2">
                     <StatusBadge
                       label={log.status}
                       variant={log.status === 'SUCCESS' ? 'success' : 'danger'}
                     />
+                    <button
+                      type="button"
+                      onClick={() => setSelectedAudit(log)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-white/10 px-2 py-0.5 text-[11px] text-[#9CA396] hover:text-[#F2F4EF]"
+                    >
+                      <Eye className="h-3 w-3" /> JSON
+                    </button>
                   </td>
                 </tr>
               ))}
@@ -141,6 +152,31 @@ export const AdminDashboardPage: React.FC = () => {
           </table>
         </div>
       </section>
+
+      <Modal
+        open={Boolean(selectedAudit)}
+        onClose={() => setSelectedAudit(null)}
+        title="Forensic Audit Payload"
+        subtitle="Operational metadata only — clinical payloads are redacted."
+      >
+        {selectedAudit && (
+          <pre className="rounded-xl border border-white/10 bg-[#0B0D0A] p-4 font-mono text-xs text-[#A6C965] overflow-x-auto">
+            {JSON.stringify(
+              {
+                id: selectedAudit.id,
+                actorRole: selectedAudit.actorRole,
+                action: selectedAudit.action,
+                targetType: selectedAudit.targetType,
+                timestamp: selectedAudit.timestamp,
+                outcome: selectedAudit.status,
+                clinicalDataRedacted: true,
+              },
+              null,
+              2
+            )}
+          </pre>
+        )}
+      </Modal>
     </div>
   );
 };

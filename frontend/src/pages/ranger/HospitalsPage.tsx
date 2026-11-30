@@ -60,13 +60,13 @@ export const HospitalsPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#E5E0D5] pb-5">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#E5E8E8] pb-5">
         <div>
           <span className="editorial-kicker">OpenStreetMap Locator</span>
-          <h2 className="mt-1 font-serif-editorial text-2xl sm:text-3xl font-semibold text-[#16302B]">
+          <h2 className="mt-1 font-serif-editorial text-2xl sm:text-3xl font-semibold text-[#171717]">
             Nearby Hospitals & Clinics
           </h2>
-          <p className="mt-1 text-sm text-[#415953]">
+          <p className="mt-1 text-sm text-[#666666]">
             Locate urgent care and 24/7 emergency departments without storing personal coordinates.
           </p>
         </div>
@@ -75,7 +75,7 @@ export const HospitalsPage: React.FC = () => {
           type="button"
           onClick={handleLocate}
           disabled={locating}
-          className="inline-flex items-center gap-2 rounded-full border border-[#B7D9D7] bg-[#E8F3F2] px-4 py-2 text-xs font-semibold text-[#0E7C7B] hover:bg-[#0E7C7B] hover:text-white transition-colors shrink-0"
+          className="inline-flex items-center gap-2 rounded-full border border-[#B6DCE0] bg-[#E4F1F3] px-4 py-2 text-xs font-semibold text-[#07858A] hover:bg-[#07858A] hover:text-white transition-colors shrink-0"
         >
           <LocateFixed className="h-4 w-4" />
           {locating ? 'Locating...' : 'Use My Location'}
@@ -83,7 +83,7 @@ export const HospitalsPage: React.FC = () => {
       </div>
 
       {locationDenied && (
-        <div className="rounded-xl border border-[#F0D6A3] bg-[#FDF4E3] px-4 py-3 text-xs text-[#6B450B]">
+        <div className="rounded-xl border border-[#FDE68A] bg-[#FFFBEB] px-4 py-3 text-xs text-[#6B450B]">
           Location access was declined. You can still search facilities below or enable location
           permissions in your browser settings.
         </div>
@@ -92,30 +92,30 @@ export const HospitalsPage: React.FC = () => {
       {/* Filters */}
       <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center">
         <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6A7F79]" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#666666]" />
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search hospitals or street addresses..."
-            className="w-full rounded-full border border-[#CBD4CE] bg-white py-2 pl-9 pr-4 text-sm text-[#16302B]"
+            className="w-full rounded-full border border-[#D1D5DB] bg-white py-2 pl-9 pr-4 text-sm text-[#171717]"
           />
         </div>
         <select
           value={maxDistance}
           onChange={(e) => setMaxDistance(Number(e.target.value))}
-          className="rounded-full border border-[#CBD4CE] bg-white px-4 py-2 text-sm text-[#16302B]"
+          className="rounded-full border border-[#D1D5DB] bg-white px-4 py-2 text-sm text-[#171717]"
         >
           <option value={3}>Within 3 km</option>
           <option value={5}>Within 5 km</option>
           <option value={10}>Within 10 km</option>
         </select>
-        <label className="flex items-center gap-2 rounded-full border border-[#CBD4CE] bg-white px-4 py-2 text-xs font-semibold text-[#16302B] cursor-pointer">
+        <label className="flex items-center gap-2 rounded-full border border-[#D1D5DB] bg-white px-4 py-2 text-xs font-semibold text-[#171717] cursor-pointer">
           <input
             type="checkbox"
             checked={emergencyOnly}
             onChange={(e) => setEmergencyOnly(e.target.checked)}
-            className="h-4 w-4 accent-[#0E7C7B]"
+            className="h-4 w-4 accent-[#07858A]"
           />
           24/7 Emergency Only
         </label>
@@ -125,7 +125,7 @@ export const HospitalsPage: React.FC = () => {
         {/* Hospital List */}
         <div className="lg:col-span-2 space-y-3 order-2 lg:order-1">
           {filtered.length === 0 ? (
-            <div className="med-card rounded-2xl p-6 text-center text-sm text-[#415953]">
+            <div className="med-card rounded-2xl p-6 text-center text-sm text-[#666666]">
               No facilities match your current distance or search filters.
             </div>
           ) : (
@@ -133,17 +133,17 @@ export const HospitalsPage: React.FC = () => {
               <article key={h.id} className="med-card rounded-2xl p-4 space-y-2.5">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2.5">
-                    <HospitalIcon className="h-4 w-4 text-[#0E7C7B] shrink-0" />
-                    <h3 className="font-serif-editorial text-base font-semibold text-[#16302B]">
+                    <HospitalIcon className="h-4 w-4 text-[#07858A] shrink-0" />
+                    <h3 className="font-serif-editorial text-base font-semibold text-[#171717]">
                       {h.name}
                     </h3>
                   </div>
-                  <span className="text-xs font-semibold text-[#0E7C7B] shrink-0">
+                  <span className="text-xs font-semibold text-[#07858A] shrink-0">
                     {h.distanceKm} km
                   </span>
                 </div>
 
-                <p className="flex items-center gap-1.5 text-xs text-[#415953]">
+                <p className="flex items-center gap-1.5 text-xs text-[#666666]">
                   <MapPin className="h-3.5 w-3.5 shrink-0" /> {h.address}
                 </p>
 
@@ -156,7 +156,7 @@ export const HospitalsPage: React.FC = () => {
                     {h.phone && (
                       <a
                         href={`tel:${h.phone}`}
-                        className="inline-flex items-center gap-1 rounded-full border border-[#CBD4CE] bg-[#FAF9F6] px-3 py-1 text-xs font-semibold text-[#16302B] hover:border-[#0E7C7B]"
+                        className="inline-flex items-center gap-1 rounded-full border border-[#D1D5DB] bg-[#FFFFFF] px-3 py-1 text-xs font-semibold text-[#171717] hover:border-[#07858A]"
                       >
                         <Phone className="h-3 w-3" /> Call
                       </a>
@@ -165,7 +165,7 @@ export const HospitalsPage: React.FC = () => {
                       href={`https://www.openstreetmap.org/directions?to=${h.lat}%2C${h.lng}`}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1 rounded-full bg-[#0E7C7B] px-3 py-1 text-xs font-semibold text-white hover:bg-[#0A6261]"
+                      className="inline-flex items-center gap-1 rounded-full bg-[#07858A] px-3 py-1 text-xs font-semibold text-white hover:bg-[#05696D]"
                     >
                       <Navigation className="h-3 w-3" /> Directions
                     </a>

@@ -13,8 +13,8 @@ export const DoctorProfilePage: React.FC = () => {
   if (!doctor) {
     return (
       <div className="med-card rounded-2xl p-8 text-center">
-        <p className="text-sm text-[#415953]">Doctor profile not found.</p>
-        <Link to="/doctors" className="mt-3 inline-block text-xs font-semibold text-[#0E7C7B] hover:underline">
+        <p className="text-sm text-[#666666]">Doctor profile not found.</p>
+        <Link to="/doctors" className="mt-3 inline-block text-xs font-semibold text-[#07858A] hover:underline">
           ← Back to Find a Doctor
         </Link>
       </div>
@@ -25,26 +25,26 @@ export const DoctorProfilePage: React.FC = () => {
     <div className="space-y-6 max-w-4xl">
       <Link
         to="/doctors"
-        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0E7C7B] hover:underline"
+        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#07858A] hover:underline"
       >
         <ArrowLeft className="h-4 w-4" /> Back to Doctor Directory
       </Link>
 
       <article className="med-card rounded-2xl p-6 sm:p-8 space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E5E0D5] pb-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E5E8E8] pb-5">
           <div className="flex items-center gap-4">
-            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#E8F3F2] border border-[#B7D9D7] font-serif-editorial text-xl font-semibold text-[#0E7C7B]">
+            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#E4F1F3] border border-[#B6DCE0] font-serif-editorial text-xl font-semibold text-[#07858A]">
               {doctor.avatarInitials}
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="font-serif-editorial text-2xl sm:text-3xl font-semibold text-[#16302B]">
+                <h2 className="font-serif-editorial text-2xl sm:text-3xl font-semibold text-[#171717]">
                   {doctor.fullName}
                 </h2>
-                {doctor.verified && <BadgeCheck className="h-5 w-5 text-[#0E7C7B]" />}
+                {doctor.verified && <BadgeCheck className="h-5 w-5 text-[#07858A]" />}
               </div>
-              <p className="text-sm font-semibold text-[#0E7C7B]">{doctor.specialization}</p>
-              <p className="mt-1 flex items-center gap-1.5 text-xs text-[#415953]">
+              <p className="text-sm font-semibold text-[#07858A]">{doctor.specialization}</p>
+              <p className="mt-1 flex items-center gap-1.5 text-xs text-[#666666]">
                 <MapPin className="h-3.5 w-3.5" /> {doctor.clinicName}
                 {doctor.location ? ` • ${doctor.location}` : ''}
               </p>
@@ -57,17 +57,17 @@ export const DoctorProfilePage: React.FC = () => {
           />
         </div>
 
-        <p className="text-sm sm:text-base leading-relaxed text-[#415953]">{doctor.bio}</p>
+        <p className="text-sm sm:text-base leading-relaxed text-[#666666]">{doctor.bio}</p>
 
-        <div className="flex flex-wrap items-center gap-6 text-xs text-[#415953]">
-          <span className="flex items-center gap-1 text-[#9A6314] font-semibold">
+        <div className="flex flex-wrap items-center gap-6 text-xs text-[#666666]">
+          <span className="flex items-center gap-1 text-[#B45309] font-semibold">
             <Star className="h-4 w-4 fill-current" /> {doctor.rating} / 5.0 Rating
           </span>
           <span>{doctor.experienceYears} years clinical experience</span>
         </div>
 
-        <div className="border-t border-[#E5E0D5] pt-5">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-[#6A7F79] mb-3">
+        <div className="border-t border-[#E5E8E8] pt-5">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-[#666666] mb-3">
             Available Consultation Windows
           </h3>
           <div className="flex flex-wrap gap-2">
@@ -76,7 +76,7 @@ export const DoctorProfilePage: React.FC = () => {
                 key={slot}
                 type="button"
                 onClick={() => navigate(`/appointments?new=1&doctorId=${doctor.id}`)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#B7D9D7] bg-[#E8F3F2] px-4 py-2 text-xs font-semibold text-[#0E7C7B] hover:bg-[#0E7C7B] hover:text-white transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#B6DCE0] bg-[#E4F1F3] px-4 py-2 text-xs font-semibold text-[#07858A] hover:bg-[#07858A] hover:text-white transition-colors"
               >
                 <CalendarClock className="h-3.5 w-3.5" /> {slot}
               </button>

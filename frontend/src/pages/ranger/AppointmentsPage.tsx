@@ -57,20 +57,20 @@ export const AppointmentsPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#E5E0D5] pb-5">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#E5E8E8] pb-5">
         <div>
           <span className="editorial-kicker">Consultations & Visits</span>
-          <h2 className="mt-1 font-serif-editorial text-2xl sm:text-3xl font-semibold text-[#16302B]">
+          <h2 className="mt-1 font-serif-editorial text-2xl sm:text-3xl font-semibold text-[#171717]">
             Your Appointments
           </h2>
-          <p className="mt-1 text-sm text-[#415953]">
+          <p className="mt-1 text-sm text-[#666666]">
             Request visits with verified clinicians, review upcoming schedules, or cancel bookings.
           </p>
         </div>
         <button
           type="button"
           onClick={() => setModalOpen(true)}
-          className="inline-flex items-center gap-2 rounded-full bg-[#0E7C7B] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#0A6261] shrink-0"
+          className="inline-flex items-center gap-2 rounded-full bg-[#07858A] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#05696D] shrink-0"
         >
           <Plus className="h-4 w-4" /> Book Appointment
         </button>
@@ -84,8 +84,8 @@ export const AppointmentsPage: React.FC = () => {
             onClick={() => setTab(t)}
             className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold ${
               tab === t
-                ? 'border-[#0E7C7B] bg-[#E8F3F2] text-[#0E7C7B]'
-                : 'border-[#E5E0D5] bg-white text-[#415953]'
+                ? 'border-[#07858A] bg-[#E4F1F3] text-[#07858A]'
+                : 'border-[#E5E8E8] bg-white text-[#666666]'
             }`}
           >
             {t.charAt(0) + t.slice(1).toLowerCase()}
@@ -101,7 +101,7 @@ export const AppointmentsPage: React.FC = () => {
           >
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="font-serif-editorial text-lg font-semibold text-[#16302B]">
+                <h3 className="font-serif-editorial text-lg font-semibold text-[#171717]">
                   {apt.doctorName}
                 </h3>
                 <StatusBadge
@@ -117,18 +117,18 @@ export const AppointmentsPage: React.FC = () => {
                   }
                 />
               </div>
-              <p className="text-xs font-semibold text-[#0E7C7B]">{apt.specialization}</p>
-              <p className="text-sm text-[#415953]">{apt.reason}</p>
-              <div className="flex flex-wrap items-center gap-4 pt-1 text-xs text-[#415953]">
-                <span className="flex items-center gap-1 font-semibold text-[#16302B]">
-                  <CalendarClock className="h-3.5 w-3.5 text-[#0E7C7B]" />
+              <p className="text-xs font-semibold text-[#07858A]">{apt.specialization}</p>
+              <p className="text-sm text-[#666666]">{apt.reason}</p>
+              <div className="flex flex-wrap items-center gap-4 pt-1 text-xs text-[#666666]">
+                <span className="flex items-center gap-1 font-semibold text-[#171717]">
+                  <CalendarClock className="h-3.5 w-3.5 text-[#07858A]" />
                   {formatInTimezone(apt.dateTime)}
                 </span>
                 <span className="flex items-center gap-1">
                   {apt.mode === 'TELEHEALTH' ? (
-                    <Video className="h-3.5 w-3.5 text-[#0E7C7B]" />
+                    <Video className="h-3.5 w-3.5 text-[#07858A]" />
                   ) : (
-                    <MapPin className="h-3.5 w-3.5 text-[#0E7C7B]" />
+                    <MapPin className="h-3.5 w-3.5 text-[#07858A]" />
                   )}
                   {apt.location}
                 </span>
@@ -140,7 +140,7 @@ export const AppointmentsPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => updateAppointmentStatus(apt.id, 'CANCELLED')}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#F2BEBE] bg-[#FCECEC] px-3.5 py-1.5 text-xs font-semibold text-[#B33A3A]"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-1.5 text-xs font-semibold text-[#B91C1C]"
                 >
                   <XCircle className="h-3.5 w-3.5" /> Cancel Visit
                 </button>
@@ -158,11 +158,11 @@ export const AppointmentsPage: React.FC = () => {
       >
         <form onSubmit={handleBook} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-[#16302B]">Clinician</label>
+            <label className="block text-xs font-semibold text-[#171717]">Clinician</label>
             <select
               value={selectedDoctorId}
               onChange={(e) => setSelectedDoctorId(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-[#CBD4CE] bg-[#FAF9F6] px-3 py-2 text-sm text-[#16302B]"
+              className="mt-1 w-full rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] px-3 py-2 text-sm text-[#171717]"
             >
               {doctors.map((d) => (
                 <option key={d.id} value={d.id}>
@@ -174,21 +174,21 @@ export const AppointmentsPage: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-[#16302B]">Date & Time</label>
+              <label className="block text-xs font-semibold text-[#171717]">Date & Time</label>
               <input
                 type="datetime-local"
                 value={dateTime}
                 onChange={(e) => setDateTime(e.target.value)}
                 required
-                className="mt-1 w-full rounded-xl border border-[#CBD4CE] bg-[#FAF9F6] px-3 py-2 text-sm text-[#16302B]"
+                className="mt-1 w-full rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] px-3 py-2 text-sm text-[#171717]"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#16302B]">Visit Mode</label>
+              <label className="block text-xs font-semibold text-[#171717]">Visit Mode</label>
               <select
                 value={mode}
                 onChange={(e) => setMode(e.target.value as 'TELEHEALTH' | 'IN_PERSON')}
-                className="mt-1 w-full rounded-xl border border-[#CBD4CE] bg-[#FAF9F6] px-3 py-2 text-sm text-[#16302B]"
+                className="mt-1 w-full rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] px-3 py-2 text-sm text-[#171717]"
               >
                 <option value="TELEHEALTH">Telehealth Video</option>
                 <option value="IN_PERSON">In-Person Clinic</option>
@@ -197,14 +197,14 @@ export const AppointmentsPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-[#16302B]">Reason for Visit</label>
+            <label className="block text-xs font-semibold text-[#171717]">Reason for Visit</label>
             <textarea
               rows={3}
               required
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="Share what you would like to discuss..."
-              className="mt-1 w-full rounded-xl border border-[#CBD4CE] bg-[#FAF9F6] px-3 py-2 text-sm text-[#16302B]"
+              className="mt-1 w-full rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] px-3 py-2 text-sm text-[#171717]"
             />
           </div>
 
@@ -212,13 +212,13 @@ export const AppointmentsPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setModalOpen(false)}
-              className="rounded-full border border-[#CBD4CE] px-4 py-2 text-xs font-semibold text-[#415953]"
+              className="rounded-full border border-[#D1D5DB] px-4 py-2 text-xs font-semibold text-[#666666]"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="rounded-full bg-[#0E7C7B] px-5 py-2 text-xs font-semibold text-white hover:bg-[#0A6261]"
+              className="rounded-full bg-[#07858A] px-5 py-2 text-xs font-semibold text-white hover:bg-[#05696D]"
             >
               Confirm Request
             </button>

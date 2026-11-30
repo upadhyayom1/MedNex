@@ -76,20 +76,20 @@ export const SettingsPage: React.FC = () => {
 
   return (
     <div className="space-y-6 max-w-4xl">
-      <div className="border-b border-[#E5E0D5] pb-5">
+      <div className="border-b border-[#E5E8E8] pb-5">
         <span className="editorial-kicker">Account, Privacy & Consent</span>
-        <h2 className="mt-1 font-serif-editorial text-2xl sm:text-3xl font-semibold text-[#16302B]">
+        <h2 className="mt-1 font-serif-editorial text-2xl sm:text-3xl font-semibold text-[#171717]">
           Ranger Profile & Care Grants
         </h2>
-        <p className="mt-1 text-sm text-[#415953]">
+        <p className="mt-1 text-sm text-[#666666]">
           Manage your profile, reminder timing, AI consent, and exactly what doctors are allowed to view.
         </p>
       </div>
 
       {/* Account & Reminder Settings */}
       <form onSubmit={handleSaveProfile} className="med-card rounded-2xl p-6 space-y-5">
-        <div className="flex items-center gap-4 border-b border-[#E5E0D5] pb-4">
-          <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#E8F3F2] border border-[#B7D9D7] font-serif-editorial text-lg font-semibold text-[#0E7C7B]">
+        <div className="flex items-center gap-4 border-b border-[#E5E8E8] pb-4">
+          <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#E4F1F3] border border-[#B6DCE0] font-serif-editorial text-lg font-semibold text-[#07858A]">
             {fullName
               .split(' ')
               .map((p) => p[0])
@@ -97,29 +97,29 @@ export const SettingsPage: React.FC = () => {
               .join('')}
           </div>
           <div>
-            <h3 className="font-serif-editorial text-xl font-semibold text-[#16302B]">{fullName}</h3>
-            <p className="text-xs text-[#415953]">
-              {user?.email} • <span className="font-semibold text-[#0E7C7B]">{user?.rangerId}</span>
+            <h3 className="font-serif-editorial text-xl font-semibold text-[#171717]">{fullName}</h3>
+            <p className="text-xs text-[#666666]">
+              {user?.email} • <span className="font-semibold text-[#07858A]">{user?.rangerId}</span>
             </p>
           </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-semibold text-[#16302B]">Full Name</label>
+            <label className="block text-xs font-semibold text-[#171717]">Full Name</label>
             <input
               type="text"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-[#CBD4CE] bg-[#FAF9F6] px-3 py-2 text-sm text-[#16302B]"
+              className="mt-1 w-full rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] px-3 py-2 text-sm text-[#171717]"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-[#16302B]">IANA Timezone</label>
+            <label className="block text-xs font-semibold text-[#171717]">IANA Timezone</label>
             <select
               value={timezone}
               onChange={(e) => setTimezone(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-[#CBD4CE] bg-[#FAF9F6] px-3 py-2 text-sm text-[#16302B]"
+              className="mt-1 w-full rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] px-3 py-2 text-sm text-[#171717]"
             >
               {TIMEZONES.map((tz) => (
                 <option key={tz} value={tz}>
@@ -132,13 +132,13 @@ export const SettingsPage: React.FC = () => {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
           <div>
-            <label className="block text-xs font-semibold text-[#16302B]">
+            <label className="block text-xs font-semibold text-[#171717]">
               Reminder Lead Time (minutes before dose)
             </label>
             <select
               value={leadMinutes}
               onChange={(e) => setLeadMinutes(Number(e.target.value))}
-              className="mt-1 w-full rounded-xl border border-[#CBD4CE] bg-[#FAF9F6] px-3 py-2 text-sm text-[#16302B]"
+              className="mt-1 w-full rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] px-3 py-2 text-sm text-[#171717]"
             >
               <option value={5}>5 minutes</option>
               <option value={15}>15 minutes</option>
@@ -147,12 +147,12 @@ export const SettingsPage: React.FC = () => {
           </div>
 
           <div className="flex items-end">
-            <label className="flex items-center gap-2.5 rounded-xl border border-[#E5E0D5] bg-[#FAF9F6] px-3.5 py-2.5 text-xs font-medium text-[#16302B] w-full cursor-pointer">
+            <label className="flex items-center gap-2.5 rounded-xl border border-[#E5E8E8] bg-[#FFFFFF] px-3.5 py-2.5 text-xs font-medium text-[#171717] w-full cursor-pointer">
               <input
                 type="checkbox"
                 checked={aiConsent}
                 onChange={(e) => setAiConsent(e.target.checked)}
-                className="h-4 w-4 accent-[#0E7C7B]"
+                className="h-4 w-4 accent-[#07858A]"
               />
               <span>Allow AI Assistant & Missed-Dose Watch</span>
             </label>
@@ -163,7 +163,7 @@ export const SettingsPage: React.FC = () => {
           <button
             type="submit"
             disabled={saving}
-            className="rounded-full bg-[#0E7C7B] px-5 py-2 text-xs font-semibold text-white hover:bg-[#0A6261] disabled:opacity-50"
+            className="rounded-full bg-[#07858A] px-5 py-2 text-xs font-semibold text-white hover:bg-[#05696D] disabled:opacity-50"
           >
             {saving ? 'Saving...' : 'Save Preferences'}
           </button>
@@ -173,10 +173,10 @@ export const SettingsPage: React.FC = () => {
       {/* Calendar Integration */}
       <section className="med-card rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h3 className="font-serif-editorial text-lg font-semibold text-[#16302B]">
+          <h3 className="font-serif-editorial text-lg font-semibold text-[#171717]">
             Calendar Synchronization
           </h3>
-          <p className="text-xs text-[#415953]">
+          <p className="text-xs text-[#666666]">
             Sync medication schedules and clinician appointments with Google Calendar.
           </p>
         </div>
@@ -190,8 +190,8 @@ export const SettingsPage: React.FC = () => {
           }}
           className={`rounded-full border px-4 py-2 text-xs font-semibold ${
             googleCalendarConnected
-              ? 'border-[#F2BEBE] bg-[#FCECEC] text-[#B33A3A]'
-              : 'border-[#B7D9D7] bg-[#E8F3F2] text-[#0E7C7B]'
+              ? 'border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]'
+              : 'border-[#B6DCE0] bg-[#E4F1F3] text-[#07858A]'
           }`}
         >
           {googleCalendarConnected ? 'Disconnect Google Calendar' : 'Connect Google Calendar'}
@@ -201,12 +201,12 @@ export const SettingsPage: React.FC = () => {
       {/* Doctor Access Permissions (CareGrants) */}
       <section className="med-card-accent rounded-2xl p-6 space-y-4">
         <div className="flex items-center gap-2.5">
-          <UserCheck className="h-5 w-5 text-[#0E7C7B]" />
+          <UserCheck className="h-5 w-5 text-[#07858A]" />
           <div>
-            <h3 className="font-serif-editorial text-xl font-semibold text-[#16302B]">
+            <h3 className="font-serif-editorial text-xl font-semibold text-[#171717]">
               Doctor Access Permissions (Care Grants)
             </h3>
-            <p className="text-xs text-[#415953]">
+            <p className="text-xs text-[#666666]">
               Clinicians can only read the specific categories you actively grant below. Revoking
               takes effect immediately.
             </p>
@@ -217,12 +217,12 @@ export const SettingsPage: React.FC = () => {
           {careGrants.map((grant) => (
             <div
               key={grant.id}
-              className="rounded-xl border border-[#E5E0D5] bg-[#FAF9F6] p-4 space-y-3"
+              className="rounded-xl border border-[#E5E8E8] bg-[#FFFFFF] p-4 space-y-3"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <p className="text-sm font-semibold text-[#16302B]">{grant.doctorName}</p>
-                  <p className="text-xs text-[#415953]">{grant.specialization}</p>
+                  <p className="text-sm font-semibold text-[#171717]">{grant.doctorName}</p>
+                  <p className="text-xs text-[#666666]">{grant.specialization}</p>
                 </div>
                 <div className="flex items-center gap-2">
                   <StatusBadge
@@ -232,7 +232,7 @@ export const SettingsPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => toggleCareGrant(grant.id)}
-                    className="rounded-full border border-[#CBD4CE] bg-white px-3 py-1 text-xs font-semibold text-[#16302B] hover:border-[#0E7C7B]"
+                    className="rounded-full border border-[#D1D5DB] bg-white px-3 py-1 text-xs font-semibold text-[#171717] hover:border-[#07858A]"
                   >
                     {grant.active ? 'Revoke All' : 'Restore'}
                   </button>
@@ -249,8 +249,8 @@ export const SettingsPage: React.FC = () => {
                       onClick={() => toggleScope(grant.id, grant.scopes, scope)}
                       className={`rounded-full border px-3 py-1 text-[11px] font-semibold ${
                         enabled
-                          ? 'border-[#0E7C7B] bg-[#E8F3F2] text-[#0E7C7B]'
-                          : 'border-[#E5E0D5] bg-white text-[#6A7F79]'
+                          ? 'border-[#07858A] bg-[#E4F1F3] text-[#07858A]'
+                          : 'border-[#E5E8E8] bg-white text-[#666666]'
                       }`}
                     >
                       {scope}
@@ -266,12 +266,12 @@ export const SettingsPage: React.FC = () => {
       {/* Privacy & Data Export */}
       <section className="med-card rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start gap-3">
-          <Shield className="h-5 w-5 text-[#1F6E4A] shrink-0 mt-0.5" />
+          <Shield className="h-5 w-5 text-[#15803D] shrink-0 mt-0.5" />
           <div>
-            <h3 className="font-serif-editorial text-lg font-semibold text-[#16302B]">
+            <h3 className="font-serif-editorial text-lg font-semibold text-[#171717]">
               Privacy & Personal Data Export
             </h3>
-            <p className="text-xs text-[#415953]">
+            <p className="text-xs text-[#666666]">
               Sensitive health records are never placed in URLs and local caches clear on sign-out.
             </p>
           </div>
@@ -279,7 +279,7 @@ export const SettingsPage: React.FC = () => {
         <button
           type="button"
           onClick={() => toast.success('Health data export queued')}
-          className="rounded-full border border-[#CBD4CE] bg-[#FAF9F6] px-4 py-2 text-xs font-semibold text-[#16302B] hover:border-[#0E7C7B]"
+          className="rounded-full border border-[#D1D5DB] bg-[#FFFFFF] px-4 py-2 text-xs font-semibold text-[#171717] hover:border-[#07858A]"
         >
           Export My Data (JSON)
         </button>

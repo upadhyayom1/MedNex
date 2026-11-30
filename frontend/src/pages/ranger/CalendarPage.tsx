@@ -20,10 +20,10 @@ import { formatInTimezone } from '@/utils/date';
 import { toast } from 'sonner';
 
 const EVENT_COLORS: Record<CalendarEventType, string> = {
-  CAPSULE: 'bg-[#E8F3F2] text-[#0E7C7B] border-[#B7D9D7]',
-  APPOINTMENT: 'bg-[#E9F5EE] text-[#1F6E4A] border-[#BEE3CC]',
-  MISSED_DOSE: 'bg-[#FCECEC] text-[#B33A3A] border-[#F2BEBE]',
-  REMINDER: 'bg-[#FDF4E3] text-[#9A6314] border-[#F0D6A3]',
+  CAPSULE: 'bg-[#E4F1F3] text-[#07858A] border-[#B6DCE0]',
+  APPOINTMENT: 'bg-[#ECFDF5] text-[#15803D] border-[#BBF7D0]',
+  MISSED_DOSE: 'bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]',
+  REMINDER: 'bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]',
 };
 
 export const CalendarPage: React.FC = () => {
@@ -51,13 +51,13 @@ export const CalendarPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#E5E0D5] pb-5">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#E5E8E8] pb-5">
         <div>
           <span className="editorial-kicker">Schedules & Sync</span>
-          <h2 className="mt-1 font-serif-editorial text-2xl sm:text-3xl font-semibold text-[#16302B]">
+          <h2 className="mt-1 font-serif-editorial text-2xl sm:text-3xl font-semibold text-[#171717]">
             Health & Medication Calendar
           </h2>
-          <p className="mt-1 text-sm text-[#415953]">
+          <p className="mt-1 text-sm text-[#666666]">
             View capsule doses, clinical visits, and Google Calendar synchronization in one schedule.
           </p>
         </div>
@@ -73,8 +73,8 @@ export const CalendarPage: React.FC = () => {
             }}
             className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold ${
               googleCalendarConnected
-                ? 'border-[#BEE3CC] bg-[#E9F5EE] text-[#1F6E4A]'
-                : 'border-[#CBD4CE] bg-white text-[#415953]'
+                ? 'border-[#BBF7D0] bg-[#ECFDF5] text-[#15803D]'
+                : 'border-[#D1D5DB] bg-white text-[#666666]'
             }`}
           >
             {googleCalendarConnected ? (
@@ -85,14 +85,14 @@ export const CalendarPage: React.FC = () => {
             {googleCalendarConnected ? 'Google Calendar Synced' : 'Connect Google Calendar'}
           </button>
 
-          <div className="inline-flex rounded-full border border-[#E5E0D5] bg-white p-1">
+          <div className="inline-flex rounded-full border border-[#E5E8E8] bg-white p-1">
             {(['month', 'week', 'day'] as const).map((v) => (
               <button
                 key={v}
                 type="button"
                 onClick={() => setView(v)}
                 className={`rounded-full px-3.5 py-1.5 text-xs font-semibold capitalize ${
-                  view === v ? 'bg-[#0E7C7B] text-white' : 'text-[#415953]'
+                  view === v ? 'bg-[#07858A] text-white' : 'text-[#666666]'
                 }`}
               >
                 {v}
@@ -108,18 +108,18 @@ export const CalendarPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setCurrentDate((d) => subMonths(d, 1))}
-            className="rounded-full border border-[#E5E0D5] p-1.5 text-[#415953] hover:text-[#16302B]"
+            className="rounded-full border border-[#E5E8E8] p-1.5 text-[#666666] hover:text-[#171717]"
             aria-label="Previous period"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
-          <span className="font-serif-editorial text-base font-semibold text-[#16302B] min-w-[140px] text-center">
+          <span className="font-serif-editorial text-base font-semibold text-[#171717] min-w-[140px] text-center">
             {format(currentDate, 'MMMM yyyy')}
           </span>
           <button
             type="button"
             onClick={() => setCurrentDate((d) => addMonths(d, 1))}
-            className="rounded-full border border-[#E5E0D5] p-1.5 text-[#415953] hover:text-[#16302B]"
+            className="rounded-full border border-[#E5E8E8] p-1.5 text-[#666666] hover:text-[#171717]"
             aria-label="Next period"
           >
             <ChevronRight className="h-4 w-4" />
@@ -127,24 +127,24 @@ export const CalendarPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setCurrentDate(new Date())}
-            className="ml-2 rounded-full border border-[#CBD4CE] bg-[#FAF9F6] px-3 py-1 text-xs font-semibold text-[#16302B]"
+            className="ml-2 rounded-full border border-[#D1D5DB] bg-[#FFFFFF] px-3 py-1 text-xs font-semibold text-[#171717]"
           >
             Today
           </button>
         </div>
 
-        <div className="flex flex-wrap gap-3 text-xs font-medium text-[#415953]">
+        <div className="flex flex-wrap gap-3 text-xs font-medium text-[#666666]">
           <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#0E7C7B]" /> Capsule
+            <span className="h-2.5 w-2.5 rounded-full bg-[#07858A]" /> Capsule
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#1F6E4A]" /> Appointment
+            <span className="h-2.5 w-2.5 rounded-full bg-[#15803D]" /> Appointment
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#B33A3A]" /> Missed
+            <span className="h-2.5 w-2.5 rounded-full bg-[#B91C1C]" /> Missed
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#9A6314]" /> Reminder
+            <span className="h-2.5 w-2.5 rounded-full bg-[#B45309]" /> Reminder
           </span>
         </div>
       </div>
@@ -154,7 +154,7 @@ export const CalendarPage: React.FC = () => {
         <div className="med-card rounded-2xl p-4 overflow-x-auto">
           <div className="grid grid-cols-7 gap-2 min-w-[680px]">
             {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
-              <div key={d} className="pb-2 text-center text-xs font-bold uppercase tracking-wider text-[#6A7F79]">
+              <div key={d} className="pb-2 text-center text-xs font-bold uppercase tracking-wider text-[#666666]">
                 {d}
               </div>
             ))}
@@ -167,11 +167,11 @@ export const CalendarPage: React.FC = () => {
                   key={day.toISOString()}
                   className={`min-h-[96px] rounded-xl border p-2 ${
                     isToday
-                      ? 'border-[#0E7C7B] bg-[#E8F3F2]/40'
-                      : 'border-[#E5E0D5] bg-[#FAF9F6]'
+                      ? 'border-[#07858A] bg-[#E4F1F3]/40'
+                      : 'border-[#E5E8E8] bg-[#FFFFFF]'
                   } ${inMonth ? '' : 'opacity-45'}`}
                 >
-                  <p className="text-right text-xs font-semibold text-[#415953]">
+                  <p className="text-right text-xs font-semibold text-[#666666]">
                     {format(day, 'd')}
                   </p>
                   <div className="mt-1 space-y-1">
@@ -199,9 +199,9 @@ export const CalendarPage: React.FC = () => {
             const dayEvents = calendarEvents.filter((ev) => isSameDay(parseISO(ev.start), day));
             return (
               <div key={day.toISOString()} className="med-card rounded-2xl p-3 space-y-2">
-                <p className="text-xs font-bold text-[#0E7C7B]">{format(day, 'EEE, MMM d')}</p>
+                <p className="text-xs font-bold text-[#07858A]">{format(day, 'EEE, MMM d')}</p>
                 {dayEvents.length === 0 ? (
-                  <p className="text-[11px] text-[#6A7F79]">No scheduled events</p>
+                  <p className="text-[11px] text-[#666666]">No scheduled events</p>
                 ) : (
                   dayEvents.map((ev) => (
                     <button
@@ -222,8 +222,8 @@ export const CalendarPage: React.FC = () => {
 
       {view === 'day' && (
         <div className="med-card rounded-2xl p-5 space-y-3">
-          <div className="flex items-center gap-2 text-sm font-semibold text-[#16302B]">
-            <CalendarIcon className="h-4 w-4 text-[#0E7C7B]" />
+          <div className="flex items-center gap-2 text-sm font-semibold text-[#171717]">
+            <CalendarIcon className="h-4 w-4 text-[#07858A]" />
             <span>Agenda for {format(currentDate, 'EEEE, MMMM d, yyyy')}</span>
           </div>
           {calendarEvents
@@ -249,9 +249,9 @@ export const CalendarPage: React.FC = () => {
         subtitle={selectedEvent ? formatInTimezone(selectedEvent.start) : undefined}
       >
         {selectedEvent && (
-          <div className="space-y-3 text-sm text-[#415953]">
+          <div className="space-y-3 text-sm text-[#666666]">
             <p>{selectedEvent.details || 'Scheduled health event.'}</p>
-            <div className="rounded-xl border border-[#E5E0D5] bg-[#FAF9F6] p-3 text-xs font-semibold text-[#0E7C7B]">
+            <div className="rounded-xl border border-[#E5E8E8] bg-[#FFFFFF] p-3 text-xs font-semibold text-[#07858A]">
               Type: {selectedEvent.type} • Status: {selectedEvent.status}
             </div>
           </div>

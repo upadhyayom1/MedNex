@@ -2,6 +2,7 @@ import { Worker } from 'bullmq';
 import { logger } from './config/logger.js';
 import { prisma } from './config/prisma.js';
 import { closeRedis, getRedis } from './config/redis.js';
+import { runCalendarSyncJob } from './jobs/calendar-sync/calendar-sync.job.js';
 import { replenishDoseWindowsJob } from './jobs/dose-materialization/dose-materialization.job.js';
 import { finalizeMissedDoseJob } from './jobs/missed-finalizer/missed-finalizer.job.js';
 import { closeQueues, getBullConnection, getQueue, QUEUE_NAMES } from './jobs/queues.js';
@@ -38,7 +39,13 @@ export function startWorkers() {
     { connection, concurrency: 2 },
   );
 
-  for (const worker of [reminderWorker, missedWorker, materializationWorker]) {
+  const calendarWorker = new Worker(
+    QUEUE_NAMES.CALENDAR_SYNC,
+    async (job) => runCalendarSyncJob(job.data ?? {}),
+    { connection, concurrency: 3 },
+  );
+
+  for (const worker of [reminderWorker, missedWorker, materializationWorker, calendarWorker]) {
     worker.on('failed', (job, err) => {
       logger.error(
         {
@@ -76,6 +83,13 @@ async function registerRecurringSchedules() {
     'reconcile-reminders-daily',
     { every: 24 * 3_600_000 },
     { name: 'reconcile_reminders', data: {} },
+  );
+
+  const calQueue = getQueue(QUEUE_NAMES.CALENDAR_SYNC);
+  await calQueue.upsertJobScheduler(
+    'reconcile-calendar-hourly',
+    { every: 3_600_000 },
+    { name: 'reconcile_calendars', data: {} },
   );
 }
 

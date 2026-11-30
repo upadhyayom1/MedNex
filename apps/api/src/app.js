@@ -13,6 +13,7 @@ import { generateOpenApiDocument } from './common/openapi.js';
 import { adminRouter } from './modules/admin/admin.routes.js';
 import { appointmentsRouter } from './modules/appointments/appointments.routes.js';
 import { authRouter } from './modules/auth/auth.routes.js';
+import { calendarRouter } from './modules/calendar/calendar.routes.js';
 import { capsulesRouter } from './modules/capsules/capsules.routes.js';
 import { careGrantsRouter } from './modules/consents/consents.routes.js';
 import { dashboardRouter } from './modules/dashboard/dashboard.routes.js';
@@ -95,6 +96,7 @@ export function createApp() {
   apiV1.use('/appointments', appointmentsRouter);
   apiV1.use('/hospitals', hospitalsRouter);
   apiV1.use('/admin', adminRouter);
+  apiV1.use('/calendar', calendarRouter);
 
   app.use('/api/v1', apiV1);
 

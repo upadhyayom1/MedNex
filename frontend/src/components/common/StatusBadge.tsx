@@ -12,12 +12,12 @@ import {
 type BadgeVariant = 'success' | 'warning' | 'danger' | 'info' | 'neutral' | 'cyan';
 
 const VARIANT_CLASSES: Record<BadgeVariant, string> = {
-  success: 'bg-[#A6C965]/15 text-[#B9DC78] border-[#A6C965]/35',
-  warning: 'bg-[#D4B46A]/15 text-[#D4B46A] border-[#D4B46A]/35',
-  danger: 'bg-[#D17B72]/15 text-[#E59890] border-[#D17B72]/40',
-  info: 'bg-[#8FA8B8]/15 text-[#8FA8B8] border-[#8FA8B8]/35',
-  cyan: 'bg-[#A6C965]/15 text-[#A6C965] border-[#A6C965]/35',
-  neutral: 'bg-[#1C2019] text-[#9CA396] border-white/10',
+  success: 'bg-[#E9F5EE] text-[#1F6E4A] border-[#BEE3CC]',
+  warning: 'bg-[#FDF4E3] text-[#9A6314] border-[#F0D6A3]',
+  danger: 'bg-[#FCECEC] text-[#B33A3A] border-[#F2BEBE]',
+  info: 'bg-[#E8F3F2] text-[#0E7C7B] border-[#B7D9D7]',
+  cyan: 'bg-[#E8F3F2] text-[#0E7C7B] border-[#B7D9D7]',
+  neutral: 'bg-[#F3F1EC] text-[#415953] border-[#DFDAD0]',
 };
 
 interface StatusBadgeProps {
@@ -48,7 +48,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium tracking-wide ${VARIANT_CLASSES[variant]}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${VARIANT_CLASSES[variant]}`}
     >
       {Icon && <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
       <span>{label}</span>
@@ -82,7 +82,7 @@ export function urgencyBadgeProps(urgency: string): StatusBadgeProps {
     case 'URGENT':
       return { label: 'Urgent Care', variant: 'warning', icon: 'warning' };
     case 'ROUTINE':
-      return { label: 'Routine', variant: 'info', icon: 'clock' };
+      return { label: 'Routine Care', variant: 'info', icon: 'clock' };
     case 'SELF_CARE':
       return { label: 'Self-Care', variant: 'success', icon: 'check' };
     default:

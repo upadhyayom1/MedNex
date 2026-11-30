@@ -3,28 +3,26 @@
 
 @layer base {
   :root {
-    --bg-canvas: #0b0d0a;
-    --bg-surface: #151813;
-    --bg-elevated: #1c2019;
-    --bg-input: #10130e;
-    --bg-glass: rgba(14, 17, 13, 0.88);
-    --border-subtle: rgba(255, 255, 255, 0.08);
-    --border-hover: rgba(255, 255, 255, 0.16);
-    --border-active: rgba(166, 201, 101, 0.48);
-    --sage: #a6c965;
-    --sage-bright: #b9dc78;
-    --sage-soft: rgba(166, 201, 101, 0.12);
-    --upcoming: #8fa8b8;
-    --warning: #d4b46a;
-    --critical: #d17b72;
-    --text-primary: #f2f4ef;
-    --text-secondary: #9ca396;
-    --text-muted: #686f64;
+    --bg-canvas: #FAF9F6;
+    --bg-linen: #F3F1EC;
+    --bg-surface: #FFFFFF;
+    --bg-teal-soft: #E8F3F2;
+    --bg-sage-soft: #EEF4EE;
+    --border-hairline: #E5E0D5;
+    --border-strong: #CBD4CE;
+    --ink-primary: #16302B;
+    --ink-secondary: #415953;
+    --ink-muted: #6A7F79;
+    --teal-primary: #0E7C7B;
+    --teal-hover: #0A6261;
+    --emerald-ok: #1F6E4A;
+    --amber-warn: #9A6314;
+    --crimson-danger: #B33A3A;
   }
 
   * {
     box-sizing: border-box;
-    border-color: var(--border-subtle);
+    border-color: var(--border-hairline);
   }
 
   html,
@@ -32,79 +30,88 @@
   #root {
     min-height: 100%;
     background-color: var(--bg-canvas);
-    color: var(--text-primary);
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color: var(--ink-primary);
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     font-variant-numeric: tabular-nums;
   }
 
-  h1, h2, h3, .font-display {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    letter-spacing: -0.02em;
+  h1, h2, .font-serif-editorial {
+    font-family: 'Newsreader', Georgia, 'Times New Roman', serif;
+    letter-spacing: -0.015em;
   }
 
-  .font-mono {
-    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  h3, h4, .font-display {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    letter-spacing: -0.01em;
   }
 }
 
-/* VITA Obsidian Canvas + Radial Sage Ambient Glow */
-.morphin-grid-bg {
-  background-color: #0b0d0a;
-  background-image:
-    radial-gradient(circle at 55% 18%, rgba(164, 198, 99, 0.09) 0%, rgba(11, 13, 10, 0) 58%),
-    linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
-  background-size: 100% 100%, 44px 44px, 44px 44px;
+/* Warm Editorial Surface & Hairline Divider Utilities */
+.editorial-canvas {
+  background-color: #FAF9F6;
 }
 
 .med-card {
-  background: #151813;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.36);
+  background: #FFFFFF;
+  border: 1px solid #E5E0D5;
+  box-shadow: 0 1px 3px rgba(22, 48, 43, 0.04);
 }
 
 .med-card-accent {
-  background: linear-gradient(180deg, rgba(25, 30, 22, 0.96) 0%, #151813 100%);
-  border: 1px solid rgba(166, 201, 101, 0.34);
-  box-shadow: 0 0 26px rgba(166, 201, 101, 0.1), 0 14px 36px rgba(0, 0, 0, 0.45);
+  background: #FFFFFF;
+  border: 1px solid #B7D9D7;
+  box-shadow: 0 4px 16px rgba(14, 124, 123, 0.06);
 }
 
-.nested-pill {
-  background: #1c2019;
-  border: 1px solid rgba(255, 255, 255, 0.07);
+.editorial-band {
+  background: #F3F1EC;
+  border: 1px solid #E5E0D5;
 }
 
-.energy-line {
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(166, 201, 101, 0.5), transparent);
+.editorial-kicker {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #0E7C7B;
+}
+
+/* Accessible Focus Rings */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #0E7C7B;
+  outline-offset: 2px;
 }
 
 /* Custom scrollbar */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
 }
 ::-webkit-scrollbar-track {
-  background: #0b0d0a;
+  background: #F3F1EC;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.12);
+  background: #C9D2CC;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(166, 201, 101, 0.35);
+  background: #9EB0A6;
 }
 
-/* Leaflet dark theme adjustments */
+/* Leaflet Light Editorial Theme */
 .leaflet-container {
-  background: #10130e !important;
-  font-family: 'Inter', sans-serif !important;
+  background: #F3F1EC !important;
+  font-family: 'Plus Jakarta Sans', sans-serif !important;
 }
 .leaflet-popup-content-wrapper,
 .leaflet-popup-tip {
-  background: #151813 !important;
-  color: #f2f4ef !important;
-  border: 1px solid rgba(166, 201, 101, 0.35);
+  background: #FFFFFF !important;
+  color: #16302B !important;
+  border: 1px solid #E5E0D5;
 }
 
 @media (prefers-reduced-motion: reduce) {

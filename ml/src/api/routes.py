@@ -9,6 +9,8 @@ from fastapi import APIRouter, Depends, Header, Request, Response
 
 from src.api.auth import verify_service_token
 from src.api.logging import log_internal_event
+from src.assistant.contracts import AssistantRespondEnvelope, AssistantRespondRequest
+from src.assistant.service import AssistantService
 from src.symptoms.constants import DEFAULT_RULESET_VERSION, SERVICE_VERSION
 from src.symptoms.contracts import (
     ResponseMeta,
@@ -23,6 +25,10 @@ router = APIRouter(prefix="/internal/v1", tags=["internal-intelligence"])
 
 def _get_triage_service(request: Request) -> TriageService:
     return request.app.state.triage_service
+
+
+def _get_assistant_service(request: Request) -> AssistantService:
+    return request.app.state.assistant_service
 
 
 def _resolve_request_id(
@@ -149,3 +155,41 @@ def reassess_symptoms(
         endpoint_path="/internal/v1/symptoms/reassess",
         x_request_id=x_request_id,
     )
+
+
+@router.post(
+    "/assistant/respond",
+    response_model=AssistantRespondEnvelope,
+    dependencies=[Depends(verify_service_token)],
+)
+def respond_assistant(
+    payload: AssistantRespondRequest,
+    request: Request,
+    response: Response,
+    x_request_id: str | None = Header(default=None, alias="X-Request-Id"),
+) -> AssistantRespondEnvelope:
+    """Respond to a Ranger health question with confidence-based safety and pre/postchecks."""
+    started = time.perf_counter()
+    req_id = _resolve_request_id(x_request_id, payload.requestId)
+    request.state.request_id = req_id
+
+    assistant = _get_assistant_service(request)
+    effective_payload = (
+        payload.model_copy(update={"requestId": req_id})
+        if payload.requestId != req_id
+        else payload
+    )
+    envelope = assistant.respond(effective_payload)
+    response.headers["X-Request-Id"] = req_id
+
+    latency_ms = (time.perf_counter() - started) * 1000.0
+    log_internal_event(
+        request_id=req_id,
+        endpoint="/internal/v1/assistant/respond",
+        status_code=200,
+        latency_ms=latency_ms,
+        ruleset_version=DEFAULT_RULESET_VERSION,
+        model_version=envelope.meta.modelVersion,
+        urgency=envelope.data.safetyCategory.value,
+    )
+    return envelope

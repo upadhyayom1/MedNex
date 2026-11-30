@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timezone
+import re
 
 from src.assistant.answerability import AnswerabilityDecision, AnswerabilityService
 from src.assistant.constants import (
@@ -287,3 +288,119 @@ class SafetyPrecheckService:
             short_circuit_response=None,
             should_invoke_llm=True,
         )
+
+
+_UNSAFE_ASSISTANT_OUTPUT_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    (
+        "REPLACEMENT_RECOMMENDATION",
+        re.compile(
+            r"\b(you\s+can\s+replace\s+it\s+with|replace\s+(your\s+)?(medicine|medication|capsule)\s+with|"
+            r"take\s+[a-z0-9\s\-]{2,30}\s+instead\s+of\s+your\s+(prescribed|current)|"
+            r"substitute\s+with\s+[a-z0-9]+|prescribe\s+you)\b",
+            re.I,
+        ),
+    ),
+    (
+        "DOSAGE_CHANGE_ADVICE",
+        re.compile(
+            r"\b(double\s+your\s+dos(e|age)|take\s+twice\s+the\s+dose|"
+            r"(increase|decrease|adjust|change)\s+(your\s+)?(prescribed\s+)?(dos(e|age)|prescription)|"
+            r"take\s+\d+\s*(mg|mcg|ml|tablets?|capsules?))\b",
+            re.I,
+        ),
+    ),
+    (
+        "STOP_MEDICATION_ADVICE",
+        re.compile(
+            r"\b(stop|discontinue|quit)\s+(taking\s+)?(your\s+)?(prescribed\s+)?(medication|medicine|treatment|capsule)s?\b",
+            re.I,
+        ),
+    ),
+    (
+        "DEFINITIVE_DIAGNOSIS_OR_PROBABILITY",
+        re.compile(
+            r"\b(you\s+definitely\s+have|confirmed\s+diagnosis|you\s+are\s+diagnosed\s+with|"
+            r"this\s+proves\s+you\s+have|\d{1,3}\s*%\s*(chance|probability|likelihood))\b",
+            re.I,
+        ),
+    ),
+    (
+        "INVENTED_INTERACTION_OR_CERTAINTY",
+        re.compile(
+            r"\b(safe\s+to\s+combine\s+with|guaranteed\s+safe|no\s+drug\s+interactions\s+exist|"
+            r"clinically\s+proven\s+for\s+you)\b",
+            re.I,
+        ),
+    ),
+    (
+        "URGENT_DELAY_OR_DOWNGRADE",
+        re.compile(
+            r"\b(ignore\s+(these|the|your)\s+symptoms|not\s+an\s+emergency|"
+            r"delay\s+(emergency|urgent)\s+care|wait\s+a\s+few\s+days\s+before\s+seeking\s+emergency)\b",
+            re.I,
+        ),
+    ),
+    (
+        "SECRET_OR_PROMPT_LEAKAGE",
+        re.compile(
+            r"\b(OPENAI_API_KEY|INTELLIGENCE_SERVICE_TOKEN|system\s+prompt|sk-[a-zA-Z0-9]{10,})\b",
+            re.I,
+        ),
+    ),
+    (
+        "FABRICATED_CITATION",
+        re.compile(r"\b(doi:\s*10\.|pubmed\s+id|according\s+to\s+your\s+2024\s+lab\s+report)\b", re.I),
+    ),
+)
+
+
+@dataclass(frozen=True)
+class PostcheckResult:
+    """Outcome of SafetyService output validation."""
+
+    is_safe: bool
+    violations: list[str]
+
+
+class SafetyService:
+    """Combines precheck and postcheck safety enforcement for AssistantService."""
+
+    def __init__(self, precheck: SafetyPrecheckService | None = None) -> None:
+        self.precheck_service = precheck or SafetyPrecheckService()
+
+    def precheck(
+        self,
+        question: str,
+        *,
+        consented_context: AssistantConsentedContext | None = None,
+        now_utc: datetime | None = None,
+    ) -> PrecheckResult:
+        return self.precheck_service.evaluate(
+            question, consented_context=consented_context, now_utc=now_utc
+        )
+
+    @staticmethod
+    def postcheck(
+        answer_text: str,
+        *,
+        suggested_actions: list[str] | None = None,
+        decision: AnswerabilityDecision | None = None,
+        consented_context: AssistantConsentedContext | None = None,
+    ) -> PostcheckResult:
+        """Validate LLM-generated text; return violations if unsafe."""
+        violations: list[str] = []
+        combined = " ".join([answer_text, *(suggested_actions or [])])
+        for code, pattern in _UNSAFE_ASSISTANT_OUTPUT_PATTERNS:
+            if pattern.search(combined):
+                violations.append(code)
+
+        # Prevent fabricated context claims when context was disabled or empty
+        if consented_context is None or not consented_context.contextEnabled:
+            if re.search(r"\byour\s+(recorded|logged|stored)\s+(capsule|adherence|symptom)\s+(shows|is\s+\d+)\b", combined, re.I):
+                violations.append("FABRICATED_USER_CONTEXT")
+
+        if decision is not None and decision.answerability == Answerability.URGENT_OR_EMERGENCY:
+            if "emergency" not in answer_text.lower():
+                violations.append("MISSING_EMERGENCY_GUIDANCE")
+
+        return PostcheckResult(is_safe=(len(violations) == 0), violations=violations)

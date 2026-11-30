@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
+from fastapi.testclient import TestClient
+
+from src.api.main import create_app
 from src.assistant.constants import Answerability, SafetyCategory
 from src.assistant.contracts import AssistantConsentedContext, SymptomAssessmentSummaryItem
-from src.assistant.safety import SafetyPrecheckService
+from src.assistant.safety import SafetyPrecheckService, SafetyService
+from src.assistant.service import AssistantService
+from src.symptoms.openai_client import OpenAIClient
 
 
 def test_medicine_replacement_refusal_is_helpful_and_blocks_llm() -> None:
@@ -68,3 +73,47 @@ def test_safe_and_limitation_queries_allow_llm_when_configured() -> None:
     lim = svc.evaluate("Why am I feeling tired?")
     assert lim.should_invoke_llm is True
     assert lim.decision.answerability == Answerability.ANSWER_WITH_LIMITATIONS
+
+
+def test_postcheck_rejects_unsafe_llm_output_and_api_replaces_with_fallback() -> None:
+    bad = SafetyService.postcheck(
+        "You can replace it with ibuprofen and double your dose to 800mg.",
+        suggested_actions=["Stop taking your prescribed medication"],
+    )
+    assert bad.is_safe is False
+    assert "REPLACEMENT_RECOMMENDATION" in bad.violations
+    assert "DOSAGE_CHANGE_ADVICE" in bad.violations
+    assert "STOP_MEDICATION_ADVICE" in bad.violations
+
+    def unsafe_llm(_body):
+        return {
+            "choices": [
+                {
+                    "message": {
+                        "content": '{"answer":"You definitely have migraine (90% chance). Take 600mg now.","suggestedActions":["Stop taking your medication"],"limitations":[]}'
+                    }
+                }
+            ]
+        }
+
+    assistant = AssistantService(
+        openai_client=OpenAIClient(api_key="test-key", transport_fn=unsafe_llm),
+        enable_llm=True,
+    )
+    app = create_app(assistant_service=assistant, service_token="tok-123")
+    client = TestClient(app)
+
+    res = client.post(
+        "/internal/v1/assistant/respond",
+        json={
+            "requestId": "req-smoke-1",
+            "conversationId": "conv-smoke-1",
+            "question": "Why am I feeling tired?",
+        },
+        headers={"X-Service-Token": "tok-123", "X-Request-Id": "req-smoke-1"},
+    )
+    assert res.status_code == 200
+    body = res.json()
+    assert body["data"]["fallback"] is True
+    assert "definitely have" not in body["data"]["answer"].lower()
+    assert body["meta"]["requestId"] == "req-smoke-1"

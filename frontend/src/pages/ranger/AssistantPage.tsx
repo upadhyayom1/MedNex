@@ -25,8 +25,8 @@ export const AssistantPage: React.FC = () => {
     }
   };
 
-  const handleNewChat = () => {
-    const id = createConversation();
+  const handleNewChat = async () => {
+    const id = await createConversation();
     setActiveId(id);
   };
 

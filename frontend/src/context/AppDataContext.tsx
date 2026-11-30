@@ -42,16 +42,23 @@ import {
   appointmentService,
   assistantService,
   capsuleService,
+  careGrantService,
   CheckSymptomPayload,
+  doctorService,
   doseService,
   healthService,
+  hospitalService,
   notificationService,
+  predictionService,
   symptomService,
+  timelineService,
 } from '@/services/api';
+import { useAuth } from './AuthContext';
 import { toast } from 'sonner';
 
 interface AppDataContextValue {
   apiConnected: boolean;
+  isHydrating: boolean;
   capsules: PowerCapsule[];
   doses: DoseOccurrence[];
   predictions: MissedDosePrediction[];
@@ -75,7 +82,7 @@ interface AppDataContextValue {
   updateCapsuleStatus: (id: string, action: 'pause' | 'resume' | 'archive') => Promise<void>;
   logAndAssessSymptom: (payload: CheckSymptomPayload) => Promise<SymptomRecord>;
   sendAssistantMessage: (conversationId: string, content: string) => Promise<void>;
-  createConversation: () => string;
+  createConversation: () => Promise<string>;
   bookAppointment: (payload: Omit<Appointment, 'id' | 'status'>) => void;
   updateAppointmentStatus: (id: string, status: Appointment['status'], notes?: string) => void;
   markNotificationRead: (id: string) => void;
@@ -83,35 +90,98 @@ interface AppDataContextValue {
   snoozeNotification: (id: string) => void;
   toggleCareGrant: (grantId: string) => void;
   updateCareGrantScopes: (grantId: string, scopes: CareGrantScope[]) => void;
-  verifyDoctor: (userId: string) => void;
+  verifyDoctor: (userId: string, decision?: 'APPROVED' | 'REJECTED') => void;
   toggleUserStatus: (userId: string) => void;
+  refreshNearbyHospitals: (lat: number, lon: number) => Promise<void>;
 }
 
 const AppDataContext = createContext<AppDataContextValue | undefined>(undefined);
 
 export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { user, isAuthenticated, isDemoSession } = useAuth();
   const [apiConnected, setApiConnected] = useState(false);
+  const [isHydrating, setIsHydrating] = useState(false);
   const [capsules, setCapsules] = useState<PowerCapsule[]>(INITIAL_CAPSULES);
   const [doses, setDoses] = useState<DoseOccurrence[]>(INITIAL_DOSES);
-  const [predictions] = useState<MissedDosePrediction[]>(INITIAL_PREDICTIONS);
+  const [predictions, setPredictions] = useState<MissedDosePrediction[]>(INITIAL_PREDICTIONS);
   const [symptoms, setSymptoms] = useState<SymptomRecord[]>(INITIAL_SYMPTOMS);
   const [timeline, setTimeline] = useState<TimelineEvent[]>(INITIAL_TIMELINE);
-  const [doctors] = useState<DoctorProfile[]>(INITIAL_DOCTORS);
+  const [doctors, setDoctors] = useState<DoctorProfile[]>(INITIAL_DOCTORS);
   const [appointments, setAppointments] = useState<Appointment[]>(INITIAL_APPOINTMENTS);
-  const [hospitals] = useState<Hospital[]>(INITIAL_HOSPITALS);
+  const [hospitals, setHospitals] = useState<Hospital[]>(INITIAL_HOSPITALS);
   const [notifications, setNotifications] = useState<AppNotification[]>(INITIAL_NOTIFICATIONS);
   const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>(INITIAL_CALENDAR_EVENTS);
   const [conversations, setConversations] = useState<AssistantConversation[]>(INITIAL_CONVERSATIONS);
   const [careGrants, setCareGrants] = useState<CareGrant[]>(INITIAL_CARE_GRANTS);
   const [assignedRangers] = useState<AssignedRanger[]>(INITIAL_ASSIGNED_RANGERS);
   const [adminUsers, setAdminUsers] = useState<AdminUserSummary[]>(INITIAL_ADMIN_USERS);
-  const [systemJobs] = useState<SystemJobHealth[]>(INITIAL_JOBS);
-  const [auditLogs] = useState<AuditLogEntry[]>(INITIAL_AUDIT_LOGS);
+  const [systemJobs, setSystemJobs] = useState<SystemJobHealth[]>(INITIAL_JOBS);
+  const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>(INITIAL_AUDIT_LOGS);
   const [googleCalendarConnected, setGoogleCalendarConnected] = useState(true);
 
   useEffect(() => {
     healthService.checkLive().then((ok) => setApiConnected(ok));
   }, []);
+
+  useEffect(() => {
+    if (!isAuthenticated || isDemoSession || !user) return;
+    let active = true;
+    const hydrate = async () => {
+      setIsHydrating(true);
+      try {
+        const docs = await doctorService.list().catch(() => null);
+        if (active && docs) setDoctors(docs);
+
+        if (user.role === 'RANGER') {
+          const [caps, dos, syms, tl, preds, apts, notifs, grants, convs] = await Promise.all([
+            capsuleService.list().catch(() => null),
+            doseService.getToday().catch(() => null),
+            symptomService.list().catch(() => null),
+            timelineService.list().catch(() => null),
+            predictionService.getUpcoming().catch(() => null),
+            appointmentService.list().catch(() => null),
+            notificationService.list().catch(() => null),
+            careGrantService.list().catch(() => null),
+            assistantService.listConversations().catch(() => null),
+          ]);
+          if (!active) return;
+          if (caps) setCapsules(caps);
+          if (dos) setDoses(dos);
+          if (syms) setSymptoms(syms);
+          if (tl) setTimeline(tl);
+          if (preds) setPredictions(preds);
+          if (apts) setAppointments(apts);
+          if (notifs) setNotifications(notifs);
+          if (grants) setCareGrants(grants);
+          if (convs && convs.length) setConversations(convs);
+        } else if (user.role === 'DOCTOR') {
+          const apts = await appointmentService.list().catch(() => null);
+          if (active && apts) setAppointments(apts);
+        } else if (user.role === 'HEALTH_ADMIN') {
+          const [users, jobs, logs] = await Promise.all([
+            adminService.getUsers().catch(() => null),
+            adminService.getJobsHealth().catch(() => null),
+            adminService.getAuditLogs().catch(() => null),
+          ]);
+          if (!active) return;
+          if (users) setAdminUsers(users);
+          if (jobs) setSystemJobs(jobs);
+          if (logs) setAuditLogs(logs);
+        }
+      } finally {
+        if (active) setIsHydrating(false);
+      }
+    };
+    hydrate();
+    return () => {
+      active = false;
+    };
+  }, [isAuthenticated, isDemoSession, user]);
+
+  const refreshNearbyHospitals = async (lat: number, lon: number) => {
+    const list = await hospitalService.getNearby(lat, lon);
+    setHospitals(list);
+  };
 
   const updateDoseStatus = async (
     doseId: string,
@@ -185,7 +255,7 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
       ...prev,
     ]);
     if (record.assessment?.urgency === 'EMERGENCY') {
-      toast.error('Emergency warning detected! Please review red-flag guidance immediately.');
+      toast.error('Emergency warning detected. Review red-flag guidance immediately.');
     } else {
       toast.success('Symptom logged and advisory assessment generated.');
     }
@@ -222,25 +292,23 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
     );
   };
 
-  const createConversation = () => {
-    const id = `conv-${Date.now()}`;
+  const createConversation = async () => {
+    const created = await assistantService.createConversation('New Health Consultation');
     const newConv: AssistantConversation = {
-      id,
-      title: 'New Med-Core Consultation',
-      updatedAt: new Date().toISOString(),
+      ...created,
       messages: [
         {
           id: `msg-init-${Date.now()}`,
           role: 'assistant',
           content:
-            'New secure channel established. Ask me about your Power Capsule schedule, adherence trends, or self-reported symptoms.',
+            'Hello. I can help explain your active Power Capsule schedule, summarize weekly adherence, or help you review recorded symptoms. What would you like to check?',
           timestamp: new Date().toISOString(),
           safetyNotice: 'Advisory only — never replaces clinician guidance.',
         },
       ],
     };
     setConversations((prev) => [newConv, ...prev]);
-    return id;
+    return newConv.id;
   };
 
   const bookAppointment = (payload: Omit<Appointment, 'id' | 'status'>) => {
@@ -279,6 +347,7 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const updateAppointmentStatus = (id: string, status: Appointment['status'], notes?: string) => {
     if (status === 'CONFIRMED') void appointmentService.confirm(id).catch(() => undefined);
     if (status === 'CANCELLED') void appointmentService.cancel(id).catch(() => undefined);
+    if (notes) void appointmentService.addNote(id, notes).catch(() => undefined);
     setAppointments((prev) =>
       prev.map((a) => (a.id === id ? { ...a, status, notes: notes ?? a.notes } : a))
     );
@@ -302,6 +371,12 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
   };
 
   const toggleCareGrant = (grantId: string) => {
+    const target = careGrants.find((g) => g.id === grantId);
+    if (target?.active) {
+      void careGrantService.revoke(grantId).catch(() => undefined);
+    } else if (target) {
+      void careGrantService.grant(target.doctorId, target.scopes).catch(() => undefined);
+    }
     setCareGrants((prev) =>
       prev.map((g) => (g.id === grantId ? { ...g, active: !g.active } : g))
     );
@@ -309,20 +384,30 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
   };
 
   const updateCareGrantScopes = (grantId: string, scopes: CareGrantScope[]) => {
+    const target = careGrants.find((g) => g.id === grantId);
+    if (target && scopes.length > 0) {
+      void careGrantService.grant(target.doctorId, scopes).catch(() => undefined);
+    }
     setCareGrants((prev) =>
       prev.map((g) => (g.id === grantId ? { ...g, scopes, active: scopes.length > 0 } : g))
     );
-    toast.success('CareGrant scopes saved');
+    toast.success('Care Grant permissions saved');
   };
 
-  const verifyDoctor = (userId: string) => {
-    void adminService.verifyDoctor(userId, 'APPROVED').catch(() => undefined);
+  const verifyDoctor = (userId: string, decision: 'APPROVED' | 'REJECTED' = 'APPROVED') => {
+    void adminService.verifyDoctor(userId, decision).catch(() => undefined);
     setAdminUsers((prev) =>
       prev.map((u) =>
-        u.id === userId ? { ...u, doctorVerified: true, status: 'ACTIVE' } : u
+        u.id === userId
+          ? {
+              ...u,
+              doctorVerified: decision === 'APPROVED',
+              status: decision === 'APPROVED' ? 'ACTIVE' : 'SUSPENDED',
+            }
+          : u
       )
     );
-    toast.success('Doctor account verified');
+    toast.success(decision === 'APPROVED' ? 'Doctor account verified' : 'Doctor verification declined');
   };
 
   const toggleUserStatus = (userId: string) => {
@@ -330,9 +415,7 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const nextStatus = target?.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE';
     void adminService.setUserStatus(userId, nextStatus).catch(() => undefined);
     setAdminUsers((prev) =>
-      prev.map((u) =>
-        u.id === userId ? { ...u, status: nextStatus } : u
-      )
+      prev.map((u) => (u.id === userId ? { ...u, status: nextStatus } : u))
     );
     toast.success('User status updated');
   };
@@ -341,6 +424,7 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
     <AppDataContext.Provider
       value={{
         apiConnected,
+        isHydrating,
         capsules,
         doses,
         predictions,
@@ -374,6 +458,7 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
         updateCareGrantScopes,
         verifyDoctor,
         toggleUserStatus,
+        refreshNearbyHospitals,
       }}
     >
       {children}

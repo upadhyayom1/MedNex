@@ -1,0 +1,134 @@
+{
+  "catalogVersion": "symptom-catalog-v1",
+  "reviewStatus": "DRAFT_REQUIRES_CLINICIAN_REVIEW",
+  "measurements": {
+    "temperatureC": { "unit": "degC", "acceptedUnits": ["degC", "C", "°C"], "min": 30.0, "max": 45.0 },
+    "heartRateBpm": { "unit": "bpm", "acceptedUnits": ["bpm"], "min": 20.0, "max": 300.0 },
+    "systolicBp": { "unit": "mmHg", "acceptedUnits": ["mmHg"], "min": 40.0, "max": 300.0 },
+    "diastolicBp": { "unit": "mmHg", "acceptedUnits": ["mmHg"], "min": 20.0, "max": 200.0 },
+    "spo2Pct": { "unit": "%", "acceptedUnits": ["%", "pct", "percent"], "min": 50.0, "max": 100.0 },
+    "respiratoryRate": { "unit": "breaths/min", "acceptedUnits": ["breaths/min", "rpm"], "min": 4.0, "max": 60.0 }
+  },
+  "symptoms": [
+    {
+      "symptomCode": "SYM_CHEST_PAIN",
+      "canonicalName": "Chest pain",
+      "externalCodes": ["R07.9", "R07"],
+      "aliases": ["chest pain", "chest tightness", "chest pressure", "crushing chest pain", "tightness in chest"],
+      "labels": { "en": "Chest pain or pressure", "en-US": "Chest pain or pressure", "en-IN": "Chest pain or pressure" },
+      "supportedMeasurements": ["heartRateBpm", "systolicBp", "diastolicBp", "spo2Pct", "respiratoryRate"]
+    },
+    {
+      "symptomCode": "SYM_BREATHING_DIFFICULTY",
+      "canonicalName": "Difficulty breathing",
+      "externalCodes": ["R06.0", "R06"],
+      "aliases": ["difficulty breathing", "shortness of breath", "trouble breathing", "cannot breathe", "can't breathe", "breathlessness", "dyspnea", "wheezing severely"],
+      "labels": { "en": "Difficulty breathing", "en-US": "Difficulty breathing", "en-IN": "Difficulty breathing" },
+      "supportedMeasurements": ["spo2Pct", "respiratoryRate", "heartRateBpm"]
+    },
+    {
+      "symptomCode": "SYM_SEVERE_ALLERGY",
+      "canonicalName": "Severe allergic reaction signs",
+      "externalCodes": ["T78.2", "T78.4"],
+      "aliases": ["severe allergic reaction", "anaphylaxis", "throat swelling", "tongue swelling", "lips swelling", "facial swelling with hives"],
+      "labels": { "en": "Severe allergic reaction signs", "en-US": "Severe allergic reaction signs", "en-IN": "Severe allergic reaction signs" },
+      "supportedMeasurements": ["spo2Pct", "respiratoryRate", "systolicBp", "diastolicBp", "heartRateBpm"]
+    },
+    {
+      "symptomCode": "SYM_STROKE_SIGNS",
+      "canonicalName": "Sudden neurological warning signs",
+      "externalCodes": ["I64", "R47.0", "G81"],
+      "aliases": ["facial droop", "slurred speech", "sudden weakness", "sudden numbness", "one sided weakness", "sudden confusion", "sudden vision loss"],
+      "labels": { "en": "Sudden neurological warning signs", "en-US": "Sudden neurological warning signs", "en-IN": "Sudden neurological warning signs" },
+      "supportedMeasurements": ["systolicBp", "diastolicBp", "heartRateBpm"]
+    },
+    {
+      "symptomCode": "SYM_SEVERE_BLEEDING",
+      "canonicalName": "Severe or uncontrolled bleeding",
+      "externalCodes": ["R58", "R04.2", "K92.0"],
+      "aliases": ["severe bleeding", "uncontrolled bleeding", "coughing blood", "vomiting blood", "heavy bleeding"],
+      "labels": { "en": "Severe bleeding", "en-US": "Severe bleeding", "en-IN": "Severe bleeding" },
+      "supportedMeasurements": ["heartRateBpm", "systolicBp", "diastolicBp"]
+    },
+    {
+      "symptomCode": "SYM_SYNCOPE_SEIZURE",
+      "canonicalName": "Fainting or seizure",
+      "externalCodes": ["R55", "R56"],
+      "aliases": ["fainting", "passed out", "unconscious", "loss of consciousness", "seizure", "convulsion"],
+      "labels": { "en": "Fainting or seizure", "en-US": "Fainting or seizure", "en-IN": "Fainting or seizure" },
+      "supportedMeasurements": ["heartRateBpm", "systolicBp", "diastolicBp", "spo2Pct"]
+    },
+    {
+      "symptomCode": "SYM_HEADACHE",
+      "canonicalName": "Headache",
+      "externalCodes": ["R51"],
+      "aliases": ["headache", "head pain", "migraine", "tension headache"],
+      "labels": { "en": "Headache", "en-US": "Headache", "en-IN": "Headache" },
+      "supportedMeasurements": ["temperatureC", "systolicBp", "diastolicBp"]
+    },
+    {
+      "symptomCode": "SYM_FEVER",
+      "canonicalName": "Fever",
+      "externalCodes": ["R50.9", "R50"],
+      "aliases": ["fever", "high temperature", "pyrexia", "chills and fever"],
+      "labels": { "en": "Fever", "en-US": "Fever", "en-IN": "Fever" },
+      "supportedMeasurements": ["temperatureC", "heartRateBpm"]
+    },
+    {
+      "symptomCode": "SYM_COUGH",
+      "canonicalName": "Cough",
+      "externalCodes": ["R05"],
+      "aliases": ["cough", "dry cough", "productive cough", "persistent cough"],
+      "labels": { "en": "Cough", "en-US": "Cough", "en-IN": "Cough" },
+      "supportedMeasurements": ["temperatureC", "spo2Pct", "respiratoryRate"]
+    },
+    {
+      "symptomCode": "SYM_SORE_THROAT",
+      "canonicalName": "Sore throat",
+      "externalCodes": ["R07.0", "J02.9"],
+      "aliases": ["sore throat", "throat pain", "scratchy throat"],
+      "labels": { "en": "Sore throat", "en-US": "Sore throat", "en-IN": "Sore throat" },
+      "supportedMeasurements": ["temperatureC"]
+    },
+    {
+      "symptomCode": "SYM_NAUSEA_VOMITING",
+      "canonicalName": "Nausea or vomiting",
+      "externalCodes": ["R11"],
+      "aliases": ["nausea", "vomiting", "nausea and vomiting", "feeling sick"],
+      "labels": { "en": "Nausea or vomiting", "en-US": "Nausea or vomiting", "en-IN": "Nausea or vomiting" },
+      "supportedMeasurements": ["temperatureC", "heartRateBpm"]
+    },
+    {
+      "symptomCode": "SYM_ABDOMINAL_PAIN",
+      "canonicalName": "Abdominal pain",
+      "externalCodes": ["R10.9", "R10"],
+      "aliases": ["abdominal pain", "stomach pain", "stomach ache", "belly pain"],
+      "labels": { "en": "Abdominal pain", "en-US": "Abdominal pain", "en-IN": "Abdominal pain" },
+      "supportedMeasurements": ["temperatureC", "heartRateBpm", "systolicBp", "diastolicBp"]
+    },
+    {
+      "symptomCode": "SYM_DIZZINESS",
+      "canonicalName": "Dizziness or lightheadedness",
+      "externalCodes": ["R42"],
+      "aliases": ["dizziness", "dizzy", "lightheaded", "lightheadedness", "vertigo"],
+      "labels": { "en": "Dizziness", "en-US": "Dizziness", "en-IN": "Dizziness" },
+      "supportedMeasurements": ["heartRateBpm", "systolicBp", "diastolicBp", "spo2Pct"]
+    },
+    {
+      "symptomCode": "SYM_RASH",
+      "canonicalName": "Skin rash",
+      "externalCodes": ["R21"],
+      "aliases": ["rash", "skin rash", "hives", "itchy rash"],
+      "labels": { "en": "Skin rash", "en-US": "Skin rash", "en-IN": "Skin rash" },
+      "supportedMeasurements": ["temperatureC"]
+    },
+    {
+      "symptomCode": "SYM_FATIGUE",
+      "canonicalName": "Fatigue",
+      "externalCodes": ["R53"],
+      "aliases": ["fatigue", "tiredness", "exhaustion", "weakness"],
+      "labels": { "en": "Fatigue", "en-US": "Fatigue", "en-IN": "Fatigue" },
+      "supportedMeasurements": ["temperatureC", "heartRateBpm", "spo2Pct"]
+    }
+  ]
+}

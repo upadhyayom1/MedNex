@@ -1,0 +1,211 @@
+"""Minimal, safety-gated OpenAI structured explanation client for Symptom Checker."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+import json
+import os
+import re
+from typing import Any, Callable
+
+import httpx
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+
+from src.symptoms.constants import UrgencyLevel
+from src.symptoms.contracts import PossibleExplanationItem
+from src.symptoms.normalization import NormalizationResult
+from src.symptoms.safety_rules import RuleEvaluationOutcome
+
+PROMPT_VERSION: str = "symptom-explain-v1"
+DEFAULT_OPENAI_MODEL: str = "gpt-4o-mini"
+DEFAULT_OPENAI_BASE_URL: str = "https://api.openai.com/v1"
+
+_SYSTEM_PROMPT: str = (
+    "You are a medical-communication assistant rephrasing pre-computed symptom triage "
+    "guidance in plain, calm language. NEVER diagnose conditions, NEVER state probabilities, "
+    "NEVER recommend starting, stopping, or changing medications or dosages, and NEVER "
+    "contradict or lower the provided triage urgency. Return strict JSON matching the schema."
+)
+
+_UNSAFE_LLM_PATTERNS: tuple[re.Pattern[str], ...] = (
+    re.compile(r"\b(stop|discontinue|pause)\s+(taking\s+)?(your\s+)?(prescribed\s+)?(medication|medicine|dose|capsule|tablet)s?\b", re.I),
+    re.compile(r"\b(increase|decrease|double|change|adjust)\s+(your\s+)?(prescribed\s+)?(medication|medicine|dose|dosage|prescription|capsule|tablet)s?\b", re.I),
+    re.compile(r"\btake\s+\d+\s*(mg|mcg|ml|tablets?|capsules?)\b", re.I),
+    re.compile(r"\b(confirmed\s+diagnosis|you\s+have\s+been\s+diagnosed|definitive\s+diagnosis|diagnose\s+you)\b", re.I),
+    re.compile(r"\b\d{1,3}\s*%\s*(chance|probability|likelihood)\b", re.I),
+    re.compile(r"\b(ignore\s+(these|the|your)\s+symptoms|not\s+an\s+emergency|downgrade\s+to\s+self[- ]?care|safe\s+to\s+ignore)\b", re.I),
+    re.compile(r"\b(OPENAI_API_KEY|INTELLIGENCE_SERVICE_TOKEN|system\s+prompt|sk-[a-zA-Z0-9]{10,})\b", re.I),
+)
+
+
+class LLMExplanationPayload(BaseModel):
+    """Schema-validated structured output expected from the LLM."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    guidance: str = Field(..., min_length=10, max_length=1500)
+    possibleExplanations: list[PossibleExplanationItem] = Field(..., min_length=1, max_length=5)
+
+
+@dataclass(frozen=True)
+class LLMExplanationOutcome:
+    """Result of optional LLM phrasing attempt, including fallback telemetry."""
+
+    succeeded: bool
+    used_fallback: bool
+    payload: LLMExplanationPayload | None
+    model_identifier: str | None
+    prompt_version: str
+    reason: str
+
+
+def build_minimized_symptom_context(
+    norm_result: NormalizationResult,
+    rule_outcome: RuleEvaluationOutcome,
+    urgency: UrgencyLevel,
+    *,
+    max_chars: int = 1500,
+) -> dict[str, Any]:
+    """Build strictly minimized pseudonymous payload (no PII, IDs, or raw free-text notes)."""
+    symptoms = [
+        {
+            "canonicalName": e.canonical_name,
+            "severity": e.severity,
+            "durationMinutes": e.duration_minutes,
+        }
+        for e in norm_result.normalized_entries
+        if e.is_supported and e.canonical_name is not None
+    ]
+    payload: dict[str, Any] = {
+        "urgency": urgency.value,
+        "rulesetVersion": rule_outcome.ruleset_version,
+        "ruleHits": rule_outcome.rule_ids,
+        "symptoms": symptoms[:10],
+    }
+    serialized = json.dumps(payload)
+    if len(serialized) > max_chars:
+        payload["symptoms"] = symptoms[:5]
+    return payload
+
+
+def validate_llm_output(payload: LLMExplanationPayload) -> list[str]:
+    """Postcheck generated LLM text for safety, medical boundary, and secret leakage."""
+    violations: list[str] = []
+    texts = [
+        payload.guidance,
+        *[
+            " ".join(p for p in (item.label, item.note) if p)
+            for item in payload.possibleExplanations
+        ],
+    ]
+    combined = " ".join(texts)
+    for pat in _UNSAFE_LLM_PATTERNS:
+        if pat.search(combined):
+            violations.append(f"Unsafe LLM output matched pattern: {pat.pattern}")
+    return violations
+
+
+class OpenAIClient:
+    """Bounded, timeout-enforced OpenAI client reading OPENAI_API_KEY only from env."""
+
+    def __init__(
+        self,
+        *,
+        api_key: str | None = None,
+        model: str = DEFAULT_OPENAI_MODEL,
+        base_url: str = DEFAULT_OPENAI_BASE_URL,
+        timeout_seconds: float = 4.0,
+        max_output_tokens: int = 350,
+        transport_fn: Callable[[dict[str, Any]], dict[str, Any]] | None = None,
+    ) -> None:
+        self._api_key = api_key if api_key is not None else os.environ.get("OPENAI_API_KEY", "")
+        self.model = model
+        self.base_url = base_url.rstrip("/")
+        self.timeout_seconds = timeout_seconds
+        self.max_output_tokens = max_output_tokens
+        self._transport_fn = transport_fn
+
+    @property
+    def is_configured(self) -> bool:
+        return bool(self._api_key.strip()) or self._transport_fn is not None
+
+    def generate_structured(self, minimized_context: dict[str, Any]) -> LLMExplanationOutcome:
+        """Request schema-validated explanation rephrasing; never throws on outage."""
+        if not self.is_configured:
+            return LLMExplanationOutcome(
+                succeeded=False,
+                used_fallback=True,
+                payload=None,
+                model_identifier=None,
+                prompt_version=PROMPT_VERSION,
+                reason="OPENAI_UNCONFIGURED",
+            )
+
+        request_body: dict[str, Any] = {
+            "model": self.model,
+            "temperature": 0.2,
+            "max_tokens": self.max_output_tokens,
+            "response_format": {"type": "json_object"},
+            "messages": [
+                {"role": "system", "content": _SYSTEM_PROMPT},
+                {"role": "user", "content": json.dumps(minimized_context)},
+            ],
+        }
+
+        try:
+            if self._transport_fn is not None:
+                raw_response = self._transport_fn(request_body)
+            else:
+                with httpx.Client(timeout=self.timeout_seconds) as client:
+                    resp = client.post(
+                        f"{self.base_url}/chat/completions",
+                        headers={
+                            "Authorization": f"Bearer {self._api_key}",
+                            "Content-Type": "application/json",
+                        },
+                        json=request_body,
+                    )
+                    resp.raise_for_status()
+                    raw_response = resp.json()
+
+            content = raw_response["choices"][0]["message"]["content"]
+            parsed_json = json.loads(content) if isinstance(content, str) else content
+            structured = LLMExplanationPayload.model_validate(parsed_json)
+        except (httpx.TimeoutException, TimeoutError):
+            return LLMExplanationOutcome(
+                succeeded=False,
+                used_fallback=True,
+                payload=None,
+                model_identifier=self.model,
+                prompt_version=PROMPT_VERSION,
+                reason="OPENAI_TIMEOUT",
+            )
+        except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError, ValidationError):
+            return LLMExplanationOutcome(
+                succeeded=False,
+                used_fallback=True,
+                payload=None,
+                model_identifier=self.model,
+                prompt_version=PROMPT_VERSION,
+                reason="OPENAI_UNAVAILABLE_OR_MALFORMED",
+            )
+
+        violations = validate_llm_output(structured)
+        if violations:
+            return LLMExplanationOutcome(
+                succeeded=False,
+                used_fallback=True,
+                payload=None,
+                model_identifier=self.model,
+                prompt_version=PROMPT_VERSION,
+                reason="SAFETY_POSTCHECK_REJECTED",
+            )
+
+        return LLMExplanationOutcome(
+            succeeded=True,
+            used_fallback=False,
+            payload=structured,
+            model_identifier=self.model,
+            prompt_version=PROMPT_VERSION,
+            reason="OK",
+        )

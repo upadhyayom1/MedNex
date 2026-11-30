@@ -26,6 +26,7 @@ from src.symptoms.contracts import (
 )
 from src.symptoms.explanations_kb import EducationalKnowledgeBase
 from src.symptoms.normalization import NormalizationResult, normalize_symptom_entries
+from src.symptoms.openai_client import OpenAIClient, build_minimized_symptom_context
 from src.symptoms.safety_rules import RuleEvaluationOutcome, SafetyRules
 
 
@@ -109,10 +110,14 @@ class TriageService:
         catalog: SymptomCatalog | None = None,
         safety_rules: SafetyRules | None = None,
         knowledge_base: EducationalKnowledgeBase | None = None,
+        openai_client: OpenAIClient | None = None,
+        enable_llm: bool = False,
     ) -> None:
         self.catalog = catalog or SymptomCatalog.from_json()
         self.safety_rules = safety_rules or SafetyRules.from_json()
         self.knowledge_base = knowledge_base or EducationalKnowledgeBase.from_json()
+        self.openai_client = openai_client
+        self.enable_llm = enable_llm
 
     def normalize_symptoms(
         self,
@@ -246,15 +251,57 @@ class TriageService:
         )
         rule_outcome = self.safety_rules.detect_red_flags(norm_result)
         urgency = self.assign_urgency(norm_result, rule_outcome)
-        explanations = self.possible_explanations(norm_result, rule_outcome, urgency)
-        guidance, seek_care_within = build_deterministic_guidance(urgency, rule_outcome, norm_result)
+        det_explanations = self.possible_explanations(norm_result, rule_outcome, urgency)
+        det_guidance, seek_care_within = build_deterministic_guidance(
+            urgency, rule_outcome, norm_result
+        )
 
         generated_at = (now_utc or datetime.now(timezone.utc)).astimezone(timezone.utc)
+        explanations = det_explanations
+        guidance = det_guidance
         status = (
             AssessmentStatus.UNCERTAIN
             if urgency == UrgencyLevel.UNCERTAIN
             else AssessmentStatus.COMPLETED
         )
+        used_llm_fallback = False
+        prompt_version: str | None = None
+        model_version = DEFAULT_MODEL_VERSION
+
+        # Safety precheck: NEVER delay EMERGENCY, URGENT, or UNCERTAIN on LLM calls
+        if (
+            self.enable_llm
+            and self.openai_client is not None
+            and urgency in (UrgencyLevel.ROUTINE, UrgencyLevel.SELF_CARE)
+        ):
+            minimized = build_minimized_symptom_context(norm_result, rule_outcome, urgency)
+            llm_res = self.openai_client.generate_structured(minimized)
+            if llm_res.succeeded and llm_res.payload is not None:
+                candidate = SymptomAssessmentData(
+                    assessmentId=req.assessmentId,
+                    priorAssessmentId=req.priorAssessmentId,
+                    inputSymptomIds=[e.id for e in req.entries],
+                    urgency=urgency,
+                    possibleExplanations=llm_res.payload.possibleExplanations,
+                    guidance=llm_res.payload.guidance,
+                    ruleHits=rule_outcome.rule_ids,
+                    disclaimer=NON_DIAGNOSTIC_DISCLAIMER,
+                    seekCareWithin=seek_care_within,
+                    rulesetVersion=rule_outcome.ruleset_version,
+                    generatedAt=generated_at,
+                    status=status,
+                )
+                if not self.safety_rules.validate_output(candidate, norm_result, rule_outcome):
+                    explanations = llm_res.payload.possibleExplanations
+                    guidance = llm_res.payload.guidance
+                    prompt_version = llm_res.prompt_version
+                    model_version = llm_res.model_identifier or DEFAULT_MODEL_VERSION
+                else:
+                    used_llm_fallback = True
+                    status = AssessmentStatus.FALLBACK
+            else:
+                used_llm_fallback = True
+                status = AssessmentStatus.FALLBACK
 
         rule_hit_details = [
             RuleHitDetail(
@@ -280,7 +327,7 @@ class TriageService:
             rulesetVersion=rule_outcome.ruleset_version,
             generatedAt=generated_at,
             status=status,
-            usedLlmFallback=False,
+            usedLlmFallback=used_llm_fallback,
         )
 
         self.safety_rules.assert_valid_output(data, norm_result, rule_outcome)
@@ -289,6 +336,7 @@ class TriageService:
             requestId=req.requestId,
             serviceVersion=SERVICE_VERSION,
             rulesetVersion=rule_outcome.ruleset_version,
-            modelVersion=DEFAULT_MODEL_VERSION,
+            modelVersion=model_version,
+            promptVersion=prompt_version,
         )
         return SymptomAssessEnvelope(data=data, meta=meta)

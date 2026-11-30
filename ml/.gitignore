@@ -1,0 +1,21 @@
+# Python caches and environments
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+.env
+
+# Raw and processed data (do not commit patient or large dataset files)
+data/raw/*.csv
+data/processed/
+
+# Generated model binaries (keep README.md and approved manifests tracked)
+artifacts/*.joblib
+artifacts/*.pkl
+artifacts/*.onnx
+
+# Temporary outputs
+*.tmp
+*.log

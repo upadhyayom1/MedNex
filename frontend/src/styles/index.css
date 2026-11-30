@@ -3,19 +3,23 @@
 
 @layer base {
   :root {
-    --bg-primary: #080D18;
-    --bg-secondary: #101827;
-    --bg-card: #151F30;
-    --bg-elevated: #1B2840;
-    --accent-cyan: #00D4FF;
-    --accent-blue: #3478F6;
-    --status-success: #22C55E;
-    --status-warning: #F59E0B;
-    --status-danger: #EF4444;
-    --text-primary: #F8FAFC;
-    --text-secondary: #94A3B8;
-    --border-subtle: rgba(148, 163, 184, 0.14);
-    --border-cyan: rgba(0, 212, 255, 0.25);
+    --bg-canvas: #0b0d0a;
+    --bg-surface: #151813;
+    --bg-elevated: #1c2019;
+    --bg-input: #10130e;
+    --bg-glass: rgba(14, 17, 13, 0.88);
+    --border-subtle: rgba(255, 255, 255, 0.08);
+    --border-hover: rgba(255, 255, 255, 0.16);
+    --border-active: rgba(166, 201, 101, 0.48);
+    --sage: #a6c965;
+    --sage-bright: #b9dc78;
+    --sage-soft: rgba(166, 201, 101, 0.12);
+    --upcoming: #8fa8b8;
+    --warning: #d4b46a;
+    --critical: #d17b72;
+    --text-primary: #f2f4ef;
+    --text-secondary: #9ca396;
+    --text-muted: #686f64;
   }
 
   * {
@@ -27,13 +31,15 @@
   body,
   #root {
     min-height: 100%;
-    background-color: var(--bg-primary);
+    background-color: var(--bg-canvas);
     color: var(--text-primary);
-    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-variant-numeric: tabular-nums;
   }
 
   h1, h2, h3, .font-display {
-    font-family: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    letter-spacing: -0.02em;
   }
 
   .font-mono {
@@ -41,62 +47,64 @@
   }
 }
 
-/* Subtle Morphin Grid backdrop */
+/* VITA Obsidian Canvas + Radial Sage Ambient Glow */
 .morphin-grid-bg {
-  background-color: #080D18;
+  background-color: #0b0d0a;
   background-image:
-    radial-gradient(circle at 18% 0%, rgba(0, 212, 255, 0.08) 0%, transparent 45%),
-    radial-gradient(circle at 85% 12%, rgba(52, 120, 246, 0.08) 0%, transparent 40%),
-    linear-gradient(to right, rgba(0, 212, 255, 0.03) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(0, 212, 255, 0.03) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+    radial-gradient(circle at 55% 18%, rgba(164, 198, 99, 0.09) 0%, rgba(11, 13, 10, 0) 58%),
+    linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+  background-size: 100% 100%, 44px 44px, 44px 44px;
 }
 
 .med-card {
-  background: linear-gradient(180deg, rgba(21, 31, 48, 0.92) 0%, rgba(16, 24, 39, 0.96) 100%);
-  border: 1px solid rgba(148, 163, 184, 0.14);
-  box-shadow: 0 8px 30px rgba(2, 6, 23, 0.45);
-  backdrop-filter: blur(12px);
+  background: #151813;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.36);
 }
 
 .med-card-accent {
-  background: linear-gradient(180deg, rgba(21, 31, 48, 0.95) 0%, rgba(16, 24, 39, 0.98) 100%);
-  border: 1px solid rgba(0, 212, 255, 0.25);
-  box-shadow: 0 0 24px rgba(0, 212, 255, 0.06), 0 8px 30px rgba(2, 6, 23, 0.45);
-  backdrop-filter: blur(12px);
+  background: linear-gradient(180deg, rgba(25, 30, 22, 0.96) 0%, #151813 100%);
+  border: 1px solid rgba(166, 201, 101, 0.34);
+  box-shadow: 0 0 26px rgba(166, 201, 101, 0.1), 0 14px 36px rgba(0, 0, 0, 0.45);
+}
+
+.nested-pill {
+  background: #1c2019;
+  border: 1px solid rgba(255, 255, 255, 0.07);
 }
 
 .energy-line {
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(0, 212, 255, 0.5), rgba(52, 120, 246, 0.4), transparent);
+  background: linear-gradient(90deg, transparent, rgba(166, 201, 101, 0.5), transparent);
 }
 
 /* Custom scrollbar */
 ::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #080D18;
+  background: #0b0d0a;
 }
 ::-webkit-scrollbar-thumb {
-  background: #1E293B;
+  background: rgba(255, 255, 255, 0.12);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #334155;
+  background: rgba(166, 201, 101, 0.35);
 }
 
 /* Leaflet dark theme adjustments */
 .leaflet-container {
-  background: #0B1221 !important;
+  background: #10130e !important;
   font-family: 'Inter', sans-serif !important;
 }
 .leaflet-popup-content-wrapper,
 .leaflet-popup-tip {
-  background: #151F30 !important;
-  color: #F8FAFC !important;
-  border: 1px solid rgba(0, 212, 255, 0.25);
+  background: #151813 !important;
+  color: #f2f4ef !important;
+  border: 1px solid rgba(166, 201, 101, 0.35);
 }
 
 @media (prefers-reduced-motion: reduce) {

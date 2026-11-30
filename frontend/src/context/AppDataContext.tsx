@@ -47,6 +47,7 @@ import {
 import { toast } from 'sonner';
 
 interface AppDataContextValue {
+  apiConnected: boolean;
   capsules: PowerCapsule[];
   doses: DoseOccurrence[];
   predictions: MissedDosePrediction[];
@@ -85,6 +86,7 @@ interface AppDataContextValue {
 const AppDataContext = createContext<AppDataContextValue | undefined>(undefined);
 
 export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [apiConnected, setApiConnected] = useState(false);
   const [capsules, setCapsules] = useState<PowerCapsule[]>(INITIAL_CAPSULES);
   const [doses, setDoses] = useState<DoseOccurrence[]>(INITIAL_DOSES);
   const [predictions] = useState<MissedDosePrediction[]>(INITIAL_PREDICTIONS);
@@ -323,6 +325,7 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
   return (
     <AppDataContext.Provider
       value={{
+        apiConnected,
         capsules,
         doses,
         predictions,

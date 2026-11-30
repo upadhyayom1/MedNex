@@ -9,21 +9,15 @@ import {
   XCircle,
 } from 'lucide-react';
 
-type BadgeVariant =
-  | 'success'
-  | 'warning'
-  | 'danger'
-  | 'info'
-  | 'neutral'
-  | 'cyan';
+type BadgeVariant = 'success' | 'warning' | 'danger' | 'info' | 'neutral' | 'cyan';
 
 const VARIANT_CLASSES: Record<BadgeVariant, string> = {
-  success: 'bg-[#22C55E]/15 text-[#4ADE80] border-[#22C55E]/35',
-  warning: 'bg-[#F59E0B]/15 text-[#FBBF24] border-[#F59E0B]/35',
-  danger: 'bg-[#EF4444]/15 text-[#F87171] border-[#EF4444]/40',
-  info: 'bg-[#3478F6]/15 text-[#60A5FA] border-[#3478F6]/35',
-  cyan: 'bg-[#00D4FF]/15 text-[#00D4FF] border-[#00D4FF]/35',
-  neutral: 'bg-slate-800/80 text-[#94A3B8] border-slate-700',
+  success: 'bg-[#A6C965]/15 text-[#B9DC78] border-[#A6C965]/35',
+  warning: 'bg-[#D4B46A]/15 text-[#D4B46A] border-[#D4B46A]/35',
+  danger: 'bg-[#D17B72]/15 text-[#E59890] border-[#D17B72]/40',
+  info: 'bg-[#8FA8B8]/15 text-[#8FA8B8] border-[#8FA8B8]/35',
+  cyan: 'bg-[#A6C965]/15 text-[#A6C965] border-[#A6C965]/35',
+  neutral: 'bg-[#1C2019] text-[#9CA396] border-white/10',
 };
 
 interface StatusBadgeProps {
@@ -67,7 +61,7 @@ export function doseStatusBadgeProps(status: string): StatusBadgeProps {
     case 'TAKEN':
       return { label: 'Taken', variant: 'success', icon: 'check' };
     case 'UPCOMING':
-      return { label: 'Upcoming', variant: 'cyan', icon: 'clock' };
+      return { label: 'Upcoming', variant: 'info', icon: 'clock' };
     case 'SNOOZED':
       return { label: 'Snoozed', variant: 'info', icon: 'clock' };
     case 'OVERDUE':

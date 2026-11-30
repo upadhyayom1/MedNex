@@ -26,11 +26,14 @@ import {
   ShieldCheck,
   Stethoscope,
   Users,
+  Wifi,
+  WifiOff,
   X,
 } from 'lucide-react';
 import { BrandLogo } from '@/components/common/BrandLogo';
 import { useAuth } from '@/context/AuthContext';
 import { useAppData } from '@/context/AppDataContext';
+import { IS_DEMO_MODE } from '@/services/api/client';
 import { UserRole } from '@/types';
 import { format } from 'date-fns';
 
@@ -101,7 +104,7 @@ const ROUTE_TITLES: Record<string, string> = {
 
 export const AppShell: React.FC = () => {
   const { user, logout, switchDemoRole } = useAuth();
-  const { notifications } = useAppData();
+  const { notifications, apiConnected } = useAppData();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -170,32 +173,60 @@ export const AppShell: React.FC = () => {
   };
 
   const renderSidebarContent = (isMobile = false) => (
-    <div className="flex h-full flex-col justify-between bg-[#0B1220] border-r border-slate-800/80">
+    <div className="flex h-full flex-col justify-between bg-[#0E110D]/95 border-r border-white/[0.08] backdrop-blur-xl">
       <div>
-        <div className="flex h-16 items-center justify-between px-4 border-b border-slate-800/80">
-          <BrandLogo compact={!isMobile && collapsed} />
-          {!isMobile ? (
-            <button
-              type="button"
-              onClick={() => setCollapsed((c) => !c)}
-              className="rounded-lg p-1.5 text-[#94A3B8] hover:bg-slate-800 hover:text-[#F8FAFC] focus:outline-none focus:ring-2 focus:ring-[#00D4FF]"
-              aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            >
-              {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setMobileOpen(false)}
-              className="rounded-lg p-1.5 text-[#94A3B8] hover:bg-slate-800 hover:text-[#F8FAFC]"
-              aria-label="Close navigation menu"
-            >
-              <X className="h-5 w-5" />
-            </button>
+        <div className="px-4 pt-4 pb-3 border-b border-white/[0.08]">
+          <div className="flex items-center justify-between">
+            <BrandLogo compact={!isMobile && collapsed} />
+            {!isMobile ? (
+              <button
+                type="button"
+                onClick={() => setCollapsed((c) => !c)}
+                className="rounded-lg p-1.5 text-[#9CA396] hover:bg-white/[0.05] hover:text-[#F2F4EF]"
+                aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              >
+                {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setMobileOpen(false)}
+                className="rounded-lg p-1.5 text-[#9CA396] hover:bg-white/[0.05] hover:text-[#F2F4EF]"
+                aria-label="Close navigation menu"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            )}
+          </div>
+
+          {(isMobile || !collapsed) && (
+            <div className="mt-3 grid grid-cols-4 gap-1 rounded-[10px] border border-white/[0.08] bg-[#10130E] p-1">
+              {(['RANGER', 'DOCTOR', 'HEALTH_ADMIN'] as UserRole[]).map((role) => (
+                <button
+                  key={role}
+                  type="button"
+                  onClick={() => handleRoleSwitch(role)}
+                  className={`rounded-[7px] px-1 py-1.5 text-[10px] font-semibold uppercase tracking-wider transition-all ${
+                    user?.role === role
+                      ? 'bg-[#A6C965]/15 text-[#A6C965] border border-[#A6C965]/30'
+                      : 'text-[#686F64] hover:text-[#F2F4EF]'
+                  }`}
+                >
+                  {role === 'HEALTH_ADMIN' ? 'Admin' : role === 'DOCTOR' ? 'Doc' : 'Ranger'}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => navigate('/login')}
+                className="rounded-[7px] px-1 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#686F64] hover:text-[#F2F4EF]"
+              >
+                Auth
+              </button>
+            </div>
           )}
         </div>
 
-        <nav className="mt-3 space-y-1 px-2.5 overflow-y-auto max-h-[calc(100vh-14rem)]" aria-label="Primary Navigation">
+        <nav className="mt-3 space-y-0.5 px-2.5 overflow-y-auto max-h-[calc(100vh-16rem)]" aria-label="Primary Navigation">
           {navItems.map((item) => {
             const Icon = item.icon;
             return (
@@ -203,20 +234,20 @@ export const AppShell: React.FC = () => {
                 key={item.to}
                 to={item.to}
                 className={({ isActive }) =>
-                  `group flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium transition-all ${
+                  `group flex items-center justify-between rounded-[11px] px-3 py-2 text-[13px] font-medium transition-all ${
                     isActive
-                      ? 'bg-[#00D4FF]/12 text-[#00D4FF] border border-[#00D4FF]/30 shadow-[0_0_12px_rgba(0,212,255,0.08)]'
-                      : 'text-[#94A3B8] hover:bg-slate-800/60 hover:text-[#F8FAFC] border border-transparent'
+                      ? 'bg-[#A6C965]/14 text-[#A6C965] border border-[#A6C965]/25'
+                      : 'text-[#9CA396] hover:bg-white/[0.03] hover:text-[#F2F4EF] border border-transparent'
                   }`
                 }
                 title={!isMobile && collapsed ? item.label : undefined}
               >
-                <div className="flex items-center gap-3 min-w-0">
+                <div className="flex items-center gap-2.5 min-w-0">
                   <Icon className="h-4 w-4 shrink-0" />
                   {(isMobile || !collapsed) && <span className="truncate">{item.label}</span>}
                 </div>
                 {(isMobile || !collapsed) && item.badge && item.badge > 0 ? (
-                  <span className="ml-2 rounded-full bg-[#00D4FF] px-1.5 py-0.5 text-[10px] font-bold text-[#080D18]">
+                  <span className="ml-2 rounded-full bg-[#A6C965] px-1.5 py-0.5 text-[10px] font-bold text-[#0B0D0A]">
                     {item.badge}
                   </span>
                 ) : null}
@@ -226,11 +257,11 @@ export const AppShell: React.FC = () => {
         </nav>
       </div>
 
-      <div className="border-t border-slate-800/80 p-3 space-y-2.5">
+      <div className="border-t border-white/[0.08] p-3 space-y-2">
         {(isMobile || !collapsed) && user && (
-          <div className="rounded-xl bg-[#151F30]/80 border border-slate-800 p-2.5">
+          <div className="rounded-[12px] bg-[#151813] border border-white/[0.08] p-2.5">
             <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#00D4FF]/15 border border-[#00D4FF]/35 font-display text-xs font-bold text-[#00D4FF]">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#A6C965]/15 border border-[#A6C965]/35 text-xs font-bold text-[#A6C965]">
                 {user.fullName
                   .split(' ')
                   .map((p) => p[0])
@@ -238,8 +269,8 @@ export const AppShell: React.FC = () => {
                   .join('')}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-semibold text-[#F8FAFC]">{user.fullName}</p>
-                <p className="truncate text-[10px] font-mono text-[#00D4FF]">{user.role}</p>
+                <p className="truncate text-xs font-semibold text-[#F2F4EF]">{user.fullName}</p>
+                <p className="truncate text-[10px] font-mono text-[#A6C965]">{user.role}</p>
               </div>
             </div>
           </div>
@@ -247,7 +278,7 @@ export const AppShell: React.FC = () => {
         <button
           type="button"
           onClick={handleLogout}
-          className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-800 px-3 py-2 text-xs font-medium text-[#94A3B8] hover:border-[#EF4444]/40 hover:bg-[#EF4444]/10 hover:text-[#F87171] transition-colors"
+          className="flex w-full items-center justify-center gap-2 rounded-[11px] border border-white/[0.08] px-3 py-2 text-xs font-medium text-[#9CA396] hover:border-[#D17B72]/40 hover:bg-[#D17B72]/10 hover:text-[#E59890] transition-colors"
         >
           <LogOut className="h-4 w-4 shrink-0" />
           {(isMobile || !collapsed) && <span>Logout</span>}
@@ -257,156 +288,161 @@ export const AppShell: React.FC = () => {
   );
 
   return (
-    <div className="morphin-grid-bg min-h-screen flex text-[#F8FAFC]">
+    <div className="morphin-grid-bg min-h-screen flex text-[#F2F4EF]">
       {/* Desktop Sidebar */}
       <aside
         className={`hidden lg:block shrink-0 transition-all duration-200 ${
-          collapsed ? 'w-[74px]' : 'w-64'
+          collapsed ? 'w-[74px]' : 'w-[272px]'
         }`}
       >
         <div className="sticky top-0 h-screen">{renderSidebarContent(false)}</div>
       </aside>
 
-      {/* Mobile / Tablet Drawer */}
+      {/* Mobile Drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-black/65 backdrop-blur-xs"
+            className="fixed inset-0 bg-black/70 backdrop-blur-xs"
             onClick={() => setMobileOpen(false)}
           />
           <div className="relative z-10 w-72 max-w-[85vw] h-full">{renderSidebarContent(true)}</div>
         </div>
       )}
 
-      {/* Main Content Area */}
+      {/* Main Content */}
       <div className="flex flex-1 flex-col min-w-0">
-        {/* Top Navigation Bar */}
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-slate-800/80 bg-[#080D18]/85 px-4 sm:px-6 backdrop-blur-md">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-white/[0.08] bg-[#0E110D]/88 px-4 sm:px-7 backdrop-blur-xl">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="lg:hidden rounded-lg p-2 text-[#94A3B8] hover:bg-slate-800 hover:text-[#F8FAFC]"
+              className="lg:hidden rounded-full border border-white/[0.08] bg-[#151813] p-2 text-[#9CA396] hover:text-[#F2F4EF]"
               aria-label="Open navigation menu"
             >
               <Menu className="h-5 w-5" />
             </button>
             <div className="min-w-0">
-              <div className="hidden sm:flex items-center gap-1.5 text-[11px] text-[#94A3B8]">
+              <div className="hidden sm:flex items-center gap-1.5 text-[11px] text-[#686F64]">
                 <span>Ranger Med-Core</span>
                 <span>/</span>
-                <span className="text-[#00D4FF]">{user?.role || 'RANGER'}</span>
+                <span className="text-[#A6C965] font-medium">{user?.role || 'RANGER'}</span>
               </div>
-              <h1 className="truncate font-display text-base sm:text-lg font-semibold text-[#F8FAFC]">
+              <h1 className="truncate text-base sm:text-lg font-semibold text-[#F2F4EF]">
                 {currentTitle}
               </h1>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3">
-            {/* Global Search */}
+          <div className="flex items-center gap-2 sm:gap-2.5">
             <form onSubmit={handleSearchSubmit} className="hidden md:flex relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#94A3B8]" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#686F64]" />
               <input
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Jump to module..."
                 aria-label="Global search"
-                className="w-48 lg:w-64 rounded-xl border border-slate-800 bg-[#101827] py-1.5 pl-9 pr-3 text-xs text-[#F8FAFC] placeholder-[#64748B] focus:border-[#00D4FF]/50 focus:outline-none"
+                className="w-44 lg:w-56 rounded-full border border-white/[0.08] bg-[#10130E] py-1.5 pl-8 pr-3 text-xs text-[#F2F4EF] placeholder-[#686F64] focus:border-[#A6C965]/50 focus:outline-none"
               />
             </form>
 
-            {/* Date & Time */}
-            <div className="hidden xl:flex items-center gap-1.5 rounded-xl border border-slate-800 bg-[#101827] px-3 py-1.5 text-xs font-mono text-[#94A3B8]">
+            {/* Backend Connection Pill */}
+            <div
+              className={`hidden xl:inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium ${
+                apiConnected
+                  ? 'border-[#A6C965]/35 bg-[#A6C965]/10 text-[#A6C965]'
+                  : 'border-white/[0.08] bg-[#151813] text-[#9CA396]'
+              }`}
+              title={apiConnected ? 'Connected to Express /api/v1' : IS_DEMO_MODE ? 'Demo Telemetry Mode' : 'Offline Fallback'}
+            >
+              {apiConnected ? <Wifi className="h-3 w-3" /> : <WifiOff className="h-3 w-3" />}
+              <span>{apiConnected ? 'API Live' : 'Demo Mode'}</span>
+            </div>
+
+            <div className="hidden xl:flex items-center rounded-full border border-white/[0.08] bg-[#151813] px-3 py-1 text-xs font-mono text-[#9CA396]">
               <span>{nowStr}</span>
             </div>
 
-            {/* Quick Add (Ranger only) */}
             {user?.role === 'RANGER' && (
               <div className="relative">
                 <button
                   type="button"
                   onClick={() => setQuickAddOpen((v) => !v)}
-                  className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#00D4FF] to-[#3478F6] px-3 py-1.5 text-xs font-semibold text-[#080D18] shadow-[0_0_14px_rgba(0,212,255,0.25)] hover:opacity-95"
+                  className="flex items-center gap-1.5 rounded-full bg-[#A6C965] px-3.5 py-1.5 text-xs font-semibold text-[#0B0D0A] shadow-[0_0_18px_rgba(166,201,101,0.28)] hover:bg-[#B9DC78]"
                 >
-                  <Plus className="h-4 w-4" />
+                  <Plus className="h-3.5 w-3.5" />
                   <span className="hidden sm:inline">Quick Add</span>
                 </button>
                 {quickAddOpen && (
-                  <div className="absolute right-0 mt-2 w-48 rounded-xl border border-slate-700 bg-[#151F30] p-1.5 shadow-xl z-40">
+                  <div className="absolute right-0 mt-2 w-48 rounded-[14px] border border-white/10 bg-[#151813] p-1.5 shadow-2xl z-40">
                     <button
                       type="button"
                       onClick={() => navigate('/capsules?new=1')}
-                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs text-[#F8FAFC] hover:bg-slate-800"
+                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs text-[#F2F4EF] hover:bg-[#1C2019]"
                     >
-                      <Pill className="h-3.5 w-3.5 text-[#00D4FF]" /> Add Power Capsule
+                      <Pill className="h-3.5 w-3.5 text-[#A6C965]" /> Add Power Capsule
                     </button>
                     <button
                       type="button"
                       onClick={() => navigate('/symptoms')}
-                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs text-[#F8FAFC] hover:bg-slate-800"
+                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs text-[#F2F4EF] hover:bg-[#1C2019]"
                     >
-                      <HeartPulse className="h-3.5 w-3.5 text-[#F59E0B]" /> Log Symptom
+                      <HeartPulse className="h-3.5 w-3.5 text-[#D4B46A]" /> Log Symptom
                     </button>
                     <button
                       type="button"
                       onClick={() => navigate('/appointments?new=1')}
-                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs text-[#F8FAFC] hover:bg-slate-800"
+                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs text-[#F2F4EF] hover:bg-[#1C2019]"
                     >
-                      <CalendarClock className="h-3.5 w-3.5 text-[#3478F6]" /> Book Appointment
+                      <CalendarClock className="h-3.5 w-3.5 text-[#8FA8B8]" /> Book Appointment
                     </button>
                   </div>
                 )}
               </div>
             )}
 
-            {/* Notifications Bell */}
             {user?.role === 'RANGER' && (
               <button
                 type="button"
                 onClick={() => navigate('/notifications')}
-                className="relative rounded-xl border border-slate-800 bg-[#101827] p-2 text-[#94A3B8] hover:border-[#00D4FF]/40 hover:text-[#F8FAFC]"
+                className="relative flex h-9 w-9 items-center justify-center rounded-full border border-white/[0.08] bg-[#151813] text-[#9CA396] hover:border-[#A6C965]/45 hover:text-[#F2F4EF]"
                 aria-label={`Notifications (${unreadCount} unread)`}
               >
                 <Bell className="h-4 w-4" />
                 {unreadCount > 0 && (
-                  <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#00D4FF] px-1 text-[10px] font-bold text-[#080D18]">
+                  <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#A6C965] px-1 text-[10px] font-bold text-[#0B0D0A]">
                     {unreadCount}
                   </span>
                 )}
               </button>
             )}
 
-            {/* Profile & Role Switcher */}
             <div className="relative">
               <button
                 type="button"
                 onClick={() => setProfileMenuOpen((v) => !v)}
-                className="flex items-center gap-2 rounded-xl border border-slate-800 bg-[#101827] px-2.5 py-1.5 text-xs hover:border-[#00D4FF]/40"
+                className="flex items-center gap-2 rounded-full border border-[#A6C965]/40 bg-[#151813] px-2.5 py-1 text-xs hover:bg-[#1C2019]"
               >
-                <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#00D4FF]/15 font-display text-[11px] font-bold text-[#00D4FF]">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#A6C965]/15 text-[11px] font-bold text-[#A6C965]">
                   {user?.fullName?.[0] || 'R'}
                 </span>
-                <span className="hidden sm:inline font-medium text-[#F8FAFC] max-w-[110px] truncate">
+                <span className="hidden sm:inline font-medium text-[#F2F4EF] max-w-[110px] truncate">
                   {user?.fullName}
                 </span>
-                <ChevronDown className="h-3.5 w-3.5 text-[#94A3B8]" />
+                <ChevronDown className="h-3.5 w-3.5 text-[#9CA396]" />
               </button>
 
               {profileMenuOpen && (
-                <div className="absolute right-0 mt-2 w-60 rounded-xl border border-slate-700 bg-[#151F30] p-2 shadow-xl z-40">
-                  <div className="border-b border-slate-800 px-2.5 py-2">
-                    <p className="text-xs font-semibold text-[#F8FAFC]">{user?.fullName}</p>
-                    <p className="text-[11px] text-[#94A3B8]">{user?.email}</p>
-                    <p className="mt-1 text-[10px] font-mono text-[#00D4FF]">
-                      ID: {user?.rangerId}
-                    </p>
+                <div className="absolute right-0 mt-2 w-60 rounded-[16px] border border-white/10 bg-[#151813] p-2 shadow-2xl z-40">
+                  <div className="border-b border-white/[0.08] px-2.5 py-2">
+                    <p className="text-xs font-semibold text-[#F2F4EF]">{user?.fullName}</p>
+                    <p className="text-[11px] text-[#9CA396]">{user?.email}</p>
+                    <p className="mt-1 text-[10px] font-mono text-[#A6C965]">ID: {user?.rangerId}</p>
                   </div>
 
-                  <div className="py-1.5 border-b border-slate-800">
-                    <p className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
-                      Demo Role Switcher
+                  <div className="py-1.5 border-b border-white/[0.08]">
+                    <p className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#686F64]">
+                      Switch Role
                     </p>
                     {(['RANGER', 'DOCTOR', 'HEALTH_ADMIN'] as UserRole[]).map((role) => (
                       <button
@@ -415,8 +451,8 @@ export const AppShell: React.FC = () => {
                         onClick={() => handleRoleSwitch(role)}
                         className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-xs ${
                           user?.role === role
-                            ? 'bg-[#00D4FF]/15 text-[#00D4FF] font-semibold'
-                            : 'text-[#94A3B8] hover:bg-slate-800 hover:text-[#F8FAFC]'
+                            ? 'bg-[#A6C965]/15 text-[#A6C965] font-semibold'
+                            : 'text-[#9CA396] hover:bg-[#1C2019] hover:text-[#F2F4EF]'
                         }`}
                       >
                         <span>{role}</span>
@@ -430,7 +466,7 @@ export const AppShell: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => navigate('/settings')}
-                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-[#94A3B8] hover:bg-slate-800 hover:text-[#F8FAFC]"
+                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-[#9CA396] hover:bg-[#1C2019] hover:text-[#F2F4EF]"
                       >
                         <Settings className="h-3.5 w-3.5" /> Settings & Permissions
                       </button>
@@ -438,7 +474,7 @@ export const AppShell: React.FC = () => {
                     <button
                       type="button"
                       onClick={handleLogout}
-                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-[#F87171] hover:bg-[#EF4444]/10"
+                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-[#E59890] hover:bg-[#D17B72]/10"
                     >
                       <LogOut className="h-3.5 w-3.5" /> Sign Out
                     </button>
@@ -449,16 +485,15 @@ export const AppShell: React.FC = () => {
           </div>
         </header>
 
-        {/* Page Content */}
-        <main className="flex-1 px-4 py-5 sm:px-6 lg:px-8 pb-24 lg:pb-8 max-w-[1440px] w-full mx-auto">
+        <main className="flex-1 px-4 py-6 sm:px-7 pb-24 lg:pb-8 max-w-[1260px] w-full mx-auto">
           <Outlet />
         </main>
       </div>
 
-      {/* Mobile Bottom Navigation (Ranger) */}
+      {/* Mobile Bottom Dock */}
       {user?.role === 'RANGER' && (
         <nav
-          className="fixed bottom-0 inset-x-0 z-30 flex lg:hidden items-center justify-around border-t border-slate-800 bg-[#0B1220]/95 py-2 backdrop-blur-md"
+          className="fixed bottom-0 inset-x-0 z-30 flex lg:hidden items-center justify-around border-t border-white/[0.08] bg-[#0E110D]/95 py-2 backdrop-blur-xl"
           aria-label="Mobile Quick Navigation"
         >
           {[
@@ -475,7 +510,7 @@ export const AppShell: React.FC = () => {
                 to={item.to}
                 className={({ isActive }) =>
                   `flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] font-medium ${
-                    isActive ? 'text-[#00D4FF]' : 'text-[#94A3B8]'
+                    isActive ? 'text-[#A6C965]' : 'text-[#9CA396]'
                   }`
                 }
               >

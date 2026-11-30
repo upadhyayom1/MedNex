@@ -30,6 +30,7 @@ import { useAppData } from '@/context/AppDataContext';
 import { StatCard } from '@/components/common/StatCard';
 import { doseStatusBadgeProps, StatusBadge } from '@/components/common/StatusBadge';
 import { WellnessGauge } from '@/components/dashboard/WellnessGauge';
+import { OrbitalBiometricCard } from '@/components/dashboard/OrbitalBiometricCard';
 import { SYMPTOM_TREND_CHART, WEEKLY_ADHERENCE_CHART } from '@/store/demoStore';
 import { formatInTimezone, formatTimeOnly } from '@/utils/date';
 import { format } from 'date-fns';
@@ -204,16 +205,19 @@ export const DashboardPage: React.FC = () => {
           </div>
         </section>
 
-        {/* 2. Wellness Score */}
-        <WellnessGauge
-          score={88}
-          status="Optimal"
-          components={[
-            { label: 'Capsule Adherence', value: 91 },
-            { label: 'Schedule Consistency', value: 86 },
-            { label: 'Symptom Stability', value: 87 },
-          ]}
-        />
+        {/* 2. Orbital Biometric Silhouette + Wellness Score */}
+        <div className="space-y-6">
+          <OrbitalBiometricCard adherencePct={adherencePct} />
+          <WellnessGauge
+            score={88}
+            status="Optimal"
+            components={[
+              { label: 'Capsule Adherence', value: 91 },
+              { label: 'Schedule Consistency', value: 86 },
+              { label: 'Symptom Stability', value: 87 },
+            ]}
+          />
+        </div>
       </div>
 
       {/* 3. Adherence Analytics & 4. Missed Dose Prediction */}

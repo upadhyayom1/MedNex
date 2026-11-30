@@ -185,6 +185,38 @@ export const DoseTrackerPage: React.FC = () => {
         </div>
       )}
 
+      {/* 14-Day Dose Adherence Heatmap */}
+      <section className="med-card rounded-[20px] p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 className="text-base font-semibold text-[#F2F4EF]">14-Day Dose History Heatmap</h3>
+            <p className="text-xs text-[#9CA396]">Daily capsule completion intensity</p>
+          </div>
+          <div className="flex items-center gap-3 text-[11px] text-[#9CA396]">
+            <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-xs bg-[#A6C965]" /> 100%</span>
+            <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-xs bg-[#D4B46A]" /> Partial</span>
+            <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-xs bg-[#D17B72]" /> Missed</span>
+          </div>
+        </div>
+        <div className="grid grid-cols-7 sm:grid-cols-14 gap-2">
+          {[100, 100, 75, 100, 100, 100, 50, 100, 100, 75, 100, 100, 75, 100].map((pct, i) => (
+            <div
+              key={i}
+              title={`Day -${14 - i}: ${pct}%`}
+              className={`h-8 rounded-lg border border-white/[0.06] flex items-center justify-center font-mono text-[10px] font-semibold ${
+                pct === 100
+                  ? 'bg-[#A6C965]/25 text-[#B9DC78]'
+                  : pct >= 75
+                  ? 'bg-[#D4B46A]/25 text-[#D4B46A]'
+                  : 'bg-[#D17B72]/25 text-[#E59890]'
+              }`}
+            >
+              {pct}%
+            </div>
+          ))}
+        </div>
+      </section>
+
       {/* Capsule History Table */}
       <section className="med-card rounded-2xl p-5">
         <h3 className="font-display text-base font-semibold text-[#F8FAFC] mb-4">

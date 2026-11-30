@@ -148,8 +148,12 @@ export const LoginPage: React.FC = () => {
 
           <p className="mt-5 text-center text-xs text-[#94A3B8]">
             New Ranger unit?{' '}
-            <Link to="/register" className="font-semibold text-[#00D4FF] hover:underline">
-              Create Command Account
+            <Link to="/register" className="font-semibold text-[#A6C965] hover:underline">
+              Create Ranger Account
+            </Link>{' '}
+            •{' '}
+            <Link to="/register-doctor" className="font-semibold text-[#A6C965] hover:underline">
+              Doctor Registration
             </Link>
           </p>
         </div>

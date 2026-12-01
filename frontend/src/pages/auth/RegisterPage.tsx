@@ -1,3 +1,4 @@
+import { pushService } from '@/services/api/pushService';
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
@@ -44,6 +45,7 @@ export const RegisterPage: React.FC = () => {
 
   const onSubmit = async (values: RegisterForm) => {
     try {
+      const pushPermission = values.pushAlerts ? pushService.requestPermission().catch(() => false) : Promise.resolve(false);
       await registerUser({
         fullName: values.fullName,
         email: values.email,
@@ -54,6 +56,9 @@ export const RegisterPage: React.FC = () => {
           push: values.pushAlerts,
         },
       });
+      if (await pushPermission) {
+        void pushService.subscribe().catch(() => toast.error('This browser could not subscribe to reminders.'));
+      }
       toast.success('Ranger account created');
       navigate('/dashboard');
     } catch (err) {

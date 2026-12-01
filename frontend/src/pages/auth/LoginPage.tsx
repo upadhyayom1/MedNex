@@ -1,3 +1,4 @@
+import { IS_DEMO_MODE } from '@/services/api';
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
@@ -29,9 +30,9 @@ export const LoginPage: React.FC = () => {
   } = useForm<LoginForm>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
-      email: 'jason.scott@rangermed.io',
-      password: 'MorphinGrid2026!',
-      rememberMe: true,
+      email: IS_DEMO_MODE ? 'jason.scott@rangermed.io' : '',
+      password: IS_DEMO_MODE ? 'MorphinGrid2026!' : '',
+      rememberMe: IS_DEMO_MODE,
     },
   });
 
@@ -161,12 +162,16 @@ export const LoginPage: React.FC = () => {
                 <button
                   key={role}
                   type="button"
-                  onClick={() =>
-                    handleLogin(
+                  onClick={() => {
+                    if (!IS_DEMO_MODE) {
+                      toast.info('Sample workspaces are available in demo mode. Sign in with your account.');
+                      return;
+                    }
+                    void handleLogin(
                       { email: `${role.toLowerCase()}@rangermed.io`, password: 'MorphinGrid2026!' },
                       role
-                    )
-                  }
+                    );
+                  }}
                   className="rounded-xl border border-[#E5E8E8] bg-[#FFFFFF] px-2 py-2 text-xs font-semibold text-[#171717] hover:border-[#07858A] hover:bg-[#E4F1F3] hover:text-[#07858A]"
                 >
                   {role === 'HEALTH_ADMIN' ? 'Admin' : role === 'DOCTOR' ? 'Doctor' : 'Ranger'}

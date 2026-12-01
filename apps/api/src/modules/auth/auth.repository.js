@@ -12,6 +12,25 @@ export function toSafeUser(user) {
 }
 
 export class AuthRepository {
+  async resetPassword(userId, previousHash, passwordHash) {
+    return prisma.$transaction(async (tx) => {
+      const { count } = await tx.user.updateMany({
+        where: { id: userId, passwordHash: previousHash, status: 'ACTIVE' },
+        data: { passwordHash },
+      });
+      if (!count) return false;
+      await tx.userSession.updateMany({
+        where: { userId, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+      return true;
+    });
+  }
+
+  async findUserById(id) {
+    return prisma.user.findUnique({ where: { id } });
+  }
+
   async findUserByEmail(email) {
     return prisma.user.findUnique({ where: { email } });
   }
@@ -37,6 +56,7 @@ export class AuthRepository {
             leadMinutes: 15,
             channels: ['IN_APP', 'WEB_PUSH'],
             revealMedicationNameInPush: false,
+            ...params.notificationPreferences,
           },
           consentFlags: {
             assistantContextEnabled: true,
@@ -92,17 +112,25 @@ export class AuthRepository {
   }
 
   async createSession(params) {
-    return prisma.userSession.create({
-      data: {
-        id: params.id,
-        userId: params.userId,
-        refreshTokenHash: params.refreshTokenHash,
-        tokenFamilyId: params.tokenFamilyId,
-        userAgent: params.userAgent ?? null,
-        ipAddress: params.ipAddress ?? null,
-        deviceName: params.deviceName ?? null,
-        expiresAt: params.expiresAt,
-      },
+    const data = {
+      id: params.id,
+      userId: params.userId,
+      refreshTokenHash: params.refreshTokenHash,
+      tokenFamilyId: params.tokenFamilyId,
+      userAgent: params.userAgent ?? null,
+      ipAddress: params.ipAddress ?? null,
+      deviceName: params.deviceName ?? null,
+      expiresAt: params.expiresAt,
+    };
+    if (!params.expectedPasswordHash) return prisma.userSession.create({ data });
+
+    return prisma.$transaction(async (tx) => {
+      // Hold the account row until the session is created, so password reset can revoke it.
+      const [current] = await tx.$queryRaw`
+        SELECT password_hash, status::text FROM users WHERE id = ${params.userId}::uuid FOR SHARE
+      `;
+      if (current?.password_hash !== params.expectedPasswordHash || current.status !== 'ACTIVE') return null;
+      return tx.userSession.create({ data });
     });
   }
 

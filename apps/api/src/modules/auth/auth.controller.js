@@ -1,8 +1,11 @@
 import { sendSuccess } from '../../common/response.js';
+import { AuthRepository } from './auth.repository.js';
+import { PasswordResetService } from './password-reset.service.js';
 import { AuthService } from './auth.service.js';
 
 export class AuthController {
-  constructor(service = new AuthService()) {
+  constructor(service = new AuthService(), passwordReset = new PasswordResetService(new AuthRepository())) {
+    this.passwordReset = passwordReset;
     this.service = service;
   }
 
@@ -36,6 +39,15 @@ export class AuthController {
     const body = req.validated.body;
     const result = await this.service.rotateRefreshToken(body.refreshToken, this.extractMeta(req));
     sendSuccess(req, res, result, 200);
+  };
+
+  forgotPassword = async (req, res) => {
+    const result = await this.passwordReset.request(req.validated.body.email, req.requestId);
+    sendSuccess(req, res, result, 202);
+  };
+
+  resetPassword = async (req, res) => {
+    sendSuccess(req, res, await this.passwordReset.reset(req.validated.body));
   };
 
   logout = async (req, res) => {

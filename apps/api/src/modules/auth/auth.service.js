@@ -29,7 +29,7 @@ export class AuthService {
       signRefreshToken({ userId: user.id, sessionId, tokenFamilyId, jti }),
     ]);
 
-    await this.repo.createSession({
+    const session = await this.repo.createSession({
       id: sessionId,
       userId: user.id,
       refreshTokenHash: sha256(refreshToken),
@@ -38,7 +38,9 @@ export class AuthService {
       ipAddress: meta.ipAddress,
       deviceName: meta.deviceName,
       expiresAt,
+      expectedPasswordHash: meta.expectedPasswordHash,
     });
+    if (!session) throw AppError.unauthorized('Sign-in credentials changed. Try again.');
 
     return {
       user: toSafeUser(user),
@@ -65,6 +67,7 @@ export class AuthService {
       displayName: input.displayName,
       timezone: input.timezone,
       birthYear: input.birthYear,
+      notificationPreferences: input.notificationPreferences,
     });
 
     await recordAuditLog({
@@ -124,7 +127,7 @@ export class AuthService {
       throw AppError.forbidden('Account is not active');
     }
 
-    const result = await this.issueSessionAndTokens(user, { ...meta, deviceName: input.deviceName });
+    const result = await this.issueSessionAndTokens(user, { ...meta, deviceName: input.deviceName, expectedPasswordHash: user.passwordHash });
     await this.repo.recordLoginSuccess(user.id, user.role, result.sessionId, meta.requestId);
     return result;
   }

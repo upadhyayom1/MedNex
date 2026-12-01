@@ -19,6 +19,13 @@ export const createCareGrantBodySchema = z.object({
   expiresAt: z.string().datetime({ offset: true }).optional(),
 });
 
+export const replaceCareGrantBodySchema = z.object({
+  scopes: z.array(careGrantScopeSchema).max(4).refine(
+    (scopes) => new Set(scopes).size === scopes.length,
+    'Scopes must be unique',
+  ),
+});
+
 export const listCareGrantsQuerySchema = paginationQuerySchema.extend({
   doctorId: z.string().uuid().optional(),
   activeOnly: z

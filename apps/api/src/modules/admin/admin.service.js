@@ -31,8 +31,10 @@ export class AdminService {
         status: true,
         createdAt: true,
         updatedAt: true,
+        rangerProfile: { select: { displayName: true } },
         doctorProfile: {
           select: {
+            name: true,
             verificationStatus: true,
             specialization: true,
             clinicName: true,
@@ -52,6 +54,7 @@ export class AdminService {
       items: items.map((u) => ({
         id: u.id,
         email: u.email,
+        displayName: u.rangerProfile?.displayName ?? u.doctorProfile?.name ?? null,
         role: u.role,
         status: u.status,
         createdAt: u.createdAt.toISOString(),

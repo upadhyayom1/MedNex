@@ -1,3 +1,4 @@
+import { prisma } from '../../config/prisma.js';
 import { recordAuditLog } from '../../common/audit.js';
 import { AppError } from '../../common/errors.js';
 import { decodeCursor, paginateRows } from '../../common/pagination.js';
@@ -65,6 +66,39 @@ export class ConsentService {
     });
 
     return created.map(mapGrant);
+  }
+
+  async replaceDoctorAccess(rangerId, doctorId, scopes, requestId) {
+    return prisma.$transaction(async (tx) => {
+      const now = new Date();
+      const existing = await tx.careGrant.findMany({ where: { rangerId, doctorId, revokedAt: null } });
+      const keep = existing.filter((grant) =>
+        scopes.includes(grant.scope) && (!grant.expiresAt || grant.expiresAt > now),
+      );
+      const removed = existing.filter((grant) => !keep.includes(grant)).map((grant) => grant.id);
+      const added = scopes.filter((scope) => !keep.some((grant) => grant.scope === scope));
+      if (added.length > 0) {
+        const doctor = await tx.user.findUnique({
+          where: { id: doctorId },
+          select: { role: true, status: true, doctorProfile: { select: { verificationStatus: true } } },
+        });
+        if (doctor?.role !== 'DOCTOR' || doctor.status !== 'ACTIVE' || doctor.doctorProfile?.verificationStatus !== 'VERIFIED') {
+          throw AppError.unprocessable('Care grants can only be issued to verified doctors');
+        }
+      }
+      if (removed.length) await tx.careGrant.updateMany({ where: { id: { in: removed } }, data: { revokedAt: now } });
+      if (added.length) await tx.careGrant.createMany({ data: added.map((scope) => ({ rangerId, doctorId, scope })) });
+      if (removed.length || added.length) {
+        await recordAuditLog({
+          actorUserId: rangerId, actorRole: 'RANGER', objectType: 'CareGrant', objectId: doctorId,
+          action: 'CARE_GRANT_SCOPES_UPDATED', metadata: { doctorId, scopes }, requestId,
+        }, tx);
+      }
+      return { doctorId, scopes };
+    }, { isolationLevel: 'Serializable' }).catch((error) => {
+      if (['P2034', 'P2002'].includes(error.code)) throw AppError.conflict('Care grants changed. Refresh and try again.');
+      throw error;
+    });
   }
 
   async listForRanger(rangerId, query) {

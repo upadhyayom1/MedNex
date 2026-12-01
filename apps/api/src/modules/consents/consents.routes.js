@@ -14,6 +14,7 @@ import {
   careGrantIdParamsSchema,
   createCareGrantBodySchema,
   listCareGrantsQuerySchema,
+  replaceCareGrantBodySchema,
 } from './consents.schema.js';
 
 export const careGrantsRouter = Router();
@@ -78,7 +79,25 @@ openApiRegistry.registerPath({
   },
 });
 
+openApiRegistry.registerPath({
+  method: 'put',
+  path: '/care-grants/doctors/{id}',
+  tags: ['Care Grants'],
+  summary: 'Replace the scopes shared with a doctor',
+  security: [{ BearerAuth: [] }],
+  request: {
+    params: careGrantIdParamsSchema,
+    body: { content: { 'application/json': { schema: replaceCareGrantBodySchema } } },
+  },
+  responses: { 200: { description: 'Care Grant scopes saved' } },
+});
+
 careGrantsRouter.use(requireAuth, requireRole('RANGER'));
+careGrantsRouter.put(
+  '/doctors/:id',
+  validate({ params: careGrantIdParamsSchema, body: replaceCareGrantBodySchema }),
+  controller.replaceDoctorAccess,
+);
 careGrantsRouter.post('/', validate({ body: createCareGrantBodySchema }), controller.grantDoctorAccess);
 careGrantsRouter.get('/', validate({ query: listCareGrantsQuerySchema }), controller.listGrants);
 careGrantsRouter.delete(

@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { paginationQuerySchema } from '../../common/pagination.js';
 import { requireAuth } from '../../common/auth.js';
 import {
   openApiRegistry,
@@ -132,6 +133,24 @@ openApiRegistry.registerPath({
   responses: { 200: { description: 'Available slots' } },
 });
 
+openApiRegistry.registerPath({
+  method: 'get',
+  path: '/doctors/me/availability',
+  tags: ['Doctors'],
+  summary: 'Read the signed-in doctor’s recurring availability',
+  security: [{ BearerAuth: [] }],
+  responses: { 200: { description: 'Current recurring availability' } },
+});
+openApiRegistry.registerPath({
+  method: 'get',
+  path: '/doctors/me/rangers',
+  tags: ['Doctors'],
+  summary: 'List Rangers with an active Care Grant for the signed-in doctor',
+  security: [{ BearerAuth: [] }],
+  request: { query: paginationQuerySchema },
+  responses: { 200: { description: 'Paginated Ranger identifiers' } },
+});
+
 doctorsRouter.get('/', validate({ query: searchDoctorsQuerySchema }), controller.searchDoctors);
 
 doctorsRouter.post(
@@ -148,6 +167,8 @@ doctorsRouter.patch(
   validate({ body: updateDoctorProfileBodySchema }),
   controller.updateDoctorProfile,
 );
+doctorsRouter.get('/me/availability', requireAuth, requireRole('DOCTOR'), controller.getOwnAvailability);
+doctorsRouter.get('/me/rangers', requireAuth, requireVerifiedDoctor, validate({ query: paginationQuerySchema }), controller.listSharedRangers);
 doctorsRouter.put(
   '/me/availability',
   requireAuth,

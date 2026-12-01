@@ -42,6 +42,15 @@ export class DoctorsController {
     sendSuccess(req, res, data, 200);
   };
 
+  getOwnAvailability = async (req, res) => {
+    sendSuccess(req, res, await this.service.getOwnAvailability(req.auth.userId));
+  };
+
+  listSharedRangers = async (req, res) => {
+    const { items, nextCursor } = await this.service.listSharedRangers(req.auth.userId, req.validated.query);
+    sendPaged(req, res, items, nextCursor);
+  };
+
   setAvailability = async (req, res) => {
     const body = req.validated.body;
     const data = await this.service.setAvailability(req.auth.userId, body, req.requestId);

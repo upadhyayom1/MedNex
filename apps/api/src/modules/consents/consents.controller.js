@@ -12,6 +12,12 @@ export class ConsentsController {
     sendSuccess(req, res, grants, 201);
   };
 
+  replaceDoctorAccess = async (req, res) => {
+    const { params, body } = req.validated;
+    const result = await this.service.replaceDoctorAccess(req.auth.userId, params.id, body.scopes, req.requestId);
+    sendSuccess(req, res, result);
+  };
+
   listGrants = async (req, res) => {
     const query = req.validated.query;
     const { items, nextCursor } = await this.service.listForRanger(req.auth.userId, query);

@@ -315,6 +315,40 @@ export class DoctorService {
     return { id: exceptionId, removed: true };
   }
 
+  async getOwnAvailability(doctorId) {
+    const [profile, slots] = await Promise.all([
+      prisma.doctorProfile.findUnique({ where: { userId: doctorId }, select: { appointmentSettings: true } }),
+      prisma.doctorAvailability.findMany({
+        where: { doctorId, isActive: true },
+        select: { dayOfWeek: true, startTime: true, endTime: true, timezone: true, slotDurationMinutes: true },
+        orderBy: [{ dayOfWeek: 'asc' }, { startTime: 'asc' }],
+      }),
+    ]);
+    return {
+      timezone: slots[0]?.timezone ?? null,
+      slotDurationMinutes: slots[0]?.slotDurationMinutes ?? profile?.appointmentSettings?.slotDurationMinutes ?? 30,
+      slots,
+    };
+  }
+
+  async listSharedRangers(doctorId, query) {
+    const cursor = query.cursor ? decodeCursor(query.cursor) : undefined;
+    const rows = await prisma.user.findMany({
+      where: {
+        role: 'RANGER',
+        status: 'ACTIVE',
+        ...(cursor ? { id: { gt: cursor.id } } : {}),
+        rangerCareGrants: {
+          some: { doctorId, revokedAt: null, OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] },
+        },
+      },
+      select: { id: true },
+      orderBy: { id: 'asc' },
+      take: query.limit + 1,
+    });
+    return paginateRows(rows, query.limit, ({ id }) => ({ id }));
+  }
+
   async getSharedSummary(doctorId, rangerId) {
     const now = new Date();
     const grants = await prisma.careGrant.findMany({

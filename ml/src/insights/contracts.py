@@ -12,20 +12,12 @@ from typing import Any, List, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from src.insights.metrics import MetricVerifier
 from src.symptoms.constants import (
     SERVICE_VERSION,
     DEFAULT_MODEL_VERSION,
     DEFAULT_RULESET_VERSION,
 )
-
-# ---------------------------------------------------------------------------
-# Helper validation utilities
-# ---------------------------------------------------------------------------
-
-def _ensure_non_negative(v: int, field_name: str) -> int:
-    if v < 0:
-        raise ValueError(f"'{field_name}' must be non‑negative.")
-    return v
 
 # ---------------------------------------------------------------------------
 # Request models
@@ -49,24 +41,23 @@ class WeeklyInsightsRequest(BaseModel):
     takenDoses: int = Field(..., ge=0)
     missedDoses: int = Field(..., ge=0)
     skippedDoses: int = Field(..., ge=0)
-    dailyAdherence: List[Any] = Field(default_factory=list)
-    symptomTrends: List[Any] = Field(default_factory=list)
+    dailyAdherence: List[Any] = Field(default_factory=list, max_length=100)
+    symptomTrends: List[Any] = Field(default_factory=list, max_length=100)
     upcomingAppointmentCount: Optional[int] = Field(default=None, ge=0)
-    topReminderPatterns: List[Any] = Field(default_factory=list)
+    topReminderPatterns: List[Any] = Field(default_factory=list, max_length=100)
     consentFlags: Optional[dict[str, Any]] = Field(default=None)
 
     @model_validator(mode="after")
-    def _validate_period(cls, values: "WeeklyInsightsRequest") -> "WeeklyInsightsRequest":
-        if values.weekStart >= values.weekEnd:
+    def _validate_period_and_counts(self) -> "WeeklyInsightsRequest":
+        if self.weekStart >= self.weekEnd:
             raise ValueError("'weekStart' must be earlier than 'weekEnd'.")
-        return values
-
-    @model_validator(mode="before")
-    def _validate_counts(cls, values: dict[str, Any]) -> dict[str, Any]:
-        for field in ("eligibleDoses", "takenDoses", "missedDoses", "skippedDoses"):
-            if field in values:
-                _ensure_non_negative(values[field], field)
-        return values
+        MetricVerifier.validate_counts(
+            eligible=self.eligibleDoses,
+            taken=self.takenDoses,
+            missed=self.missedDoses,
+            skipped=self.skippedDoses,
+        )
+        return self
 
 # ---------------------------------------------------------------------------
 # Response envelope models (mirroring the generic envelope used elsewhere)
@@ -94,9 +85,9 @@ class WeeklyInsightsData(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     summary: str = Field(..., min_length=1, max_length=2000)
-    highlights: List[str] = Field(default_factory=list, max_items=10)
-    symptomObservations: List[str] = Field(default_factory=list, max_items=10)
-    tips: List[str] = Field(default_factory=list, max_items=10)
+    highlights: List[str] = Field(default_factory=list, max_length=10)
+    symptomObservations: List[str] = Field(default_factory=list, max_length=10)
+    tips: List[str] = Field(default_factory=list, max_length=10)
     urgentFlag: bool = False
     model: str = Field(..., min_length=1, max_length=64)
     promptVersion: str = Field(..., min_length=1, max_length=64)
@@ -126,13 +117,13 @@ class SymptomRiskRequest(BaseModel):
     weekStart: datetime = Field(...)
     weekEnd: datetime = Field(...)
     timezone: str = Field(..., min_length=2, max_length=64)
-    symptomTrends: List[Any] = Field(default_factory=list)
+    symptomTrends: List[Any] = Field(default_factory=list, max_length=100)
 
     @model_validator(mode="after")
-    def _validate_period(cls, values: "SymptomRiskRequest") -> "SymptomRiskRequest":
-        if values.weekStart >= values.weekEnd:
+    def _validate_period(self) -> "SymptomRiskRequest":
+        if self.weekStart >= self.weekEnd:
             raise ValueError("'weekStart' must be earlier than 'weekEnd'.")
-        return values
+        return self
 
 
 class SymptomRiskData(BaseModel):
@@ -140,7 +131,7 @@ class SymptomRiskData(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    observations: List[str] = Field(default_factory=list, max_items=10)
+    observations: List[str] = Field(default_factory=list, max_length=10)
     urgentFlag: bool = False
     model: str = Field(..., min_length=1, max_length=64)
     promptVersion: str = Field(..., min_length=1, max_length=64)
@@ -167,14 +158,14 @@ class RoutineTipsRequest(BaseModel):
     weekStart: datetime = Field(...)
     weekEnd: datetime = Field(...)
     timezone: str = Field(..., min_length=2, max_length=64)
-    dailyAdherence: List[Any] = Field(default_factory=list)
-    topReminderPatterns: List[Any] = Field(default_factory=list)
+    dailyAdherence: List[Any] = Field(default_factory=list, max_length=100)
+    topReminderPatterns: List[Any] = Field(default_factory=list, max_length=100)
 
     @model_validator(mode="after")
-    def _validate_period(cls, values: "RoutineTipsRequest") -> "RoutineTipsRequest":
-        if values.weekStart >= values.weekEnd:
+    def _validate_period(self) -> "RoutineTipsRequest":
+        if self.weekStart >= self.weekEnd:
             raise ValueError("'weekStart' must be earlier than 'weekEnd'.")
-        return values
+        return self
 
 
 class RoutineTipsData(BaseModel):
@@ -182,7 +173,7 @@ class RoutineTipsData(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    tips: List[str] = Field(default_factory=list, max_items=10)
+    tips: List[str] = Field(default_factory=list, max_length=10)
     urgentFlag: bool = False
     model: str = Field(..., min_length=1, max_length=64)
     promptVersion: str = Field(..., min_length=1, max_length=64)

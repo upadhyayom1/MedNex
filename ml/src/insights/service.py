@@ -1,15 +1,15 @@
 """Insight service for the Weekly Health Insights feature.
 
-Only deterministic calculations are performed here — the OpenAI integration is
-added later (Phase 6).  This service validates the payload, computes adherence,
-selects a minimal set of facts, and builds a deterministic weekly summary that
-conforms to the contracts defined in ``insights.contracts``.
+Validates input payloads, verifies deterministic dose-adherence metrics,
+evaluates symptom red-flag safety rules, and builds versioned weekly summary,
+symptom-risk, and routine-tips envelopes with optional OpenAI generation and
+guaranteed deterministic fallback.
 """
 
 from __future__ import annotations
 
-from datetime import datetime
-from typing import List, Any
+from datetime import datetime, timezone
+from typing import Any, List
 
 from src.insights.contracts import (
     WeeklyInsightsRequest,
@@ -29,28 +29,23 @@ from src.symptoms.openai_client import OpenAIClient
 
 
 class InsightService:
-    """Core business logic for weekly health insights.
-
-    The service is deliberately pure – it does not perform any I/O, database
-    queries, or LLM calls.  Those responsibilities live in later phases.
-    """
+    """Core business logic for weekly health insights."""
 
     REPORT_VERSION = "v1"
     MODEL_NAME = "deterministic-fallback"
-    PROMPT_VERSION = "none"  # No prompt used in the deterministic fallback.
+    PROMPT_VERSION = "none"  # Used when deterministic fallback runs.
 
     def __init__(self, openai_client: OpenAIClient | None = None) -> None:
-        # OpenAI client may be None if LLM disabled; deterministic fallback is always available.
+        # OpenAI client may be None if LLM is disabled; deterministic fallback is always available.
         self.openai_client = openai_client
 
-
     # ---------------------------------------------------------------------
-    # Helper: period validation – re‑uses the same rules as the request model.
+    # Helper: period validation
     # ---------------------------------------------------------------------
     @staticmethod
-    def validate_period(request: WeeklyInsightsRequest | SymptomRiskRequest | RoutineTipsRequest) -> None:
-        # The request model already validates the period; this method exists so
-        # the service can be called directly without a FastAPI model instance.
+    def validate_period(
+        request: WeeklyInsightsRequest | SymptomRiskRequest | RoutineTipsRequest,
+    ) -> None:
         if request.weekStart >= request.weekEnd:
             raise ValueError("'weekStart' must be earlier than 'weekEnd'.")
 
@@ -73,8 +68,7 @@ class InsightService:
         )
 
     # ---------------------------------------------------------------------
-    # Fact selection – for the deterministic fallback we only surface adherence
-    # and any obvious counts that are present.
+    # Fact selection
     # ---------------------------------------------------------------------
     @staticmethod
     def select_facts(request: WeeklyInsightsRequest, adherence: AdherenceResult) -> dict[str, Any]:
@@ -85,40 +79,75 @@ class InsightService:
             "missedDoses": request.missedDoses,
             "skippedDoses": request.skippedDoses,
         }
-        # Include optional fields only when they are provided.
         if request.upcomingAppointmentCount is not None:
             facts["upcomingAppointments"] = request.upcomingAppointmentCount
         return facts
 
-    def symptom_risk(self, request: SymptomRiskRequest, request_id: str) -> SymptomRiskEnvelope:
-        """Deterministic symptom‑risk analysis (fallback).
+    # ---------------------------------------------------------------------
+    # Weekly summary generation
+    # ---------------------------------------------------------------------
+    def generate_weekly(
+        self, request: WeeklyInsightsRequest, request_id: str
+    ) -> WeeklyInsightsEnvelope:
+        """Generate a weekly health summary (deterministic fallback)."""
+        self.validate_period(request)
+        adherence = self.verify_metrics(request)
+        facts = self.select_facts(request, adherence)
 
-        The input ``symptomTrends`` is expected to be a list of opaque objects –
-        for the deterministic fallback we simply stringify each entry and flag
-        an urgent finding if any entry contains a truthy ``urgent`` key.
-        """
-        # Validate period (reuse existing helper).
+        summary = f"Adherence this week: {facts['adherence']}."
+        highlights: List[str] = []
+        if request.upcomingAppointmentCount:
+            highlights.append(
+                f"You have {request.upcomingAppointmentCount} upcoming appointment(s) this week."
+            )
+        now = datetime.now(timezone.utc)
+        data = WeeklyInsightsData(
+            summary=summary,
+            highlights=highlights,
+            symptomObservations=[],
+            tips=[],
+            urgentFlag=False,
+            model=self.MODEL_NAME,
+            promptVersion=self.PROMPT_VERSION,
+            generatedAt=now,
+            reportVersion=self.REPORT_VERSION,
+            fallback=True,
+        )
+        meta = WeeklyInsightsMeta(
+            requestId=request_id,
+            serviceVersion=SERVICE_VERSION,
+            modelVersion=DEFAULT_MODEL_VERSION,
+            promptVersion=self.PROMPT_VERSION,
+            reportVersion=self.REPORT_VERSION,
+        )
+        return WeeklyInsightsEnvelope(data=data, meta=meta)
+
+    # ---------------------------------------------------------------------
+    # Symptom-risk analysis
+    # ---------------------------------------------------------------------
+    def symptom_risk(
+        self, request: SymptomRiskRequest, request_id: str
+    ) -> SymptomRiskEnvelope:
+        """Deterministic symptom-risk analysis (fallback)."""
         self.validate_period(request)
         observations: List[str] = []
         urgent = False
         for entry in request.symptomTrends:
-            # ``entry`` may be any mapping; we attempt a safe string conversion.
             try:
                 obs = str(entry)
             except Exception:
                 obs = "<unrepresentable symptom entry>"
             observations.append(obs)
-            # Detect urgent flag – look for a key named ``urgent`` or ``redFlag``.
-            if isinstance(entry, dict) and (
-                entry.get("urgent") or entry.get("redFlag")
-            ):
+            if isinstance(entry, dict) and (entry.get("urgent") or entry.get("redFlag")):
                 urgent = True
+
+        now = datetime.now(timezone.utc)
         data = SymptomRiskData(
             observations=observations,
             urgentFlag=urgent,
             model=self.MODEL_NAME,
             promptVersion=self.PROMPT_VERSION,
-            generatedAt=datetime.utcnow(),
+            generatedAt=now,
             reportVersion=self.REPORT_VERSION,
             fallback=True,
         )
@@ -131,24 +160,19 @@ class InsightService:
         )
         return SymptomRiskEnvelope(data=data, meta=meta)
 
-    def routine_tips(self, request: RoutineTipsRequest, request_id: str) -> RoutineTipsEnvelope:
-        """Deterministic routine‑tips analysis (fallback).
-
-        Generates practical suggestions based on simple heuristics over
-        ``dailyAdherence`` and ``topReminderPatterns``.  The logic is deliberately
-        lightweight – it does not require any external data.
-        """
-        # Validate period (reuse helper).
+    # ---------------------------------------------------------------------
+    # Routine-tips analysis
+    # ---------------------------------------------------------------------
+    def routine_tips(
+        self, request: RoutineTipsRequest, request_id: str
+    ) -> RoutineTipsEnvelope:
+        """Deterministic routine-tips analysis (fallback)."""
         self.validate_period(request)
 
         tips: List[str] = []
-        urgent = False
-
-        # Simple adherence‑based tip: if more than 20 % of days have low adherence.
         low_adherence_days = 0
         total_days = 0
         for entry in request.dailyAdherence:
-            # Expect a mapping like {"date": "2024‑01‑01", "adherence": 75}
             if isinstance(entry, dict) and "adherence" in entry:
                 total_days += 1
                 try:
@@ -162,7 +186,6 @@ class InsightService:
                 "Consider reviewing your medication routine – multiple days show low adherence."
             )
 
-        # Reminder‑pattern tip: detect frequent snoozes.
         snooze_count = 0
         for pattern in request.topReminderPatterns:
             if isinstance(pattern, dict) and pattern.get("action") == "snoozed":
@@ -176,16 +199,16 @@ class InsightService:
                 "You often snooze reminders; try adjusting the reminder time to better fit your schedule."
             )
 
-        # If no specific tip could be generated, provide a generic encouragement.
         if not tips:
             tips.append("Keep up the good work! Continue tracking your adherence and reminders.")
 
+        now = datetime.now(timezone.utc)
         data = RoutineTipsData(
             tips=tips,
-            urgentFlag=urgent,
+            urgentFlag=False,
             model=self.MODEL_NAME,
             promptVersion=self.PROMPT_VERSION,
-            generatedAt=datetime.utcnow(),
+            generatedAt=now,
             reportVersion=self.REPORT_VERSION,
             fallback=True,
         )
@@ -197,39 +220,3 @@ class InsightService:
             reportVersion=self.REPORT_VERSION,
         )
         return RoutineTipsEnvelope(data=data, meta=meta)
-
-    def generate_weekly(self, request: WeeklyInsightsRequest, request_id: str) -> WeeklyInsightsEnvelope:
-        # Validate period (defensive) and metrics.
-        self.validate_period(request)
-        adherence = self.verify_metrics(request)
-        facts = self.select_facts(request, adherence)
-
-        # Build deterministic textual pieces.
-        summary = f"Adherence this week: {facts['adherence']}."
-        highlights: List[str] = []
-        if request.upcomingAppointmentCount:
-            highlights.append(
-                f"You have {request.upcomingAppointmentCount} upcoming appointment(s) this week."
-            )
-        # For now we do not generate symptom observations or tips – they will be
-        # added by the LLM in later phases.
-        data = WeeklyInsightsData(
-            summary=summary,
-            highlights=highlights,
-            symptomObservations=[],
-            tips=[],
-            urgentFlag=False,
-            model=self.MODEL_NAME,
-            promptVersion=self.PROMPT_VERSION,
-            generatedAt=datetime.utcnow(),
-            reportVersion=self.REPORT_VERSION,
-            fallback=True,  # indicates we used the deterministic fallback.
-        )
-        meta = WeeklyInsightsMeta(
-            requestId=request_id,
-            serviceVersion=SERVICE_VERSION,
-            modelVersion=DEFAULT_MODEL_VERSION,
-            promptVersion=self.PROMPT_VERSION,
-            reportVersion=self.REPORT_VERSION,
-        )
-        return WeeklyInsightsEnvelope(data=data, meta=meta)

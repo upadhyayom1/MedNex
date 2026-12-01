@@ -15,6 +15,7 @@ from src.assistant.service import AssistantService
 from src.capsules.service import CapsuleExplanationService
 from src.features import FeatureValidationError
 from src.insights.service import InsightService
+from src.monitoring import InMemoryRateLimiter, IntelligenceMetricsTracker
 from src.predictions.service import PredictionApiService
 from src.symptoms.constants import ErrorCode
 from src.symptoms.contracts import ErrorDetail, ErrorEnvelope
@@ -54,11 +55,20 @@ def _error_response(
 
 
 class _RequestSizeAndIdMiddleware:
-    """Pure ASGI middleware enforcing max request body bytes and X-Request-Id propagation."""
+    """Pure ASGI middleware enforcing max request body bytes, rate limit, and X-Request-Id propagation."""
 
-    def __init__(self, app, *, max_request_bytes: int) -> None:
+    def __init__(
+        self,
+        app,
+        *,
+        max_request_bytes: int,
+        rate_limiter: InMemoryRateLimiter | None = None,
+        metrics: IntelligenceMetricsTracker | None = None,
+    ) -> None:
         self.app = app
         self.max_request_bytes = max_request_bytes
+        self.rate_limiter = rate_limiter
+        self.metrics = metrics
 
     async def __call__(self, scope, receive, send) -> None:
         if scope["type"] != "http":
@@ -69,11 +79,34 @@ class _RequestSizeAndIdMiddleware:
         req_id_bytes = raw_headers.get(b"x-request-id", b"")
         req_id = req_id_bytes.decode("utf-8", errors="ignore").strip() or str(uuid.uuid4())
         scope.setdefault("state", {})["request_id"] = req_id
+        path = scope.get("path", "")
+
+        if self.rate_limiter is not None and not path.endswith("/health/live"):
+            client_info = scope.get("client")
+            caller_key = str(client_info[0]) if client_info else "internal"
+            if not self.rate_limiter.allow(caller_key):
+                if self.metrics is not None:
+                    self.metrics.record_http(endpoint=path, status_code=429)
+                resp = JSONResponse(
+                    status_code=429,
+                    content=ErrorEnvelope(
+                        error=ErrorDetail(
+                            code=ErrorCode.RATE_LIMITED,
+                            message="Intelligence service rate limit exceeded.",
+                        ),
+                        requestId=req_id,
+                    ).model_dump(mode="json"),
+                    headers={"X-Request-Id": req_id},
+                )
+                await resp(scope, receive, send)
+                return
 
         method = scope.get("method", "GET")
         if method in ("POST", "PUT", "PATCH"):
             content_len = raw_headers.get(b"content-length")
             if content_len and int(content_len.decode("ascii", errors="ignore") or "0") > self.max_request_bytes:
+                if self.metrics is not None:
+                    self.metrics.record_http(endpoint=path, status_code=422)
                 resp = JSONResponse(
                     status_code=422,
                     content=ErrorEnvelope(
@@ -90,6 +123,8 @@ class _RequestSizeAndIdMiddleware:
 
         async def send_with_request_id(message) -> None:
             if message["type"] == "http.response.start":
+                if self.metrics is not None:
+                    self.metrics.record_http(endpoint=path, status_code=int(message.get("status", 200)))
                 headers = list(message.get("headers", []))
                 if not any(k.lower() == b"x-request-id" for k, _ in headers):
                     headers.append((b"x-request-id", req_id.encode("utf-8")))
@@ -108,10 +143,25 @@ def create_app(
     prediction_api_service: PredictionApiService | None = None,
     service_token: str | None = None,
     enable_llm: bool | None = None,
+    rate_limit_max_requests: int | None = None,
+    rate_limit_window_seconds: int | None = None,
 ) -> FastAPI:
     """Create the configured FastAPI app using envelope error handlers and internal routes."""
     settings = ApiSettings.from_env(service_token_override=service_token)
     llm_enabled = settings.enable_llm_explanations if enable_llm is None else enable_llm
+    metrics = IntelligenceMetricsTracker()
+    limiter = InMemoryRateLimiter(
+        max_requests=(
+            rate_limit_max_requests
+            if rate_limit_max_requests is not None
+            else settings.rate_limit_max_requests
+        ),
+        window_seconds=(
+            rate_limit_window_seconds
+            if rate_limit_window_seconds is not None
+            else settings.rate_limit_window_seconds
+        ),
+    )
 
     app = FastAPI(
         title="Ranger Med-Core Intelligence Service",
@@ -121,6 +171,7 @@ def create_app(
     )
     app.state.service_token = settings.service_token
     app.state.max_request_bytes = settings.max_request_bytes
+    app.state.metrics = metrics
     app.state.triage_service = triage_service or TriageService(
         openai_client=OpenAIClient() if llm_enabled else None,
         enable_llm=llm_enabled,
@@ -138,7 +189,12 @@ def create_app(
         enable_llm=llm_enabled,
     )
     app.state.prediction_api_service = prediction_api_service or PredictionApiService()
-    app.add_middleware(_RequestSizeAndIdMiddleware, max_request_bytes=settings.max_request_bytes)
+    app.add_middleware(
+        _RequestSizeAndIdMiddleware,
+        max_request_bytes=settings.max_request_bytes,
+        rate_limiter=limiter,
+        metrics=metrics,
+    )
 
     @app.exception_handler(SymptomServiceError)
     async def handle_symptom_service_error(request: Request, exc: SymptomServiceError) -> JSONResponse:

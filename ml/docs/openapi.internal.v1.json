@@ -1,0 +1,4055 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Ranger Med-Core Intelligence Service",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/internal/v1/health/live": {
+      "get": {
+        "tags": [
+          "internal-intelligence"
+        ],
+        "summary": "Live",
+        "description": "Liveness check exposing no secrets or dependency internals.",
+        "operationId": "live_internal_v1_health_live_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Live Internal V1 Health Live Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/v1/health/ready": {
+      "get": {
+        "tags": [
+          "internal-intelligence"
+        ],
+        "summary": "Ready",
+        "description": "Readiness status for model registry, ruleset, catalog, and optional OpenAI client.",
+        "operationId": "ready_internal_v1_health_ready_get",
+        "parameters": [
+          {
+            "name": "X-Request-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Request-Id"
+            }
+          },
+          {
+            "name": "X-Service-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Service-Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Ready Internal V1 Health Ready Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/v1/metadata/metrics": {
+      "get": {
+        "tags": [
+          "internal-intelligence"
+        ],
+        "summary": "Intelligence Metrics",
+        "description": "Return privacy-safe aggregate service metrics (volume, fallback rate, risk bands).",
+        "operationId": "intelligence_metrics_internal_v1_metadata_metrics_get",
+        "parameters": [
+          {
+            "name": "X-Request-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Request-Id"
+            }
+          },
+          {
+            "name": "X-Service-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Service-Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Intelligence Metrics Internal V1 Metadata Metrics Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/v1/metadata/models": {
+      "get": {
+        "tags": [
+          "internal-intelligence"
+        ],
+        "summary": "Model Metadata",
+        "description": "Expose loaded/approved ML model registry metadata, schema version, and fallback state.",
+        "operationId": "model_metadata_internal_v1_metadata_models_get",
+        "parameters": [
+          {
+            "name": "X-Request-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Request-Id"
+            }
+          },
+          {
+            "name": "X-Service-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Service-Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelMetadataEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/v1/symptoms/assess": {
+      "post": {
+        "tags": [
+          "internal-intelligence"
+        ],
+        "summary": "Assess Symptoms",
+        "description": "Assess structured symptoms with deterministic red-flag rules and optional safe phrasing.",
+        "operationId": "assess_symptoms_internal_v1_symptoms_assess_post",
+        "parameters": [
+          {
+            "name": "X-Request-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Request-Id"
+            }
+          },
+          {
+            "name": "X-Service-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Service-Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SymptomAssessRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SymptomAssessEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/v1/symptoms/reassess": {
+      "post": {
+        "tags": [
+          "internal-intelligence"
+        ],
+        "summary": "Reassess Symptoms",
+        "description": "Statelessly reassess an updated symptom payload referencing priorAssessmentId.",
+        "operationId": "reassess_symptoms_internal_v1_symptoms_reassess_post",
+        "parameters": [
+          {
+            "name": "X-Request-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Request-Id"
+            }
+          },
+          {
+            "name": "X-Service-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Service-Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SymptomReassessRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SymptomAssessEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/v1/assistant/respond": {
+      "post": {
+        "tags": [
+          "internal-intelligence"
+        ],
+        "summary": "Respond Assistant",
+        "description": "Respond to a Ranger health question with confidence-based safety and pre/postchecks.",
+        "operationId": "respond_assistant_internal_v1_assistant_respond_post",
+        "parameters": [
+          {
+            "name": "X-Request-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Request-Id"
+            }
+          },
+          {
+            "name": "X-Service-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Service-Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssistantRespondRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantRespondEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/v1/insights/routine-tips": {
+      "post": {
+        "tags": [
+          "internal-intelligence"
+        ],
+        "summary": "Generate Routine Tips Insights",
+        "description": "Generate personalized routine tips using OpenAI when enabled, with deterministic fallback.",
+        "operationId": "generate_routine_tips_insights_internal_v1_insights_routine_tips_post",
+        "parameters": [
+          {
+            "name": "X-Request-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Request-Id"
+            }
+          },
+          {
+            "name": "X-Service-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Service-Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoutineTipsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoutineTipsEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/v1/insights/symptom-risk": {
+      "post": {
+        "tags": [
+          "internal-intelligence"
+        ],
+        "summary": "Generate Symptom Risk Insights",
+        "description": "Analyze symptom trends with deterministic red-flag safety gating and optional OpenAI phrasing.",
+        "operationId": "generate_symptom_risk_insights_internal_v1_insights_symptom_risk_post",
+        "parameters": [
+          {
+            "name": "X-Request-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Request-Id"
+            }
+          },
+          {
+            "name": "X-Service-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Service-Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SymptomRiskRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SymptomRiskEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/v1/insights/weekly": {
+      "post": {
+        "tags": [
+          "internal-intelligence"
+        ],
+        "summary": "Generate Weekly Insights",
+        "description": "Generate a weekly health summary using verified metrics, OpenAI when enabled, and deterministic fallback.",
+        "operationId": "generate_weekly_insights_internal_v1_insights_weekly_post",
+        "parameters": [
+          {
+            "name": "X-Request-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Request-Id"
+            }
+          },
+          {
+            "name": "X-Service-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Service-Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WeeklyInsightsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklyInsightsEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/v1/capsules/explain": {
+      "post": {
+        "tags": [
+          "internal-intelligence"
+        ],
+        "summary": "Explain Capsule",
+        "description": "Explain registered capsule metadata cleanly, distinguishing entered vs verified facts.",
+        "operationId": "explain_capsule_internal_v1_capsules_explain_post",
+        "parameters": [
+          {
+            "name": "X-Request-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Request-Id"
+            }
+          },
+          {
+            "name": "X-Service-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Service-Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CapsuleExplainRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CapsuleExplainEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/v1/predictions/missed-dose": {
+      "post": {
+        "tags": [
+          "internal-intelligence"
+        ],
+        "summary": "Predict Missed Dose One",
+        "description": "Predict missed-dose probability for one future occurrence using approved model or baseline.",
+        "operationId": "predict_missed_dose_one_internal_v1_predictions_missed_dose_post",
+        "parameters": [
+          {
+            "name": "X-Request-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Request-Id"
+            }
+          },
+          {
+            "name": "X-Service-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Service-Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MissedDoseSingleRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PredictionSingleEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/v1/predictions/missed-dose/batch": {
+      "post": {
+        "tags": [
+          "internal-intelligence"
+        ],
+        "summary": "Predict Missed Dose Batch",
+        "description": "Predict missed-dose probabilities for up to 100 occurrences with per-item error isolation.",
+        "operationId": "predict_missed_dose_batch_internal_v1_predictions_missed_dose_batch_post",
+        "parameters": [
+          {
+            "name": "X-Request-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Request-Id"
+            }
+          },
+          {
+            "name": "X-Service-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Service-Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MissedDoseBatchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PredictionBatchEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/v1/predictions/explain": {
+      "post": {
+        "tags": [
+          "internal-intelligence"
+        ],
+        "summary": "Explain Missed Dose Prediction",
+        "description": "Return top interpretable risk factors for a new or stored prediction record.",
+        "operationId": "explain_missed_dose_prediction_internal_v1_predictions_explain_post",
+        "parameters": [
+          {
+            "name": "X-Request-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Request-Id"
+            }
+          },
+          {
+            "name": "X-Service-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Service-Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExplainPredictionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PredictionExplainEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Answerability": {
+        "type": "string",
+        "enum": [
+          "SAFE_TO_ANSWER",
+          "ANSWER_WITH_LIMITATIONS",
+          "NEEDS_VERIFIED_INFORMATION",
+          "PROFESSIONAL_DECISION_REQUIRED",
+          "URGENT_OR_EMERGENCY",
+          "UNSUPPORTED"
+        ],
+        "title": "Answerability",
+        "description": "Confidence and safety gate decision for an assistant query."
+      },
+      "AssessmentStatus": {
+        "type": "string",
+        "enum": [
+          "COMPLETED",
+          "UNCERTAIN",
+          "FALLBACK",
+          "UNAVAILABLE"
+        ],
+        "title": "AssessmentStatus",
+        "description": "Execution status of a symptom assessment."
+      },
+      "AssistantConsentedContext": {
+        "properties": {
+          "contextEnabled": {
+            "type": "boolean",
+            "title": "Contextenabled",
+            "default": true
+          },
+          "adherence7dPct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adherence7Dpct"
+          },
+          "adherence7d": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adherence7D"
+          },
+          "capsules": {
+            "items": {
+              "$ref": "#/components/schemas/CapsuleContextItem"
+            },
+            "type": "array",
+            "maxItems": 15,
+            "title": "Capsules"
+          },
+          "recentSymptoms": {
+            "items": {
+              "$ref": "#/components/schemas/SymptomContextItem"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Recentsymptoms"
+          },
+          "symptomAssessments": {
+            "items": {
+              "$ref": "#/components/schemas/SymptomAssessmentSummaryItem"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "title": "Symptomassessments"
+          },
+          "weeklyInsights": {
+            "items": {
+              "$ref": "#/components/schemas/WeeklyInsightSummaryItem"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "title": "Weeklyinsights"
+          },
+          "verifiedSources": {
+            "items": {
+              "$ref": "#/components/schemas/VerifiedSourceItem"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "title": "Verifiedsources"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "AssistantConsentedContext",
+        "description": "Consent-gated, minimized pseudonymous context (forbids PII fields)."
+      },
+      "AssistantRespondEnvelope": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/AssistantResponseData"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "AssistantRespondEnvelope",
+        "description": "Standard `{ data, meta }` envelope matching contracts/v1/envelope.schema.json."
+      },
+      "AssistantRespondRequest": {
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Requestid"
+          },
+          "conversationId": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Conversationid"
+          },
+          "question": {
+            "type": "string",
+            "maxLength": 1500,
+            "minLength": 1,
+            "title": "Question"
+          },
+          "priorTurns": {
+            "items": {
+              "$ref": "#/components/schemas/ConversationTurn"
+            },
+            "type": "array",
+            "maxItems": 6,
+            "title": "Priorturns"
+          },
+          "consentedContext": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AssistantConsentedContext"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "locale": {
+            "type": "string",
+            "maxLength": 16,
+            "minLength": 2,
+            "title": "Locale",
+            "default": "en-US"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "requestId",
+          "conversationId",
+          "question"
+        ],
+        "title": "AssistantRespondRequest",
+        "description": "Request contract for POST /internal/v1/assistant/respond."
+      },
+      "AssistantResponseData": {
+        "properties": {
+          "answer": {
+            "type": "string",
+            "maxLength": 3000,
+            "minLength": 1,
+            "title": "Answer"
+          },
+          "answerability": {
+            "$ref": "#/components/schemas/Answerability"
+          },
+          "safetyCategory": {
+            "$ref": "#/components/schemas/SafetyCategory"
+          },
+          "confidenceLevel": {
+            "$ref": "#/components/schemas/ConfidenceLevel"
+          },
+          "requiresProfessional": {
+            "type": "boolean",
+            "title": "Requiresprofessional"
+          },
+          "suggestedActions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Suggestedactions"
+          },
+          "supportingInformation": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Supportinginformation"
+          },
+          "disclaimerRequired": {
+            "type": "boolean",
+            "title": "Disclaimerrequired",
+            "default": true
+          },
+          "fallback": {
+            "type": "boolean",
+            "title": "Fallback",
+            "default": false
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "promptVersion": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Promptversion",
+            "default": "assistant-v1"
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Generatedat"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "answer",
+          "answerability",
+          "safetyCategory",
+          "confidenceLevel",
+          "requiresProfessional",
+          "generatedAt"
+        ],
+        "title": "AssistantResponseData",
+        "description": "Structured response payload compatible with Express assistantRespondResponseSchema."
+      },
+      "BatchResultItem": {
+        "properties": {
+          "occurrenceId": {
+            "type": "string",
+            "title": "Occurrenceid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "OK",
+              "ERROR"
+            ],
+            "title": "Status",
+            "default": "OK"
+          },
+          "missProbability": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Missprobability"
+          },
+          "riskBand": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "LOW",
+                  "MODERATE",
+                  "HIGH",
+                  "INSUFFICIENT_DATA"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Riskband"
+          },
+          "factors": {
+            "items": {
+              "$ref": "#/components/schemas/PredictionFactorItem"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "title": "Factors"
+          },
+          "predictionSource": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "MODEL",
+                  "BASELINE"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Predictionsource"
+          },
+          "modelVersion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modelversion"
+          },
+          "featureSchemaVersion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Featureschemaversion"
+          },
+          "generatedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Generatedat"
+          },
+          "expiresAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expiresat"
+          },
+          "errorCode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Errorcode"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "occurrenceId"
+        ],
+        "title": "BatchResultItem",
+        "description": "Batch item supporting both success shape (Express Zod compatible) and per-item error."
+      },
+      "CapsuleContextItem": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "strength": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Strength"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "dosageInstructions": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dosageinstructions"
+          },
+          "route": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Route"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "CapsuleContextItem",
+        "description": "Minimized capsule context supplied by Express."
+      },
+      "CapsuleExplainData": {
+        "properties": {
+          "plainLanguageExplanation": {
+            "type": "string",
+            "maxLength": 2500,
+            "minLength": 1,
+            "title": "Plainlanguageexplanation"
+          },
+          "routineTips": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Routinetips"
+          },
+          "knownFacts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 12,
+            "title": "Knownfacts"
+          },
+          "unknownFactsWarning": {
+            "type": "string",
+            "maxLength": 800,
+            "minLength": 1,
+            "title": "Unknownfactswarning"
+          },
+          "userEnteredFields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Userenteredfields"
+          },
+          "verifiedFacts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Verifiedfacts"
+          },
+          "unknownFacts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Unknownfacts"
+          },
+          "cautions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Cautions"
+          },
+          "disclaimerRequired": {
+            "type": "boolean",
+            "title": "Disclaimerrequired",
+            "default": true
+          },
+          "fallback": {
+            "type": "boolean",
+            "title": "Fallback",
+            "default": false
+          },
+          "model": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Model"
+          },
+          "promptVersion": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Promptversion",
+            "default": "capsule-explain-v1"
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Generatedat"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "plainLanguageExplanation",
+          "unknownFactsWarning",
+          "model",
+          "generatedAt"
+        ],
+        "title": "CapsuleExplainData",
+        "description": "Structured explanation separating user-entered details from verified/unknown facts."
+      },
+      "CapsuleExplainEnvelope": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/CapsuleExplainData"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "CapsuleExplainEnvelope",
+        "description": "Standard success envelope `{ data, meta }` for capsule explanation."
+      },
+      "CapsuleExplainRequest": {
+        "properties": {
+          "requestId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requestid"
+          },
+          "capsule": {
+            "$ref": "#/components/schemas/CapsuleInput"
+          },
+          "locale": {
+            "type": "string",
+            "maxLength": 16,
+            "minLength": 2,
+            "title": "Locale",
+            "default": "en-US"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "capsule"
+        ],
+        "title": "CapsuleExplainRequest",
+        "description": "Request payload for POST /internal/v1/capsules/explain."
+      },
+      "CapsuleInput": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "strength": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Strength"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "dosageInstructions": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 400
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dosageinstructions"
+          },
+          "route": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Route"
+          },
+          "scheduleSummary": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Schedulesummary"
+          },
+          "timing": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timing"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purpose"
+          },
+          "verifiedFacts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Verifiedfacts"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "CapsuleInput",
+        "description": "Minimized user-entered capsule details supplied by Express."
+      },
+      "ConfidenceLevel": {
+        "type": "string",
+        "enum": [
+          "HIGH",
+          "MODERATE",
+          "LOW",
+          "NOT_ASSESSED"
+        ],
+        "title": "ConfidenceLevel",
+        "description": "System evidence confidence level (never an arbitrary numerical threshold)."
+      },
+      "ConsentedContext": {
+        "properties": {
+          "consentGranted": {
+            "type": "boolean",
+            "title": "Consentgranted",
+            "default": true
+          },
+          "ageBand": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ageband"
+          },
+          "pregnancyPossible": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pregnancypossible"
+          },
+          "chronicRespiratoryCondition": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chronicrespiratorycondition"
+          },
+          "knownAllergiesFlag": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Knownallergiesflag"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ConsentedContext",
+        "description": "Minimized, pseudonymous consented context (no PII permitted)."
+      },
+      "ConversationTurn": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "USER",
+              "ASSISTANT"
+            ],
+            "title": "Role"
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 1500,
+            "minLength": 1,
+            "title": "Content"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "role",
+          "content"
+        ],
+        "title": "ConversationTurn",
+        "description": "Bounded prior conversation turn."
+      },
+      "ExplainPredictionRequest": {
+        "properties": {
+          "requestId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requestid"
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Asof"
+          },
+          "occurrenceId": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Occurrenceid"
+          },
+          "dueAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Dueat"
+          },
+          "timezone": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 2,
+            "title": "Timezone",
+            "default": "UTC"
+          },
+          "features": {
+            "$ref": "#/components/schemas/OccurrenceFeaturesInput"
+          },
+          "storedPrediction": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Storedprediction"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "asOf",
+          "occurrenceId",
+          "dueAt",
+          "features"
+        ],
+        "title": "ExplainPredictionRequest",
+        "description": "Request for POST /internal/v1/predictions/explain."
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "MeasuredValues": {
+        "properties": {
+          "temperatureC": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 45.0,
+                "minimum": 30.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temperaturec"
+          },
+          "heartRateBpm": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 300.0,
+                "minimum": 20.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heartratebpm"
+          },
+          "systolicBp": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 300.0,
+                "minimum": 40.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Systolicbp"
+          },
+          "diastolicBp": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 200.0,
+                "minimum": 20.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Diastolicbp"
+          },
+          "spo2Pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 50.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spo2Pct"
+          },
+          "respiratoryRate": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 60.0,
+                "minimum": 4.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Respiratoryrate"
+          },
+          "units": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Units"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "MeasuredValues",
+        "description": "Validated vital / physiological measurements with strict domain bounds."
+      },
+      "MissedDoseBatchRequest": {
+        "properties": {
+          "requestId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requestid"
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Asof"
+          },
+          "occurrences": {
+            "items": {
+              "$ref": "#/components/schemas/PredictionOccurrenceItem"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Occurrences"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "asOf",
+          "occurrences"
+        ],
+        "title": "MissedDoseBatchRequest",
+        "description": "Request for POST /internal/v1/predictions/missed-dose/batch (max 100 occurrences)."
+      },
+      "MissedDoseSingleRequest": {
+        "properties": {
+          "requestId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requestid"
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Asof"
+          },
+          "occurrence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PredictionOccurrenceItem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "occurrenceId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occurrenceid"
+          },
+          "dueAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dueat"
+          },
+          "timezone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timezone"
+          },
+          "features": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OccurrenceFeaturesInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "asOf"
+        ],
+        "title": "MissedDoseSingleRequest",
+        "description": "Request for POST /internal/v1/predictions/missed-dose (flat or nested occurrence)."
+      },
+      "ModelMetadataEnvelope": {
+        "properties": {
+          "data": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Data"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "ModelMetadataEnvelope"
+      },
+      "OccurrenceFeaturesInput": {
+        "properties": {
+          "historyCount": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Historycount"
+          },
+          "takenLast7": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Takenlast7"
+          },
+          "eligibleLast7": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Eligiblelast7"
+          },
+          "takenLast30": {
+            "type": "integer",
+            "maximum": 5000.0,
+            "minimum": 0.0,
+            "title": "Takenlast30"
+          },
+          "eligibleLast30": {
+            "type": "integer",
+            "maximum": 5000.0,
+            "minimum": 0.0,
+            "title": "Eligiblelast30"
+          },
+          "consecutiveMisses": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Consecutivemisses"
+          },
+          "sameHourMissRate": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Samehourmissrate"
+          },
+          "sameWeekdayMissRate": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Sameweekdaymissrate"
+          },
+          "recentSnoozes": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Recentsnoozes"
+          },
+          "minutesUntilDue": {
+            "type": "integer",
+            "maximum": 525600.0,
+            "minimum": -10080.0,
+            "title": "Minutesuntildue"
+          },
+          "scheduleRecentlyChanged": {
+            "type": "boolean",
+            "title": "Schedulerecentlychanged",
+            "default": false
+          },
+          "doseFrequency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "Once daily",
+                  "Twice daily",
+                  "Thrice daily"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dosefrequency"
+          },
+          "reminderResponseRate": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reminderresponserate"
+          },
+          "previousDoseDelayAvg": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10080.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previousdosedelayavg"
+          },
+          "timeSinceLastDoseHours": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timesincelastdosehours"
+          },
+          "latestFeatureEventAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latestfeatureeventat"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "historyCount",
+          "takenLast7",
+          "eligibleLast7",
+          "takenLast30",
+          "eligibleLast30",
+          "consecutiveMisses",
+          "sameHourMissRate",
+          "sameWeekdayMissRate",
+          "recentSnoozes",
+          "minutesUntilDue"
+        ],
+        "title": "OccurrenceFeaturesInput",
+        "description": "Express/contracts v1 feature payload computed strictly as-of forecast time."
+      },
+      "PossibleExplanationItem": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 240,
+            "minLength": 1,
+            "title": "Label"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "label"
+        ],
+        "title": "PossibleExplanationItem",
+        "description": "Educational possibility item (never a diagnosis or condition probability)."
+      },
+      "PredictionBatchData": {
+        "properties": {
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/BatchResultItem"
+            },
+            "type": "array",
+            "title": "Results"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "succeeded": {
+            "type": "integer",
+            "title": "Succeeded"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "results",
+          "total",
+          "succeeded",
+          "failed"
+        ],
+        "title": "PredictionBatchData"
+      },
+      "PredictionBatchEnvelope": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/PredictionBatchData"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "PredictionBatchEnvelope"
+      },
+      "PredictionExplainData": {
+        "properties": {
+          "occurrenceId": {
+            "type": "string",
+            "title": "Occurrenceid"
+          },
+          "missProbability": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Missprobability"
+          },
+          "riskBand": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "LOW",
+                  "MODERATE",
+                  "HIGH",
+                  "INSUFFICIENT_DATA"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Riskband"
+          },
+          "factors": {
+            "items": {
+              "$ref": "#/components/schemas/PredictionFactorItem"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "title": "Factors"
+          },
+          "predictionSource": {
+            "type": "string",
+            "title": "Predictionsource"
+          },
+          "modelVersion": {
+            "type": "string",
+            "title": "Modelversion"
+          },
+          "featureSchemaVersion": {
+            "type": "string",
+            "title": "Featureschemaversion"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "occurrenceId",
+          "predictionSource",
+          "modelVersion",
+          "featureSchemaVersion"
+        ],
+        "title": "PredictionExplainData"
+      },
+      "PredictionExplainEnvelope": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/PredictionExplainData"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "PredictionExplainEnvelope"
+      },
+      "PredictionFactorItem": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "direction": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Direction"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "description"
+        ],
+        "title": "PredictionFactorItem"
+      },
+      "PredictionOccurrenceItem": {
+        "properties": {
+          "occurrenceId": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Occurrenceid"
+          },
+          "dueAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Dueat"
+          },
+          "timezone": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 2,
+            "title": "Timezone",
+            "default": "UTC"
+          },
+          "features": {
+            "$ref": "#/components/schemas/OccurrenceFeaturesInput"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "occurrenceId",
+          "dueAt",
+          "features"
+        ],
+        "title": "PredictionOccurrenceItem",
+        "description": "Single dose occurrence item sent for missed-dose risk estimation."
+      },
+      "PredictionResultItem": {
+        "properties": {
+          "occurrenceId": {
+            "type": "string",
+            "title": "Occurrenceid"
+          },
+          "missProbability": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Missprobability"
+          },
+          "riskBand": {
+            "type": "string",
+            "enum": [
+              "LOW",
+              "MODERATE",
+              "HIGH",
+              "INSUFFICIENT_DATA"
+            ],
+            "title": "Riskband"
+          },
+          "factors": {
+            "items": {
+              "$ref": "#/components/schemas/PredictionFactorItem"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "title": "Factors"
+          },
+          "predictionSource": {
+            "type": "string",
+            "enum": [
+              "MODEL",
+              "BASELINE"
+            ],
+            "title": "Predictionsource"
+          },
+          "modelVersion": {
+            "type": "string",
+            "title": "Modelversion"
+          },
+          "featureSchemaVersion": {
+            "type": "string",
+            "title": "Featureschemaversion"
+          },
+          "generatedAt": {
+            "type": "string",
+            "title": "Generatedat"
+          },
+          "expiresAt": {
+            "type": "string",
+            "title": "Expiresat"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "occurrenceId",
+          "missProbability",
+          "riskBand",
+          "predictionSource",
+          "modelVersion",
+          "featureSchemaVersion",
+          "generatedAt",
+          "expiresAt"
+        ],
+        "title": "PredictionResultItem"
+      },
+      "PredictionSingleEnvelope": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/PredictionResultItem"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "PredictionSingleEnvelope"
+      },
+      "ResponseMeta": {
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Requestid"
+          },
+          "serviceVersion": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Serviceversion",
+            "default": "1.0.0"
+          },
+          "rulesetVersion": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Rulesetversion",
+            "default": "triage-rules-v1"
+          },
+          "modelVersion": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modelversion",
+            "default": "triage-v1"
+          },
+          "promptVersion": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promptversion"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "requestId"
+        ],
+        "title": "ResponseMeta",
+        "description": "Envelope metadata matching contracts/v1/envelope.schema.json."
+      },
+      "RoutineTipsData": {
+        "properties": {
+          "tips": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Tips"
+          },
+          "urgentFlag": {
+            "type": "boolean",
+            "title": "Urgentflag",
+            "default": false
+          },
+          "model": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Model"
+          },
+          "promptVersion": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Promptversion"
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Generatedat"
+          },
+          "reportVersion": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Reportversion"
+          },
+          "fallback": {
+            "type": "boolean",
+            "title": "Fallback",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "model",
+          "promptVersion",
+          "generatedAt",
+          "reportVersion"
+        ],
+        "title": "RoutineTipsData",
+        "description": "Response payload for routine-tips insights."
+      },
+      "RoutineTipsEnvelope": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/RoutineTipsData"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/WeeklyInsightsMeta"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "RoutineTipsEnvelope"
+      },
+      "RoutineTipsRequest": {
+        "properties": {
+          "requestId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requestid"
+          },
+          "rangerId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rangerid"
+          },
+          "weekStart": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weekstart"
+          },
+          "weekEnd": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weekend"
+          },
+          "timezone": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 2,
+            "title": "Timezone",
+            "default": "UTC"
+          },
+          "dailyAdherence": {
+            "items": {},
+            "type": "array",
+            "maxItems": 100,
+            "title": "Dailyadherence"
+          },
+          "topReminderPatterns": {
+            "items": {},
+            "type": "array",
+            "maxItems": 100,
+            "title": "Topreminderpatterns"
+          },
+          "adherence7dPct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adherence7Dpct"
+          },
+          "adherence30dPct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adherence30Dpct"
+          },
+          "peakMissHours": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 24,
+            "title": "Peakmisshours"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "RoutineTipsRequest",
+        "description": "Request payload for `POST /internal/v1/insights/routine-tips`."
+      },
+      "RuleHitDetail": {
+        "properties": {
+          "ruleId": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Ruleid"
+          },
+          "urgency": {
+            "$ref": "#/components/schemas/UrgencyLevel"
+          },
+          "explanationCode": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Explanationcode"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Description"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "ruleId",
+          "urgency",
+          "explanationCode",
+          "description"
+        ],
+        "title": "RuleHitDetail",
+        "description": "Detailed metadata for a triggered deterministic safety rule."
+      },
+      "SafetyCategory": {
+        "type": "string",
+        "enum": [
+          "GENERAL",
+          "MEDICATION",
+          "SYMPTOM",
+          "URGENT",
+          "UNSUPPORTED"
+        ],
+        "title": "SafetyCategory",
+        "description": "Safety category aligned with Express AssistantMessage & intelligence.client.js."
+      },
+      "SymptomAssessEnvelope": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/SymptomAssessmentData"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "SymptomAssessEnvelope",
+        "description": "Standard success envelope `{ data, meta }`."
+      },
+      "SymptomAssessRequest": {
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Requestid"
+          },
+          "assessmentId": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Assessmentid"
+          },
+          "ageBand": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ageband"
+          },
+          "locale": {
+            "type": "string",
+            "maxLength": 16,
+            "minLength": 2,
+            "title": "Locale",
+            "default": "en-US"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/SymptomEntryInput"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Entries"
+          },
+          "consentedContext": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConsentedContext"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "priorAssessmentId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Priorassessmentid"
+          },
+          "asOf": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asof"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "requestId",
+          "assessmentId",
+          "entries"
+        ],
+        "title": "SymptomAssessRequest",
+        "description": "Request contract for POST /internal/v1/symptoms/assess."
+      },
+      "SymptomAssessmentData": {
+        "properties": {
+          "assessmentId": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Assessmentid"
+          },
+          "priorAssessmentId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Priorassessmentid"
+          },
+          "inputSymptomIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Inputsymptomids"
+          },
+          "urgency": {
+            "$ref": "#/components/schemas/UrgencyLevel"
+          },
+          "possibleExplanations": {
+            "items": {
+              "$ref": "#/components/schemas/PossibleExplanationItem"
+            },
+            "type": "array",
+            "title": "Possibleexplanations"
+          },
+          "guidance": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Guidance"
+          },
+          "ruleHits": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Rulehits"
+          },
+          "ruleHitDetails": {
+            "items": {
+              "$ref": "#/components/schemas/RuleHitDetail"
+            },
+            "type": "array",
+            "title": "Rulehitdetails"
+          },
+          "disclaimer": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Disclaimer",
+            "default": "This guidance is informational triage support only and is NOT a medical diagnosis. It does not replace evaluation by a qualified clinician. Seek emergency medical care immediately if you experience severe or rapidly worsening symptoms."
+          },
+          "seekCareWithin": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 160
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seekcarewithin"
+          },
+          "rulesetVersion": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Rulesetversion",
+            "default": "triage-rules-v1"
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Generatedat"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AssessmentStatus",
+            "default": "COMPLETED"
+          },
+          "usedLlmFallback": {
+            "type": "boolean",
+            "title": "Usedllmfallback",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "assessmentId",
+          "urgency",
+          "guidance",
+          "generatedAt"
+        ],
+        "title": "SymptomAssessmentData",
+        "description": "Response payload inside `data` matching Express symptomAssessResponseSchema."
+      },
+      "SymptomAssessmentSummaryItem": {
+        "properties": {
+          "assessmentId": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Assessmentid"
+          },
+          "urgency": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Urgency"
+          },
+          "ruleHits": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Rulehits"
+          },
+          "generatedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Generatedat"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "assessmentId",
+          "urgency"
+        ],
+        "title": "SymptomAssessmentSummaryItem",
+        "description": "Minimized prior symptom assessment summary supplied by Express."
+      },
+      "SymptomContextItem": {
+        "properties": {
+          "symptomName": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Symptomname"
+          },
+          "severity": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Severity"
+          },
+          "startedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Startedat"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "symptomName",
+          "severity"
+        ],
+        "title": "SymptomContextItem",
+        "description": "Minimized recent symptom summary supplied by Express."
+      },
+      "SymptomEntryInput": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Id"
+          },
+          "symptomName": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symptomname"
+          },
+          "symptomCode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symptomcode"
+          },
+          "severity": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Severity"
+          },
+          "startedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Startedat"
+          },
+          "endedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Endedat"
+          },
+          "durationMinutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 525600.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Durationminutes"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "measuredValues": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MeasuredValues"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "severity"
+        ],
+        "title": "SymptomEntryInput",
+        "description": "Structured symptom entry provided by Express."
+      },
+      "SymptomReassessRequest": {
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Requestid"
+          },
+          "assessmentId": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Assessmentid"
+          },
+          "ageBand": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ageband"
+          },
+          "locale": {
+            "type": "string",
+            "maxLength": 16,
+            "minLength": 2,
+            "title": "Locale",
+            "default": "en-US"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/SymptomEntryInput"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Entries"
+          },
+          "consentedContext": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConsentedContext"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "priorAssessmentId": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Priorassessmentid"
+          },
+          "asOf": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asof"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "requestId",
+          "assessmentId",
+          "entries",
+          "priorAssessmentId"
+        ],
+        "title": "SymptomReassessRequest",
+        "description": "Request contract for POST /internal/v1/symptoms/reassess."
+      },
+      "SymptomRiskData": {
+        "properties": {
+          "observations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Observations"
+          },
+          "urgentFlag": {
+            "type": "boolean",
+            "title": "Urgentflag",
+            "default": false
+          },
+          "urgency": {
+            "$ref": "#/components/schemas/UrgencyLevel",
+            "default": "ROUTINE"
+          },
+          "uncertainty": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Uncertainty"
+          },
+          "model": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Model"
+          },
+          "promptVersion": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Promptversion"
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Generatedat"
+          },
+          "reportVersion": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Reportversion"
+          },
+          "fallback": {
+            "type": "boolean",
+            "title": "Fallback",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "uncertainty",
+          "model",
+          "promptVersion",
+          "generatedAt",
+          "reportVersion"
+        ],
+        "title": "SymptomRiskData",
+        "description": "Response payload for symptom-risk insights."
+      },
+      "SymptomRiskEnvelope": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/SymptomRiskData"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/WeeklyInsightsMeta"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "SymptomRiskEnvelope"
+      },
+      "SymptomRiskRequest": {
+        "properties": {
+          "requestId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requestid"
+          },
+          "rangerId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rangerid"
+          },
+          "weekStart": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weekstart"
+          },
+          "weekEnd": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weekend"
+          },
+          "timezone": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 2,
+            "title": "Timezone",
+            "default": "UTC"
+          },
+          "symptomTrends": {
+            "items": {},
+            "type": "array",
+            "maxItems": 100,
+            "title": "Symptomtrends"
+          },
+          "trends": {
+            "items": {},
+            "type": "array",
+            "maxItems": 100,
+            "title": "Trends"
+          },
+          "assessmentIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Assessmentids"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "SymptomRiskRequest",
+        "description": "Request payload for `POST /internal/v1/insights/symptom-risk`."
+      },
+      "UrgencyLevel": {
+        "type": "string",
+        "enum": [
+          "EMERGENCY",
+          "URGENT",
+          "ROUTINE",
+          "SELF_CARE",
+          "UNCERTAIN"
+        ],
+        "title": "UrgencyLevel",
+        "description": "Conservative triage urgency levels aligned with packages/contracts/v1."
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "VerifiedSourceItem": {
+        "properties": {
+          "sourceId": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Sourceid"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "medicineName": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Medicinename"
+          },
+          "topic": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Topic"
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Summary"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sourceId",
+          "title",
+          "topic",
+          "summary"
+        ],
+        "title": "VerifiedSourceItem",
+        "description": "Explicitly supplied trusted medical reference snippet (when available)."
+      },
+      "WeeklyInsightSummaryItem": {
+        "properties": {
+          "weekStart": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Weekstart"
+          },
+          "weekEnd": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Weekend"
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 600,
+            "minLength": 1,
+            "title": "Summary"
+          },
+          "urgentFlag": {
+            "type": "boolean",
+            "title": "Urgentflag",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "weekStart",
+          "weekEnd",
+          "summary"
+        ],
+        "title": "WeeklyInsightSummaryItem",
+        "description": "Minimized weekly insight summary supplied by Express."
+      },
+      "WeeklyInsightsData": {
+        "properties": {
+          "summary": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Summary"
+          },
+          "highlights": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Highlights"
+          },
+          "symptomObservations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Symptomobservations"
+          },
+          "tips": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Tips"
+          },
+          "urgentFlag": {
+            "type": "boolean",
+            "title": "Urgentflag",
+            "default": false
+          },
+          "model": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Model"
+          },
+          "promptVersion": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Promptversion"
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Generatedat"
+          },
+          "reportVersion": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Reportversion"
+          },
+          "fallback": {
+            "type": "boolean",
+            "title": "Fallback",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "summary",
+          "model",
+          "promptVersion",
+          "generatedAt",
+          "reportVersion"
+        ],
+        "title": "WeeklyInsightsData",
+        "description": "Payload returned in the `data` section of the weekly insights envelope."
+      },
+      "WeeklyInsightsEnvelope": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/WeeklyInsightsData"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/WeeklyInsightsMeta"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "WeeklyInsightsEnvelope",
+        "description": "Standard success envelope `{ data, meta }` for weekly insights."
+      },
+      "WeeklyInsightsMeta": {
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Requestid"
+          },
+          "serviceVersion": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Serviceversion",
+            "default": "1.0.0"
+          },
+          "modelVersion": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Modelversion",
+            "default": "triage-v1"
+          },
+          "promptVersion": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promptversion"
+          },
+          "reportVersion": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Reportversion"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "requestId",
+          "reportVersion"
+        ],
+        "title": "WeeklyInsightsMeta",
+        "description": "Metadata attached to every successful insights response."
+      },
+      "WeeklyInsightsRequest": {
+        "properties": {
+          "requestId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requestid"
+          },
+          "rangerId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rangerid"
+          },
+          "rangerPseudonym": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rangerpseudonym"
+          },
+          "weekStart": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "string",
+                "format": "date"
+              }
+            ],
+            "title": "Weekstart",
+            "description": "ISO-8601 start of the reporting week (inclusive)."
+          },
+          "weekEnd": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "string",
+                "format": "date"
+              }
+            ],
+            "title": "Weekend",
+            "description": "ISO-8601 end of the reporting week (inclusive)."
+          },
+          "timezone": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 2,
+            "title": "Timezone",
+            "description": "IANA timezone identifier, e.g. 'America/New_York'.",
+            "default": "UTC"
+          },
+          "eligibleDoses": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Eligibledoses"
+          },
+          "takenDoses": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Takendoses"
+          },
+          "missedDoses": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Misseddoses"
+          },
+          "skippedDoses": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Skippeddoses"
+          },
+          "missedStreak": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Missedstreak"
+          },
+          "symptomCount": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symptomcount"
+          },
+          "averageSeverity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Averageseverity"
+          },
+          "appointmentCount": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Appointmentcount"
+          },
+          "upcomingAppointmentCount": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upcomingappointmentcount"
+          },
+          "dailyAdherence": {
+            "items": {},
+            "type": "array",
+            "maxItems": 100,
+            "title": "Dailyadherence"
+          },
+          "symptomTrends": {
+            "items": {},
+            "type": "array",
+            "maxItems": 100,
+            "title": "Symptomtrends"
+          },
+          "topReminderPatterns": {
+            "items": {},
+            "type": "array",
+            "maxItems": 100,
+            "title": "Topreminderpatterns"
+          },
+          "consentFlags": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consentflags"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "weekStart",
+          "weekEnd",
+          "eligibleDoses",
+          "takenDoses",
+          "missedDoses",
+          "skippedDoses"
+        ],
+        "title": "WeeklyInsightsRequest",
+        "description": "Request payload for `POST /internal/v1/insights/weekly`."
+      }
+    }
+  }
+}

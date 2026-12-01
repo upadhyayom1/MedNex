@@ -64,6 +64,26 @@ def _get_prediction_service(request: Request) -> PredictionApiService:
     return request.app.state.prediction_api_service
 
 
+def _record_route_inference(
+    request: Request,
+    *,
+    endpoint: str,
+    model_version: str | None = None,
+    fallback: bool = False,
+    risk_band: str | None = None,
+    probability: float | None = None,
+) -> None:
+    metrics = getattr(request.app.state, "metrics", None)
+    if metrics is not None:
+        metrics.record_inference(
+            endpoint=endpoint,
+            model_version=model_version,
+            fallback=fallback,
+            risk_band=risk_band,
+            probability=probability,
+        )
+
+
 def _resolve_request_id(
     header_request_id: str | None,
     body_request_id: str | None = None,
@@ -112,6 +132,30 @@ def ready(
             requestId=req_id,
             serviceVersion=SERVICE_VERSION,
             rulesetVersion=triage.safety_rules.ruleset_version,
+        ).model_dump(mode="json"),
+    }
+
+
+@router.get(
+    "/metadata/metrics",
+    dependencies=[Depends(verify_service_token)],
+)
+def intelligence_metrics(
+    request: Request,
+    response: Response,
+    x_request_id: str | None = Header(default=None, alias="X-Request-Id"),
+) -> dict[str, object]:
+    """Return privacy-safe aggregate service metrics (volume, fallback rate, risk bands)."""
+    req_id = _resolve_request_id(x_request_id)
+    request.state.request_id = req_id
+    response.headers["X-Request-Id"] = req_id
+    metrics = getattr(request.app.state, "metrics", None)
+    snapshot = metrics.snapshot() if metrics is not None else {}
+    return {
+        "data": snapshot,
+        "meta": ResponseMeta(
+            requestId=req_id,
+            serviceVersion=SERVICE_VERSION,
         ).model_dump(mode="json"),
     }
 
@@ -243,6 +287,12 @@ def respond_assistant(
     )
     envelope = assistant.respond(effective_payload)
     response.headers["X-Request-Id"] = req_id
+    _record_route_inference(
+        request,
+        endpoint="/internal/v1/assistant/respond",
+        model_version=envelope.meta.modelVersion,
+        fallback=envelope.data.fallback,
+    )
 
     latency_ms = (time.perf_counter() - started) * 1000.0
     log_internal_event(
@@ -276,6 +326,12 @@ def generate_routine_tips_insights(
     insight_service = _get_insight_service(request)
     envelope = insight_service.routine_tips(payload, req_id)
     response.headers["X-Request-Id"] = req_id
+    _record_route_inference(
+        request,
+        endpoint="/internal/v1/insights/routine-tips",
+        model_version=envelope.meta.modelVersion,
+        fallback=envelope.data.fallback,
+    )
     log_internal_event(
         request_id=req_id,
         endpoint="/internal/v1/insights/routine-tips",
@@ -305,6 +361,12 @@ def generate_symptom_risk_insights(
     insight_service = _get_insight_service(request)
     envelope = insight_service.symptom_risk(payload, req_id)
     response.headers["X-Request-Id"] = req_id
+    _record_route_inference(
+        request,
+        endpoint="/internal/v1/insights/symptom-risk",
+        model_version=envelope.meta.modelVersion,
+        fallback=envelope.data.fallback,
+    )
     log_internal_event(
         request_id=req_id,
         endpoint="/internal/v1/insights/symptom-risk",
@@ -335,6 +397,12 @@ def generate_weekly_insights(
     insight_service = _get_insight_service(request)
     envelope = insight_service.generate_weekly(payload, req_id)
     response.headers["X-Request-Id"] = req_id
+    _record_route_inference(
+        request,
+        endpoint="/internal/v1/insights/weekly",
+        model_version=envelope.meta.modelVersion,
+        fallback=envelope.data.fallback,
+    )
     log_internal_event(
         request_id=req_id,
         endpoint="/internal/v1/insights/weekly",
@@ -364,6 +432,12 @@ def explain_capsule(
     capsule_service = _get_capsule_service(request)
     envelope = capsule_service.explain(payload, req_id)
     response.headers["X-Request-Id"] = req_id
+    _record_route_inference(
+        request,
+        endpoint="/internal/v1/capsules/explain",
+        model_version=envelope.meta.modelVersion,
+        fallback=envelope.data.fallback,
+    )
     log_internal_event(
         request_id=req_id,
         endpoint="/internal/v1/capsules/explain",
@@ -393,6 +467,14 @@ def predict_missed_dose_one(
     pred_service = _get_prediction_service(request)
     envelope = pred_service.predict_one(payload, req_id)
     response.headers["X-Request-Id"] = req_id
+    _record_route_inference(
+        request,
+        endpoint="/internal/v1/predictions/missed-dose",
+        model_version=envelope.data.modelVersion,
+        fallback=(envelope.data.predictionSource == "BASELINE"),
+        risk_band=envelope.data.riskBand,
+        probability=envelope.data.missProbability,
+    )
     log_internal_event(
         request_id=req_id,
         endpoint="/internal/v1/predictions/missed-dose",
@@ -421,6 +503,16 @@ def predict_missed_dose_batch(
     pred_service = _get_prediction_service(request)
     envelope = pred_service.predict_batch(payload, req_id)
     response.headers["X-Request-Id"] = req_id
+    for item in envelope.data.results:
+        if item.status == "OK":
+            _record_route_inference(
+                request,
+                endpoint="/internal/v1/predictions/missed-dose/batch",
+                model_version=item.modelVersion,
+                fallback=(item.predictionSource == "BASELINE"),
+                risk_band=item.riskBand,
+                probability=item.missProbability,
+            )
     log_internal_event(
         request_id=req_id,
         endpoint="/internal/v1/predictions/missed-dose/batch",

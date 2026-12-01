@@ -13,7 +13,9 @@ from src.api.logging import log_internal_event
 from src.api.routes import router as internal_router
 from src.assistant.service import AssistantService
 from src.capsules.service import CapsuleExplanationService
+from src.features import FeatureValidationError
 from src.insights.service import InsightService
+from src.predictions.service import PredictionApiService
 from src.symptoms.constants import ErrorCode
 from src.symptoms.contracts import ErrorDetail, ErrorEnvelope
 from src.symptoms.exceptions import SymptomServiceError
@@ -103,6 +105,7 @@ def create_app(
     assistant_service: AssistantService | None = None,
     insight_service: InsightService | None = None,
     capsule_service: CapsuleExplanationService | None = None,
+    prediction_api_service: PredictionApiService | None = None,
     service_token: str | None = None,
     enable_llm: bool | None = None,
 ) -> FastAPI:
@@ -134,6 +137,7 @@ def create_app(
         openai_client=OpenAIClient() if llm_enabled else None,
         enable_llm=llm_enabled,
     )
+    app.state.prediction_api_service = prediction_api_service or PredictionApiService()
     app.add_middleware(_RequestSizeAndIdMiddleware, max_request_bytes=settings.max_request_bytes)
 
     @app.exception_handler(SymptomServiceError)
@@ -152,6 +156,25 @@ def create_app(
             code=exc.code,
             message=exc.message,
             details=exc.details,
+        )
+
+    @app.exception_handler(FeatureValidationError)
+    async def handle_feature_validation_error(
+        request: Request, exc: FeatureValidationError
+    ) -> JSONResponse:
+        req_id = _request_id_from_request(request)
+        log_internal_event(
+            request_id=req_id,
+            endpoint=request.url.path,
+            status_code=422,
+            latency_ms=0.0,
+            error_code=ErrorCode.VALIDATION_ERROR.value,
+        )
+        return _error_response(
+            request=request,
+            status_code=422,
+            code=ErrorCode.VALIDATION_ERROR,
+            message=str(exc),
         )
 
     @app.exception_handler(RequestValidationError)

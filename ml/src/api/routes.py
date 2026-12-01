@@ -22,6 +22,16 @@ from src.insights.contracts import (
     WeeklyInsightsRequest,
 )
 from src.insights.service import InsightService
+from src.predictions.contracts import (
+    ExplainPredictionRequest,
+    MissedDoseBatchRequest,
+    MissedDoseSingleRequest,
+    ModelMetadataEnvelope,
+    PredictionBatchEnvelope,
+    PredictionExplainEnvelope,
+    PredictionSingleEnvelope,
+)
+from src.predictions.service import PredictionApiService
 from src.symptoms.constants import DEFAULT_RULESET_VERSION, SERVICE_VERSION
 from src.symptoms.contracts import (
     ResponseMeta,
@@ -48,6 +58,10 @@ def _get_insight_service(request: Request) -> InsightService:
 
 def _get_capsule_service(request: Request) -> CapsuleExplanationService:
     return request.app.state.capsule_service
+
+
+def _get_prediction_service(request: Request) -> PredictionApiService:
+    return request.app.state.prediction_api_service
 
 
 def _resolve_request_id(
@@ -79,14 +93,17 @@ def ready(
     response: Response,
     x_request_id: str | None = Header(default=None, alias="X-Request-Id"),
 ) -> dict[str, object]:
-    """Readiness status for ruleset, catalog, and optional OpenAI client."""
+    """Readiness status for model registry, ruleset, catalog, and optional OpenAI client."""
     req_id = _resolve_request_id(x_request_id)
     response.headers["X-Request-Id"] = req_id
     triage: TriageService = _get_triage_service(request)
+    pred_service: PredictionApiService = _get_prediction_service(request)
     llm_configured = bool(triage.openai_client and triage.openai_client.is_configured)
+    model_status = pred_service.model_status()
     return {
         "data": {
             "status": "ready",
+            "modelStatus": model_status,
             "rulesetVersion": triage.safety_rules.ruleset_version,
             "catalogVersion": triage.catalog.catalog_version,
             "llmConfigured": llm_configured,
@@ -97,6 +114,32 @@ def ready(
             rulesetVersion=triage.safety_rules.ruleset_version,
         ).model_dump(mode="json"),
     }
+
+
+@router.get(
+    "/metadata/models",
+    response_model=ModelMetadataEnvelope,
+    dependencies=[Depends(verify_service_token)],
+)
+def model_metadata(
+    request: Request,
+    response: Response,
+    x_request_id: str | None = Header(default=None, alias="X-Request-Id"),
+) -> ModelMetadataEnvelope:
+    """Expose loaded/approved ML model registry metadata, schema version, and fallback state."""
+    req_id = _resolve_request_id(x_request_id)
+    request.state.request_id = req_id
+    response.headers["X-Request-Id"] = req_id
+    pred_service = _get_prediction_service(request)
+    desc = pred_service.describe_models()
+    return ModelMetadataEnvelope(
+        data=desc,
+        meta=ResponseMeta(
+            requestId=req_id,
+            serviceVersion=SERVICE_VERSION,
+            modelVersion=str(desc.get("active_version") or desc.get("baselineModelVersion")),
+        ),
+    )
 
 
 def _run_symptom_triage(
@@ -328,5 +371,89 @@ def explain_capsule(
         latency_ms=(time.perf_counter() - started) * 1000.0,
         model_version=envelope.meta.modelVersion,
         ruleset_version=None,
+    )
+    return envelope
+
+
+@router.post(
+    "/predictions/missed-dose",
+    response_model=PredictionSingleEnvelope,
+    dependencies=[Depends(verify_service_token)],
+)
+def predict_missed_dose_one(
+    payload: MissedDoseSingleRequest,
+    request: Request,
+    response: Response,
+    x_request_id: str | None = Header(default=None, alias="X-Request-Id"),
+) -> PredictionSingleEnvelope:
+    """Predict missed-dose probability for one future occurrence using approved model or baseline."""
+    started = time.perf_counter()
+    req_id = _resolve_request_id(x_request_id, payload.requestId)
+    request.state.request_id = req_id
+    pred_service = _get_prediction_service(request)
+    envelope = pred_service.predict_one(payload, req_id)
+    response.headers["X-Request-Id"] = req_id
+    log_internal_event(
+        request_id=req_id,
+        endpoint="/internal/v1/predictions/missed-dose",
+        status_code=200,
+        latency_ms=(time.perf_counter() - started) * 1000.0,
+        model_version=envelope.meta.modelVersion,
+    )
+    return envelope
+
+
+@router.post(
+    "/predictions/missed-dose/batch",
+    response_model=PredictionBatchEnvelope,
+    dependencies=[Depends(verify_service_token)],
+)
+def predict_missed_dose_batch(
+    payload: MissedDoseBatchRequest,
+    request: Request,
+    response: Response,
+    x_request_id: str | None = Header(default=None, alias="X-Request-Id"),
+) -> PredictionBatchEnvelope:
+    """Predict missed-dose probabilities for up to 100 occurrences with per-item error isolation."""
+    started = time.perf_counter()
+    req_id = _resolve_request_id(x_request_id, payload.requestId)
+    request.state.request_id = req_id
+    pred_service = _get_prediction_service(request)
+    envelope = pred_service.predict_batch(payload, req_id)
+    response.headers["X-Request-Id"] = req_id
+    log_internal_event(
+        request_id=req_id,
+        endpoint="/internal/v1/predictions/missed-dose/batch",
+        status_code=200,
+        latency_ms=(time.perf_counter() - started) * 1000.0,
+        model_version=envelope.meta.modelVersion,
+    )
+    return envelope
+
+
+@router.post(
+    "/predictions/explain",
+    response_model=PredictionExplainEnvelope,
+    dependencies=[Depends(verify_service_token)],
+)
+def explain_missed_dose_prediction(
+    payload: ExplainPredictionRequest,
+    request: Request,
+    response: Response,
+    x_request_id: str | None = Header(default=None, alias="X-Request-Id"),
+) -> PredictionExplainEnvelope:
+    """Return top interpretable risk factors for a new or stored prediction record."""
+    started = time.perf_counter()
+    req_id = _resolve_request_id(x_request_id, payload.requestId)
+    request.state.request_id = req_id
+    pred_service = _get_prediction_service(request)
+    envelope = pred_service.explain_prediction(payload, req_id)
+    response.headers["X-Request-Id"] = req_id
+    log_internal_event(
+        request_id=req_id,
+        endpoint="/internal/v1/predictions/explain",
+        status_code=200,
+        latency_ms=(time.perf_counter() - started) * 1000.0,
+        model_version=envelope.meta.modelVersion,
     )
     return envelope

@@ -19,7 +19,8 @@ Copy `apps/api/.env.example` to `apps/api/.env` and configure:
 
 ## 3. Database Migration & Synthetic Seed
 ```bash
-# Apply migrations using DIRECT_URL
+# Generate the Prisma client and apply migrations using DIRECT_URL
+npm run prisma:generate
 npm --workspace=@mednex/api run prisma:deploy
 
 # Optional synthetic demo data (never run in production with real data)
@@ -36,7 +37,17 @@ npm run dev:api
 npm run dev:worker
 ```
 
-## 5. Verification Commands
+## 5. Frontend configuration
+
+Install frontend dependencies with `npm --prefix frontend ci` and start Vite with `npm --prefix frontend run dev`. Live mode is the default. Vite sends `/api/v1` to the API on port 3000. For production, route `/api/v1` to Express from the frontend origin or set `VITE_API_BASE_URL` and add the frontend origin to `CORS_ORIGINS`. Serve `index.html` as the fallback for frontend routes. Set `VITE_APP_MODE=demo` to use the isolated sample workspace.
+
+For Google Calendar, register the frontend `/calendar` URL as the OAuth redirect URI and set `GOOGLE_REDIRECT_URI` to that URL. Start the worker to process queued calendar sync, reminders, predictions, and reports.
+
+For browser push, set `VITE_VAPID_PUBLIC_KEY` to the API's `VAPID_PUBLIC_KEY`. Serve the frontend over HTTPS or localhost. A Ranger can opt in during registration and grant browser notification permission.
+
+For recovery email, set `RESEND_API_KEY`, `PASSWORD_RESET_FROM`, and `PASSWORD_RESET_URL`. Use the frontend's `/forgot-password` URL and a verified sender domain. Reset tokens require Redis 6.2 or later.
+
+## 6. Verification Commands
 ```bash
 npm run check   # Node JS syntax check across src/ and tests/
 npm run test    # Unit, contract, integration, load, and E2E test suites

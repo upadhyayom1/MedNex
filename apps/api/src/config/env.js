@@ -18,6 +18,10 @@ const envSchema = z.object({
   JWT_REFRESH_TTL_SECONDS: z.coerce.number().int().positive().default(2592000),
   ENCRYPTION_KEY: z.string().regex(/^[0-9a-fA-F]{64}$/, 'ENCRYPTION_KEY must be 64 hex chars (32 bytes)'),
 
+  RESEND_API_KEY: z.string().default(''),
+  PASSWORD_RESET_FROM: z.string().default(''),
+  PASSWORD_RESET_URL: z.union([z.url({ protocol: /^https?$/ }), z.literal('')]).default(''),
+
   CORS_ORIGINS: z.string().default('http://localhost:5173,http://localhost:3000'),
 
   INTELLIGENCE_BASE_URL: z.string().url().default('http://localhost:8000'),
@@ -30,7 +34,7 @@ const envSchema = z.object({
 
   GOOGLE_CLIENT_ID: z.string().default(''),
   GOOGLE_CLIENT_SECRET: z.string().default(''),
-  GOOGLE_REDIRECT_URI: z.string().default('http://localhost:3000/api/v1/calendar/callback/google'),
+  GOOGLE_REDIRECT_URI: z.string().default('http://localhost:5173/calendar'),
 
   OSM_PROVIDER_URL: z.string().url().default('https://overpass-api.de/api/interpreter'),
   OSM_USER_AGENT: z.string().default('MedNex/0.1 (ops@mednex.local)'),

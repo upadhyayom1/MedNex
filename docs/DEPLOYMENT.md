@@ -1,4 +1,35 @@
-# MedNex Express API & Worker Deployment Guide
+# MedNex Deployment Guide
+
+## Docker Compose
+
+From the repository root, generate a local `.env` once. Keep the file across upgrades so existing tokens and encrypted data keep working.
+
+```sh
+if [ ! -e .env ]; then
+  (umask 077
+   for key in POSTGRES_PASSWORD JWT_ACCESS_SECRET JWT_REFRESH_SECRET ENCRYPTION_KEY INTELLIGENCE_SERVICE_TOKEN; do
+     printf '%s=%s\n' "$key" "$(openssl rand -hex 32)"
+   done > .env)
+fi
+docker compose up --build -d --wait
+```
+
+Open [MedNex](http://localhost:8080). Nginx serves the frontend and forwards `/api/v1/*` to Express. The API and worker start after a one-time Prisma migration service succeeds. PostgreSQL and Redis use named volumes. The API, worker, intelligence service, PostgreSQL, and Redis communicate on the Compose network.
+
+```sh
+docker compose ps -a
+curl -f http://localhost:8080/api/v1/health/ready
+docker compose logs -f api worker intelligence
+docker compose stop
+```
+
+Set `APP_PORT` in `.env` to change the host port. Set `APP_ORIGIN` to the browser-facing URL when using an external HTTPS reverse proxy. See the root `.env.example` for Google Calendar, browser push, recovery email, and optional OpenAI settings. Rebuild the frontend after changing the VAPID public key.
+
+A new stack starts with an empty database. To load synthetic accounts into a local demo database, run `docker compose exec api node prisma/seed.js`. Express uses its existing baseline for missed-dose predictions when the intelligence prediction endpoint is unavailable.
+
+`docker compose down` removes the stack containers and network while keeping both data volumes.
+
+## Running services outside Compose
 
 ## 1. Architecture
 - **API Process (`apps/api/src/server.js`)**: Public HTTP server mounted under `/api/v1` (OpenAPI 3.1 JSON at `/api/v1/openapi.json`, Swagger UI at `/api/v1/docs`).

@@ -11,6 +11,15 @@ from src.api.auth import verify_service_token
 from src.api.logging import log_internal_event
 from src.assistant.contracts import AssistantRespondEnvelope, AssistantRespondRequest
 from src.assistant.service import AssistantService
+from src.insights.contracts import (
+    RoutineTipsEnvelope,
+    RoutineTipsRequest,
+    SymptomRiskEnvelope,
+    SymptomRiskRequest,
+    WeeklyInsightsEnvelope,
+    WeeklyInsightsRequest,
+)
+from src.insights.service import InsightService
 from src.symptoms.constants import DEFAULT_RULESET_VERSION, SERVICE_VERSION
 from src.symptoms.contracts import (
     ResponseMeta,
@@ -29,6 +38,10 @@ def _get_triage_service(request: Request) -> TriageService:
 
 def _get_assistant_service(request: Request) -> AssistantService:
     return request.app.state.assistant_service
+
+
+def _get_insight_service(request: Request) -> InsightService:
+    return request.app.state.insight_service
 
 
 def _resolve_request_id(
@@ -196,12 +209,6 @@ def respond_assistant(
 
 
 
-# ---------------------------------------------------------------------------
-# Routine‑tips insights endpoint (deterministic fallback – Phase 5)
-# ---------------------------------------------------------------------------
-
-from src.insights.contracts import RoutineTipsRequest, RoutineTipsEnvelope
-
 @router.post(
     "/insights/routine-tips",
     response_model=RoutineTipsEnvelope,
@@ -213,27 +220,23 @@ def generate_routine_tips_insights(
     response: Response,
     x_request_id: str | None = Header(default=None, alias="X-Request-Id"),
 ) -> RoutineTipsEnvelope:
-    """Generate deterministic routine‑tips based on adherence and reminder patterns.
-
-    This fallback does not call the LLM – it returns heuristic suggestions only.
-    """
-    req_id = _resolve_request_id(x_request_id, getattr(payload, "requestId", None))
+    """Generate personalized routine tips using OpenAI when enabled, with deterministic fallback."""
+    started = time.perf_counter()
+    req_id = _resolve_request_id(x_request_id, payload.requestId)
     request.state.request_id = req_id
-    insight_service: InsightService = request.app.state.insight_service
+    insight_service = _get_insight_service(request)
     envelope = insight_service.routine_tips(payload, req_id)
     response.headers["X-Request-Id"] = req_id
     log_internal_event(
         request_id=req_id,
         endpoint="/internal/v1/insights/routine-tips",
         status_code=200,
-        latency_ms=0.0,
+        latency_ms=(time.perf_counter() - started) * 1000.0,
         model_version=envelope.meta.modelVersion,
         ruleset_version=None,
     )
     return envelope
 
-
-from src.insights.contracts import SymptomRiskRequest, SymptomRiskEnvelope
 
 @router.post(
     "/insights/symptom-risk",
@@ -246,30 +249,24 @@ def generate_symptom_risk_insights(
     response: Response,
     x_request_id: str | None = Header(default=None, alias="X-Request-Id"),
 ) -> SymptomRiskEnvelope:
-    """Generate deterministic symptom‑risk observations.
-
-    This fallback simply echoes the supplied ``symptomTrends`` entries and flags
-    an urgent finding when any entry contains a truthy ``urgent`` or ``redFlag``
-    key.
-    """
-    req_id = _resolve_request_id(x_request_id, getattr(payload, "requestId", None))
+    """Analyze symptom trends with deterministic red-flag safety gating and optional OpenAI phrasing."""
+    started = time.perf_counter()
+    req_id = _resolve_request_id(x_request_id, payload.requestId)
     request.state.request_id = req_id
-    insight_service: InsightService = request.app.state.insight_service
+    insight_service = _get_insight_service(request)
     envelope = insight_service.symptom_risk(payload, req_id)
     response.headers["X-Request-Id"] = req_id
     log_internal_event(
         request_id=req_id,
         endpoint="/internal/v1/insights/symptom-risk",
         status_code=200,
-        latency_ms=0.0,
+        latency_ms=(time.perf_counter() - started) * 1000.0,
         model_version=envelope.meta.modelVersion,
-        ruleset_version=None,
+        ruleset_version=DEFAULT_RULESET_VERSION,
+        urgency=envelope.data.urgency.value,
     )
     return envelope
 
-
-from src.insights.service import InsightService
-from src.insights.contracts import WeeklyInsightsRequest, WeeklyInsightsEnvelope
 
 @router.post(
     "/insights/weekly",
@@ -282,26 +279,19 @@ def generate_weekly_insights(
     response: Response,
     x_request_id: str | None = Header(default=None, alias="X-Request-Id"),
 ) -> WeeklyInsightsEnvelope:
-    """Generate a deterministic weekly health summary.
-
-    This implementation (Phase 3) does not call the LLM – it returns a fallback
-    report based on verified metrics only.
-    """
-    # Resolve request ID (header takes precedence).
-    req_id = _resolve_request_id(x_request_id, getattr(payload, "requestId", None))
+    """Generate a weekly health summary using verified metrics, OpenAI when enabled, and deterministic fallback."""
+    started = time.perf_counter()
+    req_id = _resolve_request_id(x_request_id, payload.requestId)
     request.state.request_id = req_id
-
-    insight_service: InsightService = request.app.state.insight_service
+    insight_service = _get_insight_service(request)
     envelope = insight_service.generate_weekly(payload, req_id)
     response.headers["X-Request-Id"] = req_id
-
-    # Log the internal event – similar to other endpoints.
     log_internal_event(
         request_id=req_id,
         endpoint="/internal/v1/insights/weekly",
         status_code=200,
-        latency_ms=0.0,
+        latency_ms=(time.perf_counter() - started) * 1000.0,
         model_version=envelope.meta.modelVersion,
-        ruleset_version=None,
+        ruleset_version=DEFAULT_RULESET_VERSION,
     )
     return envelope

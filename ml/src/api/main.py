@@ -12,6 +12,7 @@ from src.api.config import ApiSettings
 from src.api.logging import log_internal_event
 from src.api.routes import router as internal_router
 from src.assistant.service import AssistantService
+from src.insights.service import InsightService
 from src.symptoms.constants import ErrorCode
 from src.symptoms.contracts import ErrorDetail, ErrorEnvelope
 from src.symptoms.exceptions import SymptomServiceError
@@ -99,6 +100,7 @@ def create_app(
     *,
     triage_service: TriageService | None = None,
     assistant_service: AssistantService | None = None,
+    insight_service: InsightService | None = None,
     service_token: str | None = None,
     enable_llm: bool | None = None,
 ) -> FastAPI:
@@ -122,12 +124,10 @@ def create_app(
         openai_client=OpenAIClient() if llm_enabled else None,
         enable_llm=llm_enabled,
     )
-    # ---------------------------------------------------------------
-    # Insight service – deterministic fallback implementation (Phase 3)
-    # ---------------------------------------------------------------
-    from src.insights.service import InsightService
-    app.state.insight_service = InsightService()
-    # ---------------------------------------------------------------
+    app.state.insight_service = insight_service or InsightService(
+        openai_client=OpenAIClient() if llm_enabled else None,
+        enable_llm=llm_enabled,
+    )
     app.add_middleware(_RequestSizeAndIdMiddleware, max_request_bytes=settings.max_request_bytes)
 
     @app.exception_handler(SymptomServiceError)

@@ -1,58 +1,63 @@
-"""Prompt definitions for the Weekly Health Insights feature.
+"""Versioned prompt definitions for the Weekly Health Insights feature.
 
-Each prompt is versioned (e.g. ``weekly_insights_v1``) and follows the same
-guidelines as the other LLM prompts in the codebase: the model must only use the
-supplied fact fields, never invent data, and must output a JSON object that
-matches the corresponding ``WeeklyInsightsData`` schema.
+Each prompt is versioned (e.g. ``weekly_insights_v1``) and follows the project's
+strict grounding and medical-safety boundaries: the LLM explains only supplied,
+verified facts, never invents numbers or clinical claims, never recommends
+medication or dosage changes, and never diagnoses conditions.
 """
 
-# System prompt shared by all insights endpoints – establishes safety and
-# output format expectations.
-SYSTEM_PROMPT = (
-    "You are a health‑assistant generating concise, safety‑gated reports for a Ranger. "
-    "Use ONLY the provided fact fields. Do NOT fabricate any numbers, symptoms, appointments, "
-    "or advice that is not present in the input. Never suggest medication changes, dosage adjustments, "
-    "or give a diagnosis. Return JSON matching the schema defined in `insights.contracts`."
+from __future__ import annotations
+
+WEEKLY_PROMPT_VERSION: str = "weekly_insights_v1"
+SYMPTOM_RISK_PROMPT_VERSION: str = "symptom_risk_v1"
+ROUTINE_TIPS_PROMPT_VERSION: str = "routine_tips_v1"
+
+SYSTEM_PROMPT: str = (
+    "You are a calm health-insights assistant summarizing pre-verified, pseudonymous "
+    "weekly health data for a Ranger. Use ONLY the provided fact fields. "
+    "Do NOT invent numbers, percentages, symptoms, or appointments not present in the input. "
+    "NEVER diagnose conditions, NEVER recommend starting, stopping, replacing, or changing "
+    "medications or dosages, and NEVER downgrade urgent red flags. "
+    "If data is insufficient, state that honestly. Return strict JSON matching the requested fields."
 )
 
-# ---------------------------------------------------------------------------
-# Weekly summary prompt (v1)
-# ---------------------------------------------------------------------------
-weekly_insights_v1 = {
+weekly_insights_v1: dict[str, str] = {
+    "version": WEEKLY_PROMPT_VERSION,
     "system": SYSTEM_PROMPT,
     "user_template": (
-        "Generate a weekly health summary. Use the following fields:\n"
-        "- adherence (string, e.g. '85.71%')\n"
-        "- eligibleDoses, takenDoses, missedDoses, skippedDoses\n"
-        "- upcomingAppointments (optional)\n"
-        "Produce a short `summary` string, a list `highlights` (max 3 items), and\n"
-        "leave `symptomObservations` and `tips` empty for now. Set `urgentFlag` to false.\n"
-        "Include `model`, `promptVersion`, `generatedAt`, `reportVersion` and `fallback`=false."
+        "Summarize the Ranger's verified weekly health data provided in the JSON payload. "
+        "Return strict JSON with keys: "
+        "`summary` (concise plain-language overview grounded in the supplied adherence/dose/symptom metrics), "
+        "`highlights` (array of up to 5 brief factual highlights), "
+        "`symptomObservations` (array of up to 5 factual observations from supplied symptom metrics/trends, "
+        "or an empty array if none), "
+        "`tips` (array of up to 5 practical, non-clinical routine/reminder tips), and "
+        "`urgentFlag` (boolean; must remain true if deterministicUrgentFlag is true)."
     ),
 }
 
-# ---------------------------------------------------------------------------
-# Symptom‑risk prompt (v1)
-# ---------------------------------------------------------------------------
-symptom_risk_v1 = {
+symptom_risk_v1: dict[str, str] = {
+    "version": SYMPTOM_RISK_PROMPT_VERSION,
     "system": SYSTEM_PROMPT,
     "user_template": (
-        "Given the list `symptomTrends` (each entry is a dict with at least `name` and `frequency`), "
-        "produce up to 5 plain‑text observations in `observations`. If any entry has an `urgent` or "
-        "`redFlag` flag set to true, set `urgentFlag` to true, otherwise false. Fill the remaining fields "
-        "as in the weekly schema (model, promptVersion, etc.)."
+        "Analyze the supplied self-reported symptom trends and deterministic safety evaluation in the JSON payload. "
+        "Return strict JSON with keys: "
+        "`observations` (array of up to 5 concise, factual plain-text observations about frequency, severity, or patterns; "
+        "state honestly if data is empty or insufficient), "
+        "`urgentFlag` (boolean; must be true if any entry or deterministicUrgentFlag indicates urgent/red-flag care), "
+        "`urgency` (one of EMERGENCY, URGENT, ROUTINE, SELF_CARE, UNCERTAIN; never lower than deterministicUrgency), and "
+        "`uncertainty` (short statement noting self-reported limits and that this is not a diagnosis)."
     ),
 }
 
-# ---------------------------------------------------------------------------
-# Routine‑tips prompt (v1)
-# ---------------------------------------------------------------------------
-routine_tips_v1 = {
+routine_tips_v1: dict[str, str] = {
+    "version": ROUTINE_TIPS_PROMPT_VERSION,
     "system": SYSTEM_PROMPT,
     "user_template": (
-        "Based on `dailyAdherence` (list of dicts with `date` and `adherence`) and "
-        "`topReminderPatterns` (list of dicts with `action` and `count`), generate up to 5 practical "
-        "tips (strings) for the Ranger. Avoid any medication advice. Set `urgentFlag` false. "
-        "Populate the standard metadata fields as before."
+        "Generate practical routine and reminder organization tips based ONLY on the supplied adherence, "
+        "peak miss hours, and reminder patterns in the JSON payload. "
+        "Return strict JSON with keys: "
+        "`tips` (array of 1 to 5 practical, actionable routine/reminder tips; avoid medical or dosing advice) and "
+        "`urgentFlag` (boolean; set to false)."
     ),
 }

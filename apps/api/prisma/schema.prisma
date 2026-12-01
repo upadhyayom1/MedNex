@@ -44,6 +44,7 @@ enum RecurrenceType {
   DAILY
   WEEKLY
   INTERVAL_DAYS
+  AS_NEEDED
 }
 
 enum DoseStatus {
@@ -101,6 +102,11 @@ enum AssessmentStatus {
   COMPLETED
   PENDING
   FALLBACK
+}
+
+enum AppointmentMode {
+  TELEHEALTH
+  IN_PERSON
 }
 
 enum AppointmentStatus {
@@ -271,6 +277,8 @@ model Capsule {
   startDate           String        @map("start_date")
   endDate             String?       @map("end_date")
   status              CapsuleStatus @default(ACTIVE)
+  prescribingDoctorName String? @map("prescribing_doctor_name")
+  reminderEnabled Boolean @default(true) @map("reminder_enabled")
   prescribingDoctorId String?       @map("prescribing_doctor_id") @db.Uuid
   explanationCache    Json?         @map("explanation_cache")
   explanationVersion  String?       @map("explanation_version")
@@ -412,6 +420,7 @@ model PushSubscription {
 }
 
 model SymptomEntry {
+  reportedDuration String? @map("reported_duration")
   id             String    @id @default(uuid()) @db.Uuid
   rangerId       String    @map("ranger_id") @db.Uuid
   symptomName    String    @map("symptom_name")
@@ -508,6 +517,7 @@ model Appointment {
   startAt            DateTime          @map("start_at") @db.Timestamptz(6)
   endAt              DateTime          @map("end_at") @db.Timestamptz(6)
   reason             String
+  mode               AppointmentMode   @default(TELEHEALTH)
   status             AppointmentStatus @default(REQUESTED)
   cancelledByUserId  String?           @map("cancelled_by_user_id") @db.Uuid
   cancellationReason String?           @map("cancellation_reason")

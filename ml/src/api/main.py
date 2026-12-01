@@ -12,6 +12,7 @@ from src.api.config import ApiSettings
 from src.api.logging import log_internal_event
 from src.api.routes import router as internal_router
 from src.assistant.service import AssistantService
+from src.capsules.service import CapsuleExplanationService
 from src.insights.service import InsightService
 from src.symptoms.constants import ErrorCode
 from src.symptoms.contracts import ErrorDetail, ErrorEnvelope
@@ -101,6 +102,7 @@ def create_app(
     triage_service: TriageService | None = None,
     assistant_service: AssistantService | None = None,
     insight_service: InsightService | None = None,
+    capsule_service: CapsuleExplanationService | None = None,
     service_token: str | None = None,
     enable_llm: bool | None = None,
 ) -> FastAPI:
@@ -125,6 +127,10 @@ def create_app(
         enable_llm=llm_enabled,
     )
     app.state.insight_service = insight_service or InsightService(
+        openai_client=OpenAIClient() if llm_enabled else None,
+        enable_llm=llm_enabled,
+    )
+    app.state.capsule_service = capsule_service or CapsuleExplanationService(
         openai_client=OpenAIClient() if llm_enabled else None,
         enable_llm=llm_enabled,
     )

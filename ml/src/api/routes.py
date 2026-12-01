@@ -11,6 +11,8 @@ from src.api.auth import verify_service_token
 from src.api.logging import log_internal_event
 from src.assistant.contracts import AssistantRespondEnvelope, AssistantRespondRequest
 from src.assistant.service import AssistantService
+from src.capsules.contracts import CapsuleExplainEnvelope, CapsuleExplainRequest
+from src.capsules.service import CapsuleExplanationService
 from src.insights.contracts import (
     RoutineTipsEnvelope,
     RoutineTipsRequest,
@@ -42,6 +44,10 @@ def _get_assistant_service(request: Request) -> AssistantService:
 
 def _get_insight_service(request: Request) -> InsightService:
     return request.app.state.insight_service
+
+
+def _get_capsule_service(request: Request) -> CapsuleExplanationService:
+    return request.app.state.capsule_service
 
 
 def _resolve_request_id(
@@ -293,5 +299,34 @@ def generate_weekly_insights(
         latency_ms=(time.perf_counter() - started) * 1000.0,
         model_version=envelope.meta.modelVersion,
         ruleset_version=DEFAULT_RULESET_VERSION,
+    )
+    return envelope
+
+
+@router.post(
+    "/capsules/explain",
+    response_model=CapsuleExplainEnvelope,
+    dependencies=[Depends(verify_service_token)],
+)
+def explain_capsule(
+    payload: CapsuleExplainRequest,
+    request: Request,
+    response: Response,
+    x_request_id: str | None = Header(default=None, alias="X-Request-Id"),
+) -> CapsuleExplainEnvelope:
+    """Explain registered capsule metadata cleanly, distinguishing entered vs verified facts."""
+    started = time.perf_counter()
+    req_id = _resolve_request_id(x_request_id, payload.requestId)
+    request.state.request_id = req_id
+    capsule_service = _get_capsule_service(request)
+    envelope = capsule_service.explain(payload, req_id)
+    response.headers["X-Request-Id"] = req_id
+    log_internal_event(
+        request_id=req_id,
+        endpoint="/internal/v1/capsules/explain",
+        status_code=200,
+        latency_ms=(time.perf_counter() - started) * 1000.0,
+        model_version=envelope.meta.modelVersion,
+        ruleset_version=None,
     )
     return envelope

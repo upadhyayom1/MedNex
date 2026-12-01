@@ -46,7 +46,7 @@ export class AppointmentsController {
 
   completeAppointment = async (req, res) => {
     const params = req.validated.params;
-    const data = await this.service.complete(req.auth.userId, params.id, req.requestId);
+    const data = await this.service.complete(req.auth.userId, params.id, req.requestId, req.validated.body?.note);
     sendSuccess(req, res, data, 200);
   };
 

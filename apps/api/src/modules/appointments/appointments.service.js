@@ -18,6 +18,7 @@ function mapAppointment(appt) {
     startAt: appt.startAt.toISOString(),
     endAt: appt.endAt.toISOString(),
     reason: appt.reason,
+    mode: appt.mode,
     status: appt.status,
     cancelledByUserId: appt.cancelledByUserId,
     cancellationReason: appt.cancellationReason,
@@ -211,6 +212,7 @@ export class AppointmentService {
           startAt,
           endAt,
           reason: input.reason,
+          mode: input.mode,
           status: initialStatus,
         },
         include: {
@@ -516,7 +518,7 @@ export class AppointmentService {
     return mapAppointment(updated);
   }
 
-  async complete(doctorId, appointmentId, requestId) {
+  async complete(doctorId, appointmentId, requestId, note) {
     const existing = await this.repo.findByIdForParticipant(appointmentId, doctorId);
     if (!existing || existing.doctorId !== doctorId) {
       throw AppError.notFound('Appointment not found');
@@ -530,9 +532,13 @@ export class AppointmentService {
 
     const updated = await prisma.$transaction(async (tx) => {
       const saved = await tx.appointment.update({
-        where: { id: appointmentId },
-        data: { status: 'COMPLETED' },
+        where: { id: appointmentId, status: 'CONFIRMED' },
+        data: {
+          status: 'COMPLETED',
+          ...(note ? { notes: { create: { doctorId, content: note.content, recommendation: note.recommendation } } } : {}),
+        },
         include: {
+          notes: { orderBy: { createdAt: 'asc' } },
           doctor: {
             select: { doctorProfile: { select: { name: true, specialization: true, clinicName: true } } },
           },
@@ -549,6 +555,7 @@ export class AppointmentService {
           objectType: 'Appointment',
           objectId: appointmentId,
           action: 'APPOINTMENT_COMPLETED',
+          metadata: { noteAdded: Boolean(note) },
           requestId,
         },
         tx,

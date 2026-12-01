@@ -90,6 +90,7 @@ export class AppointmentsRepository {
         ranger: {
           select: { rangerProfile: { select: { displayName: true } } },
         },
+        notes: { orderBy: { createdAt: 'asc' } },
       },
       orderBy: [{ startAt: 'asc' }, { id: 'asc' }],
       take: limit + 1,

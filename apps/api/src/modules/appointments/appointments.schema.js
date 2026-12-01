@@ -20,6 +20,7 @@ export const bookAppointmentBodySchema = z
     startAt: z.string().datetime({ offset: true }),
     endAt: z.string().datetime({ offset: true }),
     reason: z.string().trim().min(2).max(500),
+    mode: z.enum(['TELEHEALTH', 'IN_PERSON']).default('TELEHEALTH'),
   })
   .refine((val) => new Date(val.endAt) > new Date(val.startAt), {
     path: ['endAt'],
@@ -52,6 +53,10 @@ export const addAppointmentNoteBodySchema = z.object({
   recommendation: z.string().trim().max(1000).optional(),
 });
 
+export const completeAppointmentBodySchema = z.object({
+  note: addAppointmentNoteBodySchema.optional(),
+}).optional();
+
 export const AppointmentSchema = z.object({
   id: z.string().uuid(),
   rangerId: z.string().uuid(),
@@ -59,6 +64,7 @@ export const AppointmentSchema = z.object({
   startAt: z.string(),
   endAt: z.string(),
   reason: z.string(),
+  mode: z.enum(['TELEHEALTH', 'IN_PERSON']),
   status: appointmentStatusSchema,
   cancelledByUserId: z.string().uuid().nullable(),
   cancellationReason: z.string().nullable(),

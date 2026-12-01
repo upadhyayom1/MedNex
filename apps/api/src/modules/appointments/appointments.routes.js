@@ -15,6 +15,7 @@ import {
   appointmentIdParamsSchema,
   bookAppointmentBodySchema,
   cancelAppointmentBodySchema,
+  completeAppointmentBodySchema,
   listAppointmentsQuerySchema,
   rescheduleAppointmentBodySchema,
 } from './appointments.schema.js';
@@ -106,7 +107,7 @@ openApiRegistry.registerPath({
   tags: ['Appointments'],
   summary: 'Mark confirmed appointment completed after start time (Doctor only)',
   security: [{ BearerAuth: [] }],
-  request: { params: appointmentIdParamsSchema },
+  request: { params: appointmentIdParamsSchema, body: { content: { 'application/json': { schema: completeAppointmentBodySchema } } } },
   responses: { 200: { description: 'Appointment completed' } },
 });
 
@@ -161,7 +162,7 @@ appointmentsRouter.post(
 appointmentsRouter.post(
   '/:id/complete',
   requireVerifiedDoctor,
-  validate({ params: appointmentIdParamsSchema }),
+  validate({ params: appointmentIdParamsSchema, body: completeAppointmentBodySchema }),
   controller.completeAppointment,
 );
 appointmentsRouter.post(

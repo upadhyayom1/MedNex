@@ -35,6 +35,8 @@ function mapOccurrence(occ) {
           route: occ.capsule.route,
         }
       : {}),
+    quantityPerDose: occ.schedule?.quantityPerDose,
+    snoozedUntil: occ.reminders?.find((reminder) => reminder.type === 'SNOOZED' && reminder.state === 'PENDING')?.plannedAt.toISOString(),
     scheduleId: occ.scheduleId,
     scheduleVersion: occ.scheduleVersion,
     dueAt: occ.dueAt.toISOString(),

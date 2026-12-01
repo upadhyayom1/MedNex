@@ -25,6 +25,7 @@ export const createSymptomBodySchema = z
     startedAt: z.string().datetime({ offset: true }),
     endedAt: z.string().datetime({ offset: true }).optional(),
     notes: z.string().trim().max(1000).optional(),
+    reportedDuration: z.string().trim().min(1).max(160).optional(),
     measuredValues: measuredValuesSchema,
   })
   .refine((val) => !val.endedAt || new Date(val.endedAt) >= new Date(val.startedAt), {

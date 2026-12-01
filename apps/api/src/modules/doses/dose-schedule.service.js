@@ -15,7 +15,7 @@ export class DoseScheduleService {
       throw AppError.validation('Invalid IANA timezone');
     }
 
-    if (!input.localTimes || input.localTimes.length === 0) {
+    if (input.recurrenceType !== 'AS_NEEDED' && !input.localTimes?.length) {
       throw AppError.unprocessable('At least one local time is required');
     }
 
@@ -32,7 +32,7 @@ export class DoseScheduleService {
   }
 
   calculateOccurrences(params) {
-    return calculateScheduleOccurrences(params);
+    return params.recurrenceType === 'AS_NEEDED' ? [] : calculateScheduleOccurrences(params);
   }
 
   async cancelFutureJobs({ capsuleId, fromUtc, tx = prisma }) {
@@ -158,6 +158,8 @@ export class DoseScheduleService {
       },
       orderBy: { dueAt: 'asc' },
     });
+
+    if (capsule.reminderEnabled === false) return materialized;
 
     const now = new Date();
     const reminderRows = materialized

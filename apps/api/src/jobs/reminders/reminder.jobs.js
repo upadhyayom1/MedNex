@@ -141,7 +141,7 @@ export async function processReminderDelivery(
     reminderType: reminder.type,
   });
 
-  let allowPush = reminder.channel === 'WEB_PUSH' || reminder.channel === 'BOTH';
+  let allowPush = prefs.channels.includes('WEB_PUSH') && (reminder.channel === 'WEB_PUSH' || reminder.channel === 'BOTH');
 
   if (inQuietHours) {
     const quietEnd = getQuietHoursEndUtc({

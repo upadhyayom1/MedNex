@@ -10,8 +10,8 @@ const timezoneSchema = z.string().min(1).max(100).refine(isValidIanaTimezone, 'I
 export const scheduleInputSchema = z
   .object({
     timezone: timezoneSchema.optional(),
-    localTimes: z.array(localTimeSchema).min(1).max(12),
-    recurrenceType: z.enum(['DAILY', 'WEEKLY', 'INTERVAL_DAYS']),
+    localTimes: z.array(localTimeSchema).max(12),
+    recurrenceType: z.enum(['DAILY', 'WEEKLY', 'INTERVAL_DAYS', 'AS_NEEDED']),
     daysOfWeek: z.array(z.number().int().min(0).max(6)).optional(),
     intervalDays: z.number().int().min(1).max(365).optional(),
     quantityPerDose: z.number().positive().max(100).default(1),
@@ -19,6 +19,9 @@ export const scheduleInputSchema = z
     effectiveTo: z.string().datetime({ offset: true }).optional(),
   })
   .superRefine((val, ctx) => {
+    if (val.recurrenceType !== 'AS_NEEDED' && val.localTimes.length === 0) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['localTimes'], message: 'At least one local time is required' });
+    }
     if (val.recurrenceType === 'WEEKLY' && (!val.daysOfWeek || val.daysOfWeek.length === 0)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -45,6 +48,8 @@ export const createCapsuleBodySchema = z
     notes: z.string().trim().max(1000).optional(),
     startDate: localDateSchema,
     endDate: localDateSchema.optional(),
+    prescribingDoctorName: z.string().trim().min(1).max(120).optional(),
+    reminderEnabled: z.boolean().default(true),
     prescribingDoctorId: z.string().uuid().optional(),
     schedule: scheduleInputSchema,
   })

@@ -20,6 +20,8 @@ export class DosesRepository {
         capsule: {
           select: { id: true, name: true, strength: true, unit: true, route: true },
         },
+        schedule: { select: { quantityPerDose: true } },
+        reminders: { where: { type: 'SNOOZED', state: 'PENDING' }, orderBy: { plannedAt: 'desc' }, take: 1 },
         predictions: {
           orderBy: { predictedAt: 'desc' },
           take: 1,
@@ -48,6 +50,8 @@ export class DosesRepository {
     return prisma.doseOccurrence.findMany({
       where,
       include: {
+        schedule: { select: { quantityPerDose: true } },
+        reminders: { where: { type: 'SNOOZED', state: 'PENDING' }, orderBy: { plannedAt: 'desc' }, take: 1 },
         capsule: {
           select: { id: true, name: true, strength: true, unit: true, route: true },
         },

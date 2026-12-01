@@ -94,6 +94,13 @@ export class SymptomsRepository {
     });
   }
 
+  async findAssessmentsForEntries(rangerId, entryIds) {
+    return prisma.symptomAssessment.findMany({
+      where: { rangerId, entryIds: { hasSome: entryIds } },
+      orderBy: [{ generatedAt: 'desc' }, { id: 'desc' }],
+    });
+  }
+
   async getRangerAgeBand(rangerId) {
     const profile = await prisma.rangerProfile.findUnique({
       where: { userId: rangerId },

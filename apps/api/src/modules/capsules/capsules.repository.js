@@ -27,7 +27,7 @@ export class CapsulesRepository {
   async list({ rangerId, status, q, limit, cursor }) {
     const where = {
       rangerId,
-      deletedAt: null,
+      ...(status === 'ARCHIVED' ? {} : { deletedAt: null }),
       ...(status ? { status } : {}),
       ...(q ? { name: { contains: q, mode: 'insensitive' } } : {}),
     };

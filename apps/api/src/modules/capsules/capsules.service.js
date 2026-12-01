@@ -51,6 +51,8 @@ function mapCapsule(capsule) {
     endDate: capsule.endDate,
     status: capsule.status,
     prescribingDoctorId: capsule.prescribingDoctorId,
+    prescribingDoctorName: capsule.prescribingDoctorName,
+    reminderEnabled: capsule.reminderEnabled,
     createdAt: capsule.createdAt.toISOString(),
     updatedAt: capsule.updatedAt.toISOString(),
     activeSchedule: mapSchedule(capsule.schedules?.[0] ?? null),
@@ -83,7 +85,7 @@ export class CapsuleService {
 
     const profile = await this.repo.getRangerPreferences(rangerId);
     const timezone = input.schedule.timezone ?? profile?.timezone ?? 'UTC';
-    const leadMinutes = Number(profile?.notificationPreferences?.leadMinutes) || 15;
+    const leadMinutes = profile?.notificationPreferences?.leadMinutes ?? 15;
     const effectiveFrom = input.schedule.effectiveFrom
       ? new Date(input.schedule.effectiveFrom)
       : new Date();
@@ -102,6 +104,8 @@ export class CapsuleService {
           endDate: input.endDate ?? null,
           status: 'ACTIVE',
           prescribingDoctorId: input.prescribingDoctorId ?? null,
+          prescribingDoctorName: input.prescribingDoctorName ?? null,
+          reminderEnabled: input.reminderEnabled,
         },
       });
 
@@ -344,7 +348,7 @@ export class CapsuleService {
     }
 
     const profile = await this.repo.getRangerPreferences(rangerId);
-    const leadMinutes = Number(profile?.notificationPreferences?.leadMinutes) || 15;
+    const leadMinutes = profile?.notificationPreferences?.leadMinutes ?? 15;
     const now = new Date();
 
     const result = await prisma.$transaction(async (tx) => {

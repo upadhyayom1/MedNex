@@ -18,6 +18,7 @@ function mapEntry(entry) {
     startedAt: entry.startedAt.toISOString(),
     endedAt: entry.endedAt ? entry.endedAt.toISOString() : null,
     notes: entry.notes,
+    reportedDuration: entry.reportedDuration,
     measuredValues: entry.measuredValues ?? null,
     createdAt: entry.createdAt.toISOString(),
     updatedAt: entry.updatedAt.toISOString(),
@@ -174,6 +175,7 @@ export class SymptomService {
       startedAt: new Date(input.startedAt),
       endedAt: input.endedAt ? new Date(input.endedAt) : null,
       notes: input.notes ?? null,
+      reportedDuration: input.reportedDuration ?? null,
       measuredValues: input.measuredValues ?? null,
     });
 
@@ -227,8 +229,20 @@ export class SymptomService {
       id: row.id,
     }));
 
+    const assessments = items.length ? await this.repo.findAssessmentsForEntries(
+      targetRangerId, items.map((item) => item.id),
+    ) : [];
+    const latest = new Map();
+    for (const assessment of assessments) {
+      for (const entryId of assessment.entryIds) {
+        if (!latest.has(entryId)) latest.set(entryId, assessment);
+      }
+    }
     return {
-      items: items.map(mapEntry),
+      items: items.map((entry) => ({
+        ...mapEntry(entry),
+        ...(latest.has(entry.id) ? { assessment: mapAssessment(latest.get(entry.id)) } : {}),
+      })),
       nextCursor,
     };
   }

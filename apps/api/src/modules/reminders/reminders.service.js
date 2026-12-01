@@ -100,6 +100,7 @@ export class ReminderService {
     }
 
     const updatedPrefs = {
+      ...(profile.notificationPreferences ?? {}),
       leadMinutes: input.leadMinutes,
       quietHoursStart: input.quietHoursStart,
       quietHoursEnd: input.quietHoursEnd,

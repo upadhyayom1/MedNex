@@ -4,16 +4,28 @@ import { ArrowLeft, Bot, Pause, Pill, Play } from 'lucide-react';
 import { useAppData } from '@/context/AppDataContext';
 import { StatusBadge, doseStatusBadgeProps } from '@/components/common/StatusBadge';
 import { formatInTimezone } from '@/utils/date';
+import { capsuleService } from '@/services/api';
+import { useAuth } from '@/context/AuthContext';
+import { useQuery } from '@tanstack/react-query';
 
 export const CapsuleDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
-  const { capsules, doses, updateCapsuleStatus } = useAppData();
+  const { user, isDemoSession } = useAuth();
+  const { capsules, doses, isHydrating, updateCapsuleStatus } = useAppData();
 
   const capsule = capsules.find((c) => c.id === id);
+  const { data: history } = useQuery({
+    queryKey: ['health', user?.id, 'capsule-history', id], enabled: Boolean(capsule && !isDemoSession),
+    queryFn: () => capsuleService.getHistory(id!),
+  });
+  const { data: explanation } = useQuery({
+    queryKey: ['health', user?.id, 'capsule-explanation', id], enabled: Boolean(capsule && capsule.status !== 'ARCHIVED' && !isDemoSession),
+    queryFn: () => capsuleService.getExplanation(id!),
+  });
   if (!capsule) {
     return (
       <div className="med-card rounded-2xl p-8 text-center">
-        <p className="text-sm text-[#666666]">Power Capsule not found.</p>
+        <p className="text-sm text-[#666666]">{isHydrating ? 'Loading Power Capsule…' : 'Power Capsule not found.'}</p>
         <Link to="/capsules" className="mt-3 inline-block text-xs font-semibold text-[#07858A] hover:underline">
           ← Back to Power Capsules
         </Link>
@@ -21,7 +33,9 @@ export const CapsuleDetailPage: React.FC = () => {
     );
   }
 
-  const capsuleDoses = doses.filter((d) => d.capsuleId === capsule.id);
+  const capsuleDoses = history ?? doses.filter((d) => d.capsuleId === capsule.id);
+  const resolved = capsuleDoses.filter((d) => d.status === 'TAKEN' || d.status === 'MISSED');
+  const adherence = capsule.adherenceRate ?? (resolved.length ? Math.round(100 * resolved.filter((d) => d.status === 'TAKEN').length / resolved.length) : null);
 
   return (
     <div className="space-y-6 max-w-4xl">
@@ -63,7 +77,7 @@ export const CapsuleDetailPage: React.FC = () => {
               >
                 <Pause className="h-3.5 w-3.5" /> Pause Schedule
               </button>
-            ) : (
+            ) : capsule.status === 'PAUSED' ? (
               <button
                 type="button"
                 onClick={() => updateCapsuleStatus(capsule.id, 'resume')}
@@ -71,7 +85,7 @@ export const CapsuleDetailPage: React.FC = () => {
               >
                 <Play className="h-3.5 w-3.5" /> Resume Schedule
               </button>
-            )}
+            ) : null}
           </div>
         </div>
 
@@ -81,7 +95,7 @@ export const CapsuleDetailPage: React.FC = () => {
               Schedule & Timezone
             </p>
             <p className="mt-1.5 font-semibold text-[#171717]">
-              {capsule.frequency.replace('_', ' ')} at {capsule.doseTimes.join(', ')}
+              {capsule.frequency.replace('_', ' ')}{capsule.doseTimes.length ? ` at ${capsule.doseTimes.join(', ')}` : ''}
             </p>
             <p className="mt-0.5 text-[#666666]">{capsule.timezone}</p>
           </div>
@@ -90,7 +104,7 @@ export const CapsuleDetailPage: React.FC = () => {
               Adherence Rate
             </p>
             <p className="mt-1.5 font-serif-editorial text-2xl font-semibold text-[#07858A]">
-              {capsule.adherenceRate}%
+              {adherence == null ? '—' : `${adherence}%`}
             </p>
             <p className="mt-0.5 text-[#666666]">
               Prescribed by {capsule.prescribingDoctor || 'Self-managed'}
@@ -113,7 +127,7 @@ export const CapsuleDetailPage: React.FC = () => {
             <span>Plain-Language Medication Summary</span>
           </div>
           <p className="text-sm text-[#666666] leading-relaxed">
-            {capsule.aiExplanation || 'No plain-language summary available yet.'}
+            {explanation ?? capsule.aiExplanation ?? 'No plain-language summary available yet.'}
           </p>
           <p className="text-[11px] text-[#666666]">
             Informational overview only. Never alter your dosage or timing without consulting your clinician.

@@ -31,27 +31,32 @@ import { StatCard } from '@/components/common/StatCard';
 import { doseStatusBadgeProps, StatusBadge } from '@/components/common/StatusBadge';
 import { WellnessGauge } from '@/components/dashboard/WellnessGauge';
 import { OrbitalBiometricCard } from '@/components/dashboard/OrbitalBiometricCard';
-import { SYMPTOM_TREND_CHART, WEEKLY_ADHERENCE_CHART } from '@/store/demoStore';
+import { dashboardService, insightsService } from '@/services/api';
+import { useQuery } from '@tanstack/react-query';
 import { formatInTimezone, formatTimeOnly } from '@/utils/date';
 import { format } from 'date-fns';
 
 export const DashboardPage: React.FC = () => {
   const { user } = useAuth();
-  const { doses, predictions, symptoms, appointments, updateDoseStatus } = useAppData();
+  const { todayDoses: doses, predictions, symptoms, appointments, updateDoseStatus } = useAppData();
   const navigate = useNavigate();
+  const { data: wellness } = useQuery({ queryKey: ['health', user?.id, 'wellness'], queryFn: dashboardService.getTodaySummary });
+  const { data: adherence } = useQuery({ queryKey: ['health', user?.id, 'adherence', 7], queryFn: () => dashboardService.getAdherence(7) });
+  const { data: symptomTrends } = useQuery({ queryKey: ['health', user?.id, 'symptoms', 7], queryFn: () => dashboardService.getSymptomTrends(7) });
+  const { data: tips } = useQuery({ queryKey: ['health', user?.id, 'tips'], queryFn: insightsService.getRoutineTips });
 
   const todayDoses = useMemo(() => doses.slice(0, 4), [doses]);
   const takenCount = useMemo(() => doses.filter((d) => d.status === 'TAKEN').length, [doses]);
   const missedCount = useMemo(() => doses.filter((d) => d.status === 'MISSED').length, [doses]);
   const adherencePct = useMemo(() => {
     const resolved = doses.filter((d) => d.status === 'TAKEN' || d.status === 'MISSED');
-    if (!resolved.length) return 100;
+    if (!resolved.length) return null;
     return Math.round((takenCount / resolved.length) * 100);
   }, [doses, takenCount]);
 
   const highRiskPred = predictions.find((p) => p.riskLevel === 'HIGH') || predictions[0];
   const upcomingAppointments = appointments.filter(
-    (a) => a.status === 'CONFIRMED' || a.status === 'PENDING'
+    (a) => (a.status === 'CONFIRMED' || a.status === 'PENDING') && Date.parse(a.dateTime) > Date.now()
   );
 
   return (
@@ -78,11 +83,11 @@ export const DashboardPage: React.FC = () => {
           <div className="flex flex-col items-start md:items-end gap-2 shrink-0">
             <div className="rounded-2xl border border-[#BBF7D0] bg-[#ECFDF5] px-4 py-3">
               <p className="text-[10px] font-bold uppercase tracking-wider text-[#15803D]">
-                Current Status • {user?.rangerId || 'RGR-01-RED'}
+                Current Status • {user?.rangerId}
               </p>
               <div className="mt-0.5 flex items-center gap-1.5 text-sm font-semibold text-[#171717]">
                 <ShieldCheck className="h-4 w-4 text-[#15803D]" />
-                <span>{user?.healthStatus === 'OPTIMAL' ? 'Steady & On Track' : user?.healthStatus}</span>
+                <span>{wellness?.score == null ? 'Insufficient data' : 'Routine score available'}</span>
               </div>
             </div>
           </div>
@@ -91,7 +96,7 @@ export const DashboardPage: React.FC = () => {
 
       {/* Top Metrics Row */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-        <StatCard label="Today's Capsules" value={todayDoses.length} subtext="Scheduled today" icon={Pill} accent="cyan" />
+        <StatCard label="Today's Capsules" value={doses.length} subtext="Scheduled today" icon={Pill} accent="cyan" />
         <StatCard label="Capsules Taken" value={takenCount} subtext="Logged on time" icon={Check} accent="success" />
         <StatCard
           label="Missed Doses"
@@ -100,7 +105,7 @@ export const DashboardPage: React.FC = () => {
           icon={AlertTriangle}
           accent={missedCount > 0 ? 'danger' : 'success'}
         />
-        <StatCard label="Adherence Rate" value={`${adherencePct}%`} subtext="Excludes upcoming" icon={TrendingUp} accent="blue" />
+        <StatCard label="Adherence Rate" value={adherencePct == null ? '—' : `${adherencePct}%`} subtext="Excludes upcoming" icon={TrendingUp} accent="blue" />
         <StatCard label="Wellness Score" value="88 / 100" subtext="Steady rhythm" icon={Activity} accent="cyan" />
       </section>
 
@@ -201,7 +206,7 @@ export const DashboardPage: React.FC = () => {
               <div className="h-56 rounded-xl border border-[#E5E8E8] bg-[#FFFFFF] p-3">
                 <p className="mb-2 text-xs font-semibold text-[#666666]">Daily Adherence (%)</p>
                 <ResponsiveContainer width="100%" height="85%">
-                  <LineChart data={WEEKLY_ADHERENCE_CHART}>
+                  <LineChart data={adherence?.series ?? []}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#E5E8E8" />
                     <XAxis dataKey="day" stroke="#666666" fontSize={11} />
                     <YAxis domain={[0, 100]} stroke="#666666" fontSize={11} />
@@ -229,7 +234,7 @@ export const DashboardPage: React.FC = () => {
               <div className="h-56 rounded-xl border border-[#E5E8E8] bg-[#FFFFFF] p-3">
                 <p className="mb-2 text-xs font-semibold text-[#666666]">Taken vs. Missed Doses</p>
                 <ResponsiveContainer width="100%" height="85%">
-                  <BarChart data={WEEKLY_ADHERENCE_CHART}>
+                  <BarChart data={adherence?.series ?? []}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#E5E8E8" />
                     <XAxis dataKey="day" stroke="#666666" fontSize={11} />
                     <YAxis stroke="#666666" fontSize={11} />
@@ -267,7 +272,7 @@ export const DashboardPage: React.FC = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-center">
               <div className="h-40 rounded-xl border border-[#E5E8E8] bg-[#FFFFFF] p-3">
                 <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={SYMPTOM_TREND_CHART}>
+                  <LineChart data={symptomTrends?.series ?? []}>
                     <XAxis dataKey="date" stroke="#666666" fontSize={10} />
                     <YAxis domain={[0, 10]} stroke="#666666" fontSize={10} />
                     <Tooltip
@@ -308,13 +313,9 @@ export const DashboardPage: React.FC = () => {
         {/* Right Editorial Rail (4 cols) */}
         <aside className="lg:col-span-4 space-y-6">
           <WellnessGauge
-            score={88}
-            status="Optimal"
-            components={[
-              { label: 'Capsule Adherence', value: 91 },
-              { label: 'Schedule Consistency', value: 86 },
-              { label: 'Symptom Stability', value: 87 },
-            ]}
+            score={wellness?.score ?? null}
+            status={wellness?.score == null ? 'Insufficient data' : 'Routine indicator'}
+            components={wellness?.components ?? []}
           />
 
           {/* Advisory Missed-Dose Watch */}
@@ -405,8 +406,7 @@ export const DashboardPage: React.FC = () => {
               </h3>
             </div>
             <p className="text-xs leading-relaxed text-[#666666]">
-              Morning capsule adherence is 96%. Adding a 15-minute pre-dose alert can help keep
-              evening routines steady.
+              {tips?.[0] ?? 'Routine suggestions will appear when available.'}
             </p>
             <div className="grid grid-cols-2 gap-2">
               <button

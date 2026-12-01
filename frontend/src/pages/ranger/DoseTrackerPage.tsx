@@ -4,6 +4,7 @@ import { useAppData } from '@/context/AppDataContext';
 import { DoseStatus } from '@/types';
 import { doseStatusBadgeProps, StatusBadge } from '@/components/common/StatusBadge';
 import { formatInTimezone, formatTimeOnly } from '@/utils/date';
+import { addDays, startOfWeek, isSameDay, format } from 'date-fns';
 
 type FilterTab = 'ALL' | 'UPCOMING' | 'OVERDUE' | 'TAKEN' | 'MISSED';
 
@@ -14,7 +15,7 @@ export const DoseTrackerPage: React.FC = () => {
 
   const filtered = useMemo(() => {
     if (filter === 'ALL') return doses;
-    return doses.filter((d) => d.status === filter);
+    return doses.filter((d) => d.status === filter || (filter === 'UPCOMING' && d.status === 'SNOOZED'));
   }, [doses, filter]);
 
   const counts = useMemo(
@@ -28,7 +29,17 @@ export const DoseTrackerPage: React.FC = () => {
     [doses]
   );
 
-  const weekDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const weekStart = startOfWeek(new Date(), { weekStartsOn: 1 });
+  const weekDays = Array.from({ length: 7 }, (_, offset) => {
+    const day = addDays(weekStart, offset);
+    const items = doses.filter((dose) => isSameDay(day, new Date(dose.scheduledAt)));
+    return {
+      label: format(day, 'EEE'),
+      total: items.length,
+      taken: items.filter((dose) => dose.status === 'TAKEN').length,
+      missed: items.filter((dose) => dose.status === 'MISSED').length,
+    };
+  });
 
   return (
     <div className="space-y-6">
@@ -89,21 +100,21 @@ export const DoseTrackerPage: React.FC = () => {
             Weekly Completion Summary
           </h3>
           <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-3">
-            {weekDays.map((day, idx) => (
+            {weekDays.map((day) => (
               <div
-                key={day}
+                key={day.label}
                 className="rounded-xl border border-[#E5E8E8] bg-[#FFFFFF] p-3 text-center"
               >
-                <p className="text-xs font-semibold text-[#666666]">{day}</p>
+                <p className="text-xs font-semibold text-[#666666]">{day.label}</p>
                 <p className="mt-2 font-serif-editorial text-xl font-semibold text-[#171717]">
-                  {idx === 2 || idx === 4 ? '3/4' : '4/4'}
+                  {day.taken}/{day.total}
                 </p>
                 <span
                   className={`mt-1 inline-block text-[11px] font-semibold ${
-                    idx === 2 || idx === 4 ? 'text-[#B45309]' : 'text-[#15803D]'
+                    day.missed ? 'text-[#B45309]' : 'text-[#15803D]'
                   }`}
                 >
-                  {idx === 2 || idx === 4 ? '1 Missed' : '100%'}
+                  {day.missed ? `${day.missed} missed` : day.total ? `${Math.round(day.taken / day.total * 100)}%` : '—'}
                 </span>
               </div>
             ))}

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Activity, HeartPulse, Leaf, Moon, Sparkles } from 'lucide-react';
+import { useAuth } from '@/context/AuthContext';
 import { MorningWellnessIllustration } from '@/components/common/EditorialIllustrations';
 
 type TopicKey = 'sleep' | 'recovery' | 'activity' | 'stress' | 'adherence';
@@ -57,14 +58,22 @@ const TOPICS: Record<
   },
 };
 
-export const OrbitalBiometricCard: React.FC<{ adherencePct?: number }> = ({
-  adherencePct = 91,
+export const OrbitalBiometricCard: React.FC<{ adherencePct: number | null }> = ({
+  adherencePct,
 }) => {
+  const { isDemoSession } = useAuth();
   const [activeKey, setActiveKey] = useState<TopicKey>('adherence');
-  const active =
+  const topic =
     activeKey === 'adherence'
-      ? { ...TOPICS.adherence, metric: `${adherencePct}% on-time` }
+      ? { ...TOPICS.adherence, metric: adherencePct == null ? 'Insufficient data' : `${adherencePct}% today` }
       : TOPICS[activeKey];
+  const active = isDemoSession ? topic : {
+    ...topic,
+    metric: activeKey === 'adherence' ? topic.metric : 'No measurements',
+    title: topic.kicker,
+    summary: activeKey === 'adherence' ? 'Based on completed and missed doses recorded today.' : 'No measurements are connected for this topic.',
+    tip: activeKey === 'adherence' ? topic.tip : '',
+  };
 
   return (
     <section className="med-card rounded-xl p-5 sm:p-6 space-y-5">

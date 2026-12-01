@@ -1,3 +1,4 @@
+import { toast } from 'sonner';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
@@ -10,7 +11,8 @@ import { StatusBadge } from '@/components/common/StatusBadge';
 import { Modal } from '@/components/common/Modal';
 import { EmptyState } from '@/components/common/EmptyState';
 import { TIMEZONES } from '@/constants';
-import { formatInTimezone } from '@/utils/date';
+import { formatInTimezone, localDateInput } from '@/utils/date';
+import { useAuth } from '@/context/AuthContext';
 
 const capsuleSchema = z.object({
   name: z.string().min(2, 'Capsule name is required'),
@@ -22,7 +24,7 @@ const capsuleSchema = z.object({
   startDate: z.string().min(1, 'Start date is required'),
   endDate: z.string().optional(),
   frequency: z.enum(['DAILY', 'TWICE_DAILY', 'WEEKLY', 'AS_NEEDED']),
-  doseTime: z.string().min(1, 'Dose time is required'),
+  doseTime: z.string(),
   timezone: z.string().min(1),
   prescribingDoctor: z.string().optional(),
   reminderEnabled: z.boolean(),
@@ -31,6 +33,9 @@ const capsuleSchema = z.object({
 type CapsuleForm = z.infer<typeof capsuleSchema>;
 
 export const CapsulesPage: React.FC = () => {
+  const { user } = useAuth();
+  const timezone = user?.timezone ?? 'Asia/Kolkata';
+  const availableTimezones = [...new Set([timezone, ...TIMEZONES])];
   const { capsules, addCapsule, updateCapsuleStatus } = useAppData();
   const [searchParams, setSearchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState<CapsuleStatus>('ACTIVE');
@@ -48,6 +53,7 @@ export const CapsulesPage: React.FC = () => {
     register,
     handleSubmit,
     reset,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<CapsuleForm>({
     resolver: zodResolver(capsuleSchema),
@@ -57,11 +63,13 @@ export const CapsulesPage: React.FC = () => {
       route: 'Oral',
       frequency: 'DAILY',
       doseTime: '08:00',
-      startDate: new Date().toISOString().slice(0, 10),
-      timezone: 'Asia/Kolkata',
+      startDate: localDateInput(new Date(), timezone),
+      timezone,
       reminderEnabled: true,
     },
   });
+
+  const selectedFrequency = watch('frequency');
 
   const filtered = useMemo(() => {
     return capsules.filter(
@@ -73,11 +81,22 @@ export const CapsulesPage: React.FC = () => {
   }, [capsules, activeTab, search]);
 
   const onSubmit = async (values: CapsuleForm) => {
-    await addCapsule({
-      ...values,
-      doseTimes: [values.doseTime],
-      specificDays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
-    });
+    const doseTimes = values.frequency === 'AS_NEEDED' ? [] : values.doseTime.split(/[ ,]+/).filter(Boolean);
+    const expectedTimes = values.frequency === 'TWICE_DAILY' ? 2 : 1;
+    if (values.frequency !== 'AS_NEEDED' && (
+      new Set(doseTimes).size !== expectedTimes || doseTimes.length !== expectedTimes ||
+      doseTimes.some((time) => !/^([01]\d|2[0-3]):[0-5]\d$/.test(time))
+    )) {
+      toast.error(values.frequency === 'TWICE_DAILY' ? 'Enter two distinct dose times, such as 08:00, 20:00' : 'Enter a valid dose time');
+      return;
+    }
+    const startDay = new Intl.DateTimeFormat('en', { weekday: 'short', timeZone: 'UTC' }).format(new Date(values.startDate));
+    try {
+      await addCapsule({ ...values, doseTimes, specificDays: values.frequency === 'WEEKLY' ? [startDay] : [] });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Unable to save the capsule');
+      return;
+    }
     reset();
     setModalOpen(false);
     setActiveTab('ACTIVE');
@@ -188,7 +207,7 @@ export const CapsulesPage: React.FC = () => {
                 <div className="mt-4 space-y-1.5 border-t border-[#E5E8E8] pt-3 text-xs text-[#666666]">
                   <p>
                     <strong className="text-[#171717]">Schedule:</strong>{' '}
-                    {cap.frequency.replace('_', ' ')} ({cap.doseTimes.join(', ')})
+                    {cap.frequency.replaceAll('_', ' ')}{cap.doseTimes.length ? ` (${cap.doseTimes.join(', ')})` : ''}
                   </p>
                   {cap.nextScheduledDose && cap.status === 'ACTIVE' && (
                     <p>
@@ -335,7 +354,9 @@ export const CapsulesPage: React.FC = () => {
             <div>
               <label className="block text-xs font-semibold text-[#171717]">Dose Time</label>
               <input
-                type="time"
+                type={selectedFrequency === 'TWICE_DAILY' ? 'text' : 'time'}
+                placeholder="08:00, 20:00"
+                disabled={selectedFrequency === 'AS_NEEDED'}
                 {...register('doseTime')}
                 className="mt-1 w-full rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] px-3 py-2 text-sm text-[#171717]"
               />
@@ -346,7 +367,7 @@ export const CapsulesPage: React.FC = () => {
                 {...register('timezone')}
                 className="mt-1 w-full rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] px-3 py-2 text-sm text-[#171717]"
               >
-                {TIMEZONES.map((tz) => (
+                {availableTimezones.map((tz) => (
                   <option key={tz} value={tz}>
                     {tz}
                   </option>

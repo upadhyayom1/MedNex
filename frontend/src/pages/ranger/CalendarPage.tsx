@@ -1,8 +1,10 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   addDays,
   addMonths,
   endOfMonth,
+  endOfDay,
+  startOfDay,
   endOfWeek,
   format,
   isSameDay,
@@ -18,6 +20,9 @@ import { CalendarEvent, CalendarEventType } from '@/types';
 import { Modal } from '@/components/common/Modal';
 import { formatInTimezone } from '@/utils/date';
 import { toast } from 'sonner';
+import { useAuth } from '@/context/AuthContext';
+import { doseService } from '@/services/api';
+import { useQuery } from '@tanstack/react-query';
 
 const EVENT_COLORS: Record<CalendarEventType, string> = {
   CAPSULE: 'bg-[#E4F1F3] text-[#07858A] border-[#B6DCE0]',
@@ -27,7 +32,20 @@ const EVENT_COLORS: Record<CalendarEventType, string> = {
 };
 
 export const CalendarPage: React.FC = () => {
-  const { calendarEvents, googleCalendarConnected, setGoogleCalendarConnected } = useAppData();
+  const { user, isDemoSession } = useAuth();
+  const { calendarEvents: demoEvents, appointments, googleCalendarConnected, setGoogleCalendarConnected, syncGoogleCalendar, completeCalendarConnection } = useAppData();
+  const handledCallback = useRef(false);
+  useEffect(() => {
+    if (isDemoSession || handledCallback.current) return;
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get('code');
+    const state = params.get('state');
+    if (!code && !params.has('error')) return;
+    handledCallback.current = true;
+    window.history.replaceState(window.history.state, '', window.location.pathname);
+    if (code && state) void completeCalendarConnection(code, state);
+    else toast.error('Google Calendar authorization was declined.');
+  }, [completeCalendarConnection, isDemoSession]);
   const [view, setView] = useState<'month' | 'week' | 'day'>('month');
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null);
@@ -49,6 +67,24 @@ export const CalendarPage: React.FC = () => {
     return Array.from({ length: 7 }, (_, i) => addDays(start, i));
   }, [currentDate]);
 
+  const from = startOfDay(monthDays[0]).toISOString();
+  const to = endOfDay(monthDays[monthDays.length - 1]).toISOString();
+  const { data: calendarDoses = [] } = useQuery({
+    queryKey: ['health', user?.id, 'calendar', from, to],
+    enabled: !isDemoSession,
+    queryFn: () => doseService.list(from, to),
+  });
+  const calendarEvents: CalendarEvent[] = isDemoSession ? demoEvents : [
+    ...calendarDoses.map((dose): CalendarEvent => ({
+      id: dose.id, title: dose.capsuleName, type: dose.status === 'MISSED' ? 'MISSED_DOSE' : 'CAPSULE',
+      start: dose.scheduledAt, status: dose.status, editable: false, details: `${dose.dosage} • ${dose.strength}`,
+    })),
+    ...appointments.map((appointment): CalendarEvent => ({
+      id: appointment.id, title: appointment.doctorName, type: 'APPOINTMENT', start: appointment.dateTime,
+      end: appointment.endTime, status: appointment.status, editable: false, details: appointment.reason,
+    })),
+  ];
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#E5E8E8] pb-5">
@@ -65,12 +101,7 @@ export const CalendarPage: React.FC = () => {
         <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
-            onClick={() => {
-              setGoogleCalendarConnected(!googleCalendarConnected);
-              toast.success(
-                googleCalendarConnected ? 'Google Calendar disconnected' : 'Google Calendar synced'
-              );
-            }}
+            onClick={() => void (googleCalendarConnected ? syncGoogleCalendar() : setGoogleCalendarConnected(true))}
             className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold ${
               googleCalendarConnected
                 ? 'border-[#BBF7D0] bg-[#ECFDF5] text-[#15803D]'
@@ -82,7 +113,7 @@ export const CalendarPage: React.FC = () => {
             ) : (
               <RefreshCw className="h-3.5 w-3.5" />
             )}
-            {googleCalendarConnected ? 'Google Calendar Synced' : 'Connect Google Calendar'}
+            {googleCalendarConnected ? 'Sync Google Calendar' : 'Connect Google Calendar'}
           </button>
 
           <div className="inline-flex rounded-full border border-[#E5E8E8] bg-white p-1">
@@ -107,7 +138,7 @@ export const CalendarPage: React.FC = () => {
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => setCurrentDate((d) => subMonths(d, 1))}
+            onClick={() => setCurrentDate((d) => view === 'month' ? subMonths(d, 1) : addDays(d, view === 'week' ? -7 : -1))}
             className="rounded-full border border-[#E5E8E8] p-1.5 text-[#666666] hover:text-[#171717]"
             aria-label="Previous period"
           >
@@ -118,7 +149,7 @@ export const CalendarPage: React.FC = () => {
           </span>
           <button
             type="button"
-            onClick={() => setCurrentDate((d) => addMonths(d, 1))}
+            onClick={() => setCurrentDate((d) => view === 'month' ? addMonths(d, 1) : addDays(d, view === 'week' ? 7 : 1))}
             className="rounded-full border border-[#E5E8E8] p-1.5 text-[#666666] hover:text-[#171717]"
             aria-label="Next period"
           >

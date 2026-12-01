@@ -1,7 +1,7 @@
 import React from 'react';
 
 interface WellnessGaugeProps {
-  score: number;
+  score: number | null;
   status: string;
   components: { label: string; value: number }[];
 }
@@ -9,7 +9,7 @@ interface WellnessGaugeProps {
 export const WellnessGauge: React.FC<WellnessGaugeProps> = ({ score, status, components }) => {
   const radius = 54;
   const circumference = 2 * Math.PI * radius;
-  const clamped = Math.max(0, Math.min(100, score));
+  const clamped = Math.max(0, Math.min(100, score ?? 0));
   const strokeDashoffset = circumference - (clamped / 100) * circumference;
 
   return (
@@ -29,7 +29,7 @@ export const WellnessGauge: React.FC<WellnessGaugeProps> = ({ score, status, com
           <svg
             className="h-36 w-36 -rotate-90"
             viewBox="0 0 140 140"
-            aria-label={`Wellness score ${clamped} out of 100`}
+            aria-label={score === null ? 'Insufficient data for a wellness score' : `Wellness score ${clamped} out of 100`}
           >
             <circle cx="70" cy="70" r={radius} stroke="#E5E8E8" strokeWidth="10" fill="none" />
             <circle
@@ -46,7 +46,7 @@ export const WellnessGauge: React.FC<WellnessGaugeProps> = ({ score, status, com
             />
           </svg>
           <div className="absolute flex flex-col items-center">
-            <span className="text-3xl font-extrabold text-[#171717] tabular-nums">{clamped}</span>
+            <span className="text-3xl font-extrabold text-[#171717] tabular-nums">{score === null ? '—' : clamped}</span>
             <span className="text-[11px] font-medium text-[#666666]">out of 100</span>
           </div>
         </div>

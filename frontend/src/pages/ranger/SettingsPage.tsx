@@ -14,6 +14,7 @@ export const SettingsPage: React.FC = () => {
   const { user, isDemoSession, updateUser } = useAuth();
   const {
     careGrants,
+    exportHealthData,
     toggleCareGrant,
     updateCareGrantScopes,
     googleCalendarConnected,
@@ -23,7 +24,7 @@ export const SettingsPage: React.FC = () => {
   const [fullName, setFullName] = useState(user?.fullName || '');
   const [timezone, setTimezone] = useState(user?.timezone || 'Asia/Kolkata');
   const [leadMinutes, setLeadMinutes] = useState(
-    user?.notificationPreferences.leadTimeMinutes || 15
+    user?.notificationPreferences.leadTimeMinutes ?? 15
   );
   const [aiConsent, setAiConsent] = useState(user?.aiConsent ?? true);
   const [saving, setSaving] = useState(false);
@@ -39,16 +40,10 @@ export const SettingsPage: React.FC = () => {
           consentFlags: {
             assistantContextEnabled: aiConsent,
             predictionEnabled: aiConsent,
-            analyticsEnabled: true,
           },
         });
-        await reminderSettingsService.update({
-          leadMinutes,
-          quietHoursStart: user?.notificationPreferences.quietHoursStart || '23:00',
-          quietHoursEnd: user?.notificationPreferences.quietHoursEnd || '06:30',
-          channels: ['IN_APP', 'WEB_PUSH'],
-          revealMedicationNameInPush: false,
-        });
+        const settings = await reminderSettingsService.get();
+        await reminderSettingsService.update({ ...settings, leadMinutes });
       }
       updateUser({
         fullName,
@@ -182,12 +177,7 @@ export const SettingsPage: React.FC = () => {
         </div>
         <button
           type="button"
-          onClick={() => {
-            setGoogleCalendarConnected(!googleCalendarConnected);
-            toast.success(
-              googleCalendarConnected ? 'Google Calendar disconnected' : 'Google Calendar connected'
-            );
-          }}
+          onClick={() => void setGoogleCalendarConnected(!googleCalendarConnected)}
           className={`rounded-full border px-4 py-2 text-xs font-semibold ${
             googleCalendarConnected
               ? 'border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]'
@@ -278,7 +268,7 @@ export const SettingsPage: React.FC = () => {
         </div>
         <button
           type="button"
-          onClick={() => toast.success('Health data export queued')}
+          onClick={() => void exportHealthData()}
           className="rounded-full border border-[#D1D5DB] bg-[#FFFFFF] px-4 py-2 text-xs font-semibold text-[#171717] hover:border-[#07858A]"
         >
           Export My Data (JSON)

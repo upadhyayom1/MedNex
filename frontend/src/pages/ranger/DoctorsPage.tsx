@@ -120,9 +120,9 @@ export const DoctorsPage: React.FC = () => {
 
               <div className="mt-3 flex items-center gap-4 text-xs text-[#666666]">
                 <span className="flex items-center gap-1 font-semibold text-[#B45309]">
-                  <Star className="h-3.5 w-3.5 fill-current" /> {doc.rating}
+                  <Star className="h-3.5 w-3.5 fill-current" /> {doc.rating ?? '—'}
                 </span>
-                <span>{doc.experienceYears} years experience</span>
+                <span>{doc.experienceYears == null ? 'Experience unavailable' : `${doc.experienceYears} years experience`}</span>
               </div>
 
               <div className="mt-3 flex flex-wrap gap-1.5">

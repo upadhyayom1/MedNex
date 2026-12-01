@@ -1,3 +1,4 @@
+import { toast } from 'sonner';
 import React, { useState } from 'react';
 import { Bot, MessageSquarePlus, Send, ShieldAlert, Sparkles } from 'lucide-react';
 import { useAppData } from '@/context/AppDataContext';
@@ -14,19 +15,26 @@ export const AssistantPage: React.FC = () => {
 
   const handleSend = async (text?: string) => {
     const prompt = (text ?? input).trim();
-    if (!prompt || !activeConv) return;
-    if (!text) setInput('');
+    if (!prompt || typing) return;
     setTyping(true);
     try {
-      await sendAssistantMessage(activeConv.id, prompt);
+      const id = activeConv?.id ?? await createConversation();
+      setActiveId(id);
+      await sendAssistantMessage(id, prompt);
+      if (!text) setInput('');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Unable to send the message');
     } finally {
       setTyping(false);
     }
   };
 
   const handleNewChat = async () => {
-    const id = await createConversation();
-    setActiveId(id);
+    try {
+      setActiveId(await createConversation());
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Unable to start a chat');
+    }
   };
 
   return (

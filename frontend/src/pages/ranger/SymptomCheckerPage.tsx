@@ -1,3 +1,4 @@
+import { toast } from 'sonner';
 import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -7,7 +8,8 @@ import { COMMON_SYMPTOMS, MEDICAL_DISCLAIMER } from '@/constants';
 import { useAppData } from '@/context/AppDataContext';
 import { SymptomRecord } from '@/types';
 import { StatusBadge, urgencyBadgeProps } from '@/components/common/StatusBadge';
-import { formatInTimezone } from '@/utils/date';
+import { formatInTimezone, localDateInput } from '@/utils/date';
+import { useAuth } from '@/context/AuthContext';
 
 const symptomSchema = z.object({
   name: z.string().min(2, 'Symptom name is required'),
@@ -24,8 +26,10 @@ const symptomSchema = z.object({
 type SymptomForm = z.infer<typeof symptomSchema>;
 
 export const SymptomCheckerPage: React.FC = () => {
+  const { user } = useAuth();
   const { symptoms, logAndAssessSymptom } = useAppData();
-  const [latestResult, setLatestResult] = useState<SymptomRecord | null>(symptoms[0] || null);
+  const [selectedResult, setLatestResult] = useState<SymptomRecord | null>(null);
+  const latestResult = selectedResult ?? symptoms[0] ?? null;
 
   const {
     register,
@@ -39,7 +43,7 @@ export const SymptomCheckerPage: React.FC = () => {
     defaultValues: {
       category: 'General',
       severity: 4,
-      startDate: new Date().toISOString().slice(0, 10),
+      startDate: localDateInput(new Date(), user?.timezone),
       duration: '1 day',
     },
   });
@@ -59,12 +63,16 @@ export const SymptomCheckerPage: React.FC = () => {
         heartRate: values.heartRate || undefined,
         bloodPressure: values.bloodPressure || undefined,
       },
+    }).catch((error: unknown) => {
+      toast.error(error instanceof Error ? error.message : 'Unable to save the symptom');
+      return null;
     });
+    if (!record) return;
     setLatestResult(record);
     reset({
       category: 'General',
       severity: 4,
-      startDate: new Date().toISOString().slice(0, 10),
+      startDate: localDateInput(new Date(), user?.timezone),
       duration: '1 day',
     });
   };

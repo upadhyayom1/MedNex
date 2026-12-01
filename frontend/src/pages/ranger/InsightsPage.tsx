@@ -14,17 +14,31 @@ import {
   YAxis,
 } from 'recharts';
 import { Info, Sparkles, TrendingUp } from 'lucide-react';
-import { SYMPTOM_TREND_CHART, WEEKLY_ADHERENCE_CHART } from '@/store/demoStore';
+import { dashboardService, insightsService } from '@/services/api';
+import { useAuth } from '@/context/AuthContext';
+import { useAppData } from '@/context/AppDataContext';
+import { useQuery } from '@tanstack/react-query';
 import { StatCard } from '@/components/common/StatCard';
-
-const DOSE_BREAKDOWN = [
-  { name: 'Taken', value: 25, color: '#15803D' },
-  { name: 'Missed', value: 2, color: '#B91C1C' },
-  { name: 'Skipped', value: 1, color: '#9EB0A6' },
-];
 
 export const InsightsPage: React.FC = () => {
   const [range, setRange] = useState<'7D' | '30D' | '90D'>('7D');
+  const { user } = useAuth();
+  const { predictions } = useAppData();
+  const days = parseInt(range, 10);
+  const { data: adherence } = useQuery({ queryKey: ['health', user?.id, 'adherence', days], queryFn: () => dashboardService.getAdherence(days) });
+  const { data: symptomTrends } = useQuery({ queryKey: ['health', user?.id, 'symptoms', days], queryFn: () => dashboardService.getSymptomTrends(days) });
+  const { data: tips = [] } = useQuery({ queryKey: ['health', user?.id, 'tips'], queryFn: insightsService.getRoutineTips });
+  const summary = adherence?.summary;
+  const taken = summary?.takenCount ?? 0;
+  const missed = summary?.missedCount ?? 0;
+  const skipped = summary?.skippedCount ?? 0;
+  const total = taken + missed + skipped;
+  const breakdown = [
+    { name: 'Taken', value: taken, color: '#15803D' },
+    { name: 'Missed', value: missed, color: '#B91C1C' },
+    { name: 'Skipped', value: skipped, color: '#9EB0A6' },
+  ];
+  const risk = ['HIGH', 'MODERATE', 'LOW'].find((band) => predictions.some((prediction) => prediction.riskLevel === band));
 
   return (
     <div className="space-y-6">
@@ -56,10 +70,10 @@ export const InsightsPage: React.FC = () => {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard label="Weekly Adherence" value="91%" subtext="+4% vs prior period" icon={TrendingUp} accent="success" />
-        <StatCard label="Completed Doses" value="25 / 28" subtext="1 intentionally skipped" icon={TrendingUp} accent="cyan" />
-        <StatCard label="Avg Symptom Severity" value="3.8 / 10" subtext="Self-reported only" icon={Info} accent="warning" />
-        <StatCard label="Prediction Trend" value="Low → Mod" subtext="Evening window watch" icon={Sparkles} accent="blue" />
+        <StatCard label="Adherence" value={summary?.adherencePct == null ? '—' : `${summary.adherencePct}%`} subtext={`Last ${days} days`} icon={TrendingUp} accent="success" />
+        <StatCard label="Completed Doses" value={`${taken} / ${total}`} subtext={`${skipped} skipped`} icon={TrendingUp} accent="cyan" />
+        <StatCard label="Avg Symptom Severity" value={symptomTrends?.average == null ? '—' : `${symptomTrends.average.toFixed(1)} / 10`} subtext="Self-reported only" icon={Info} accent="warning" />
+        <StatCard label="Upcoming Prediction" value={risk ?? '—'} subtext="Highest upcoming risk"  icon={Sparkles} accent="blue" />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -72,7 +86,7 @@ export const InsightsPage: React.FC = () => {
           </p>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={WEEKLY_ADHERENCE_CHART}>
+              <LineChart data={adherence?.series ?? []}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#E5E8E8" />
                 <XAxis dataKey="day" stroke="#666666" fontSize={11} />
                 <YAxis domain={[0, 100]} stroke="#666666" fontSize={11} />
@@ -95,20 +109,20 @@ export const InsightsPage: React.FC = () => {
             <h3 className="font-serif-editorial text-xl font-semibold text-[#171717]">
               Dose Completion Mix
             </h3>
-            <p className="text-xs text-[#666666]">28 scheduled occurrences</p>
+            <p className="text-xs text-[#666666]">{total} resolved occurrences</p>
           </div>
           <div className="h-52">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
-                  data={DOSE_BREAKDOWN}
+                  data={breakdown}
                   dataKey="value"
                   nameKey="name"
                   innerRadius={48}
                   outerRadius={74}
                   paddingAngle={4}
                 >
-                  {DOSE_BREAKDOWN.map((entry) => (
+                  {breakdown.map((entry) => (
                     <Cell key={entry.name} fill={entry.color} />
                   ))}
                 </Pie>
@@ -117,7 +131,7 @@ export const InsightsPage: React.FC = () => {
             </ResponsiveContainer>
           </div>
           <div className="flex justify-around text-xs font-semibold">
-            {DOSE_BREAKDOWN.map((d) => (
+            {breakdown.map((d) => (
               <div key={d.name} className="flex items-center gap-1.5">
                 <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: d.color }} />
                 <span className="text-[#666666]">
@@ -139,7 +153,7 @@ export const InsightsPage: React.FC = () => {
           </p>
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={SYMPTOM_TREND_CHART}>
+              <BarChart data={symptomTrends?.series ?? []}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#E5E8E8" />
                 <XAxis dataKey="date" stroke="#666666" fontSize={11} />
                 <YAxis stroke="#666666" fontSize={11} />
@@ -165,19 +179,9 @@ export const InsightsPage: React.FC = () => {
             </h3>
           </div>
           <ul className="space-y-3 text-xs text-[#666666] leading-relaxed">
-            <li className="rounded-xl border border-[#E5E8E8] bg-white p-3.5">
-              <strong className="text-[#171717]">Stabilize Evening Timing: </strong>
-              Missed doses occur most often after 9:00 PM. A 15-minute lead alert can help keep
-              Chrono-Mag 400 consistent.
-            </li>
-            <li className="rounded-xl border border-[#E5E8E8] bg-white p-3.5">
-              <strong className="text-[#171717]">Keep Morning Anchors: </strong>
-              Morphin-D3 Complex reaches 96% adherence when paired with breakfast.
-            </li>
-            <li className="rounded-xl border border-[#E5E8E8] bg-white p-3.5">
-              <strong className="text-[#171717]">Share Before Your Visit: </strong>
-              Review your Care Grants in Settings before tomorrow’s consultation with Dr. Billy Cranston.
-            </li>
+            {(tips.length ? tips : ['Routine suggestions will appear when available.']).slice(0, 3).map((tip) => (
+              <li key={tip} className="rounded-xl border border-[#E5E8E8] bg-white p-3.5">{tip}</li>
+            ))}
           </ul>
         </div>
       </div>

@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { MapContainer, Marker, Popup, TileLayer } from 'react-leaflet';
+import React, { useEffect, useMemo, useState } from 'react';
+import { MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import { Hospital as HospitalIcon, LocateFixed, MapPin, Navigation, Phone, Search } from 'lucide-react';
 import { useAppData } from '@/context/AppDataContext';
@@ -14,6 +14,12 @@ const markerIcon = new L.Icon({
   iconAnchor: [12, 41],
   popupAnchor: [1, -34],
 });
+
+function MapCenter({ center }: { center: [number, number] }) {
+  const map = useMap();
+  useEffect(() => { map.setView(center, map.getZoom()); }, [center, map]);
+  return null;
+}
 
 export const HospitalsPage: React.FC = () => {
   const { hospitals, refreshNearbyHospitals } = useAppData();
@@ -46,14 +52,19 @@ export const HospitalsPage: React.FC = () => {
       async (pos) => {
         const { latitude, longitude } = pos.coords;
         setCenter([latitude, longitude]);
-        await refreshNearbyHospitals(latitude, longitude).catch(() => undefined);
-        setLocating(false);
-        toast.success('Updated nearby facilities for your area');
+        try {
+          await refreshNearbyHospitals(latitude, longitude);
+          toast.success('Updated nearby facilities for your area');
+        } catch (error) {
+          toast.error(error instanceof Error ? error.message : 'Unable to find nearby facilities');
+        } finally {
+          setLocating(false);
+        }
       },
       () => {
         setLocating(false);
         setLocationDenied(true);
-        toast.error('Location permission denied. Showing default sector facilities.');
+        toast.error('Location permission denied.');
       }
     );
   };
@@ -184,6 +195,7 @@ export const HospitalsPage: React.FC = () => {
             scrollWheelZoom={false}
             className="h-full w-full z-10"
           >
+            <MapCenter center={center} />
             <TileLayer
               attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
               url={

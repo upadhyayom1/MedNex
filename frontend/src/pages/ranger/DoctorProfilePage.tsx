@@ -1,3 +1,7 @@
+import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '@/context/AuthContext';
+import { doctorService } from '@/services/api';
+import { formatInTimezone } from '@/utils/date';
 import React from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, BadgeCheck, CalendarClock, MapPin, Star } from 'lucide-react';
@@ -6,14 +10,20 @@ import { StatusBadge } from '@/components/common/StatusBadge';
 
 export const DoctorProfilePage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
-  const { doctors } = useAppData();
+  const { doctors, isHydrating } = useAppData();
+  const { user, isDemoSession } = useAuth();
+  const { data: slots = [], isPending, isError } = useQuery({
+    queryKey: ['doctor-profile-slots', user?.id, id],
+    enabled: Boolean(id && !isDemoSession),
+    queryFn: () => doctorService.getSlots(id!),
+  });
   const navigate = useNavigate();
 
   const doctor = doctors.find((d) => d.id === id);
   if (!doctor) {
     return (
       <div className="med-card rounded-2xl p-8 text-center">
-        <p className="text-sm text-[#666666]">Doctor profile not found.</p>
+        <p className="text-sm text-[#666666]">{isHydrating ? 'Loading clinician…' : 'Doctor profile not found.'}</p>
         <Link to="/doctors" className="mt-3 inline-block text-xs font-semibold text-[#07858A] hover:underline">
           ← Back to Find a Doctor
         </Link>
@@ -61,9 +71,9 @@ export const DoctorProfilePage: React.FC = () => {
 
         <div className="flex flex-wrap items-center gap-6 text-xs text-[#666666]">
           <span className="flex items-center gap-1 text-[#B45309] font-semibold">
-            <Star className="h-4 w-4 fill-current" /> {doctor.rating} / 5.0 Rating
+            <Star className="h-4 w-4 fill-current" /> {doctor.rating == null ? 'Rating unavailable' : `${doctor.rating} / 5.0 Rating`}
           </span>
-          <span>{doctor.experienceYears} years clinical experience</span>
+          <span>{doctor.experienceYears == null ? 'Experience unavailable' : `${doctor.experienceYears} years clinical experience`}</span>
         </div>
 
         <div className="border-t border-[#E5E8E8] pt-5">
@@ -71,14 +81,17 @@ export const DoctorProfilePage: React.FC = () => {
             Available Consultation Windows
           </h3>
           <div className="flex flex-wrap gap-2">
-            {doctor.availableSlots.map((slot) => (
+            {!isDemoSession && !slots.length && (
+              <p className="text-xs text-[#666666]">{isPending ? 'Loading availability…' : isError ? 'Availability unavailable.' : 'No consultations available this week.'}</p>
+            )}
+            {(isDemoSession ? doctor.availableSlots : slots.slice(0, 12).map((slot) => slot.startAt)).map((slot) => (
               <button
                 key={slot}
                 type="button"
-                onClick={() => navigate(`/appointments?new=1&doctorId=${doctor.id}`)}
+                onClick={() => navigate(`/appointments?new=1&doctorId=${doctor.id}&slot=${encodeURIComponent(slot)}`)}
                 className="inline-flex items-center gap-1.5 rounded-full border border-[#B6DCE0] bg-[#E4F1F3] px-4 py-2 text-xs font-semibold text-[#07858A] hover:bg-[#07858A] hover:text-white transition-colors"
               >
-                <CalendarClock className="h-3.5 w-3.5" /> {slot}
+                <CalendarClock className="h-3.5 w-3.5" /> {isDemoSession ? slot : formatInTimezone(slot, user?.timezone)}
               </button>
             ))}
           </div>

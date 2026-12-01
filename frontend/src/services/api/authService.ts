@@ -1,4 +1,4 @@
-import { apiClient, IS_DEMO_MODE, setAuthTokens } from './client';
+import { apiClient, IS_DEMO_MODE, setAuthTokens, refreshSession } from './client';
 import { DEMO_USERS } from '@/store/demoStore';
 import { ApiEnvelope, User, UserRole } from '@/types';
 
@@ -69,7 +69,7 @@ function mapBackendUser(raw: BackendAuthResponse['user'], fallbackName?: string)
     doctorVerified: (profile.verificationStatus as string) === 'VERIFIED',
     specialization: (profile.specialization as string) || undefined,
     notificationPreferences: {
-      email: true,
+      email: Boolean(prefs.email ?? true),
       push: Array.isArray(prefs.channels) ? prefs.channels.includes('WEB_PUSH') : true,
       sms: false,
       quietHoursStart: (prefs.quietHoursStart as string) || '23:00',
@@ -88,9 +88,9 @@ export const authService = {
           password: payload.password,
           deviceName: 'Ranger Med-Core Web',
         });
-        const { user, tokens } = res.data.data;
-        setAuthTokens(tokens.accessToken, tokens.refreshToken);
-        const me = await authService.getMe();
+        const { user, tokens, sessionId } = res.data.data;
+        setAuthTokens(tokens.accessToken, tokens.refreshToken, { sessionId, remember: payload.rememberMe ?? false });
+        const me = await authService.getMe().catch(() => mapBackendUser(user));
         return {
           user: me || mapBackendUser(user),
           accessToken: tokens.accessToken,
@@ -122,12 +122,19 @@ export const authService = {
         displayName: payload.fullName,
         timezone: payload.timezone,
         birthYear: payload.birthYear,
+        notificationPreferences: { email: payload.notificationPreferences.email, channels: payload.notificationPreferences.push ? ['IN_APP', 'WEB_PUSH'] : ['IN_APP'] },
         deviceName: 'Ranger Med-Core Web',
       });
-      const { user, tokens } = res.data.data;
-      setAuthTokens(tokens.accessToken, tokens.refreshToken);
+      const { user, tokens, sessionId } = res.data.data;
+      setAuthTokens(tokens.accessToken, tokens.refreshToken, { sessionId, remember: false });
       return {
-        user: mapBackendUser(user, payload.fullName),
+        user: await authService.getMe().catch(() => mapBackendUser({
+          ...user,
+          profile: {
+            displayName: payload.fullName, timezone: payload.timezone,
+            notificationPreferences: { email: payload.notificationPreferences.email, channels: payload.notificationPreferences.push ? ['WEB_PUSH'] : ['IN_APP'] },
+          },
+        })),
         accessToken: tokens.accessToken,
         isDemo: false,
       };
@@ -165,10 +172,12 @@ export const authService = {
         clinicCity: payload.city,
         deviceName: 'Ranger Med-Core Web',
       });
-      const { user, tokens } = res.data.data;
-      setAuthTokens(tokens.accessToken, tokens.refreshToken);
+      const { user, tokens, sessionId } = res.data.data;
+      setAuthTokens(tokens.accessToken, tokens.refreshToken, { sessionId, remember: false });
       return {
-        user: mapBackendUser(user, payload.fullName),
+        user: await authService.getMe().catch(() => mapBackendUser({
+          ...user, profile: { name: payload.fullName, specialization: payload.specialization, verificationStatus: 'UNVERIFIED' },
+        })),
         accessToken: tokens.accessToken,
         isDemo: false,
       };
@@ -190,13 +199,14 @@ export const authService = {
     return { user, accessToken: token, isDemo: true };
   },
 
-  async getMe(): Promise<User | null> {
-    try {
-      const res = await apiClient.get<ApiEnvelope<BackendAuthResponse['user']>>('/users/me');
-      return mapBackendUser(res.data.data);
-    } catch {
-      return null;
-    }
+  async restoreSession(): Promise<User> {
+    await refreshSession();
+    return authService.getMe();
+  },
+
+  async getMe(): Promise<User> {
+    const res = await apiClient.get<ApiEnvelope<BackendAuthResponse['user']>>('/users/me');
+    return mapBackendUser(res.data.data);
   },
 
   async updateMe(patch: Record<string, unknown>): Promise<User | null> {
@@ -221,6 +231,11 @@ export const authService = {
       email,
     });
     return res.data.data;
+  },
+
+  async resetPassword(token: string, password: string): Promise<void> {
+    await apiClient.post('/auth/reset-password', { token, password });
+    setAuthTokens(null, null);
   },
 
   async logout(): Promise<void> {

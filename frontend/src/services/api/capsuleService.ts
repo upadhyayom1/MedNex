@@ -1,4 +1,5 @@
-import { apiClient, IS_DEMO_MODE } from './client';
+import { BackendDose, mapDose } from './doseService';
+import { apiClient, getPaged, IS_DEMO_MODE } from './client';
 import { INITIAL_CAPSULES } from '@/store/demoStore';
 import { ApiEnvelope, PowerCapsule } from '@/types';
 
@@ -14,16 +15,22 @@ interface BackendCapsule {
   endDate: string | null;
   status: 'ACTIVE' | 'PAUSED' | 'ARCHIVED';
   prescribingDoctorId: string | null;
-  schedules?: Array<{
+  prescribingDoctorName: string | null;
+  reminderEnabled: boolean;
+  nextDoses?: { dueAt: string }[];
+  activeSchedule: {
     timezone: string;
     localTimes: string[];
-    recurrenceType: 'DAILY' | 'WEEKLY' | 'INTERVAL_DAYS';
+    recurrenceType: 'DAILY' | 'WEEKLY' | 'INTERVAL_DAYS' | 'AS_NEEDED';
+    daysOfWeek: number[];
     quantityPerDose: number;
-  }>;
+  } | null;
 }
 
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
 function mapCapsule(raw: BackendCapsule): PowerCapsule {
-  const activeSchedule = raw.schedules?.[0];
+  const activeSchedule = raw.activeSchedule;
   return {
     id: raw.id,
     name: raw.name,
@@ -35,50 +42,49 @@ function mapCapsule(raw: BackendCapsule): PowerCapsule {
     startDate: raw.startDate.slice(0, 10),
     endDate: raw.endDate ? raw.endDate.slice(0, 10) : undefined,
     frequency:
-      activeSchedule?.recurrenceType === 'WEEKLY'
-        ? 'WEEKLY'
+      activeSchedule?.recurrenceType === 'AS_NEEDED' || activeSchedule?.recurrenceType === 'WEEKLY'
+        ? activeSchedule.recurrenceType
         : activeSchedule?.localTimes && activeSchedule.localTimes.length > 1
         ? 'TWICE_DAILY'
         : 'DAILY',
-    specificDays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
-    doseTimes: activeSchedule?.localTimes || ['08:00'],
+    specificDays: activeSchedule?.daysOfWeek.map((day) => WEEKDAYS[day]) ?? [],
+    doseTimes: activeSchedule?.localTimes ?? [],
     timezone: activeSchedule?.timezone || 'UTC',
-    reminderEnabled: true,
+    reminderEnabled: raw.reminderEnabled,
+    prescribingDoctor: raw.prescribingDoctorName ?? undefined,
+    nextScheduledDose: raw.nextDoses?.[0]?.dueAt,
     status: raw.status,
-    adherenceRate: 95,
+
   };
 }
 
 export const capsuleService = {
   async list(): Promise<PowerCapsule[]> {
     try {
-      const res = await apiClient.get<ApiEnvelope<BackendCapsule[]>>('/capsules');
-      return res.data.data.map(mapCapsule);
+      const groups = await Promise.all([getPaged<BackendCapsule>('/capsules'), getPaged<BackendCapsule>('/capsules', { status: 'ARCHIVED' })]);
+      return [...new Map(groups.flat().map((item) => [item.id, item])).values()].map(mapCapsule);
     } catch (err) {
       if (IS_DEMO_MODE) return [...INITIAL_CAPSULES];
       throw err;
     }
   },
 
-  async getById(id: string): Promise<PowerCapsule | undefined> {
-    try {
-      const res = await apiClient.get<ApiEnvelope<BackendCapsule>>(`/capsules/${id}`);
-      return mapCapsule(res.data.data);
-    } catch {
-      if (IS_DEMO_MODE) return INITIAL_CAPSULES.find((c) => c.id === id);
-      return undefined;
-    }
+  async getHistory(id: string) {
+    const occurrences: BackendDose[] = [];
+    let cursor: string | null | undefined;
+    do {
+      const { data }: { data: ApiEnvelope<{ occurrences: BackendDose[] }> } = await apiClient.get<ApiEnvelope<{ occurrences: BackendDose[] }>>(`/capsules/${id}/history`, {
+        params: { limit: 100, cursor },
+      });
+      occurrences.push(...data.data.occurrences);
+      cursor = data.meta.nextCursor;
+    } while (cursor);
+    return occurrences.map(mapDose);
   },
 
-  async getExplanation(id: string): Promise<string | undefined> {
-    try {
-      const res = await apiClient.get<ApiEnvelope<{ explanation?: string; summary?: string }>>(
-        `/capsules/${id}/explanation`
-      );
-      return res.data.data.explanation || res.data.data.summary;
-    } catch {
-      return undefined;
-    }
+  async getExplanation(id: string): Promise<string | null> {
+    const { data } = await apiClient.get<ApiEnvelope<{ plainLanguageExplanation: string }>>(`/capsules/${id}/explanation`);
+    return data.data.plainLanguageExplanation ?? null;
   },
 
   async create(payload: Partial<PowerCapsule>): Promise<PowerCapsule> {
@@ -91,11 +97,13 @@ export const capsuleService = {
         route: (payload.route || 'ORAL').toUpperCase(),
         startDate: payload.startDate || new Date().toISOString().slice(0, 10),
         endDate: payload.endDate || undefined,
+        prescribingDoctorName: payload.prescribingDoctor?.trim() || undefined,
+        reminderEnabled: payload.reminderEnabled,
         schedule: {
           timezone: payload.timezone || 'UTC',
-          localTimes: payload.doseTimes?.length ? payload.doseTimes : ['08:00'],
-          recurrenceType: payload.frequency === 'WEEKLY' ? 'WEEKLY' : 'DAILY',
-          daysOfWeek: payload.frequency === 'WEEKLY' ? [1, 3, 5] : undefined,
+          localTimes: payload.doseTimes ?? [],
+          recurrenceType: payload.frequency === 'WEEKLY' || payload.frequency === 'AS_NEEDED' ? payload.frequency : 'DAILY',
+          daysOfWeek: payload.frequency === 'WEEKLY' ? payload.specificDays?.map((day) => WEEKDAYS.indexOf(day)) : undefined,
           quantityPerDose: payload.dosageQuantity || 1,
         },
       });

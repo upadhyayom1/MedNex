@@ -1,4 +1,4 @@
-import { apiClient, IS_DEMO_MODE } from './client';
+import { apiClient, getPaged, IS_DEMO_MODE } from './client';
 import { INITIAL_CONVERSATIONS } from '@/store/demoStore';
 import { ApiEnvelope, AssistantConversation, AssistantMessage } from '@/types';
 
@@ -19,18 +19,17 @@ interface BackendMessage {
 export const assistantService = {
   async listConversations(): Promise<AssistantConversation[]> {
     try {
-      const res = await apiClient.get<ApiEnvelope<BackendConversation[]>>('/assistant/conversations');
-      const convs = res.data.data;
+      const convs = await getPaged<BackendConversation>('/assistant/conversations');
       const hydrated = await Promise.all(
         convs.map(async (c) => {
-          const msgsRes = await apiClient.get<ApiEnvelope<BackendMessage[]>>(
+          const messages = await getPaged<BackendMessage>(
             `/assistant/conversations/${c.id}/messages`
           );
           return {
             id: c.id,
             title: c.title || 'Med-Core Consultation',
             updatedAt: c.updatedAt,
-            messages: msgsRes.data.data.map((m) => ({
+            messages: messages.map((m) => ({
               id: m.id,
               role: m.role === 'USER' ? ('user' as const) : ('assistant' as const),
               content: m.content,
@@ -75,20 +74,18 @@ export const assistantService = {
     };
   },
 
-  async sendMessage(conversationId: string, prompt: string): Promise<AssistantMessage> {
+  async sendMessage(conversationId: string, prompt: string): Promise<AssistantMessage[]> {
     try {
-      const res = await apiClient.post<
-        ApiEnvelope<{ assistantMessage?: BackendMessage; userMessage?: BackendMessage } | BackendMessage>
-      >(`/assistant/conversations/${conversationId}/messages`, { content: prompt });
-      const data = res.data.data;
-      const assistantMsg = 'assistantMessage' in data && data.assistantMessage ? data.assistantMessage : (data as BackendMessage);
-      return {
-        id: assistantMsg.id,
-        role: 'assistant',
-        content: assistantMsg.content,
-        timestamp: assistantMsg.createdAt || new Date().toISOString(),
-        safetyNotice: assistantMsg.safetyCategory || 'Informational guidance only.',
-      };
+      const { data } = await apiClient.post<ApiEnvelope<{ userMessage: BackendMessage; assistantMessage: BackendMessage }>>(
+        `/assistant/conversations/${conversationId}/messages`, { content: prompt }
+      );
+      return [data.data.userMessage, data.data.assistantMessage].map((message) => ({
+        id: message.id,
+        role: message.role === 'USER' ? 'user' : 'assistant',
+        content: message.content,
+        timestamp: message.createdAt,
+        safetyNotice: message.role === 'ASSISTANT' ? 'Informational guidance only.' : undefined,
+      }));
     } catch (err) {
       if (!IS_DEMO_MODE) throw err;
     }
@@ -111,12 +108,12 @@ export const assistantService = {
         'Weekly Health Summary:\n• Adherence: 91% (25 of 27 scheduled doses taken)\n• Wellness Score: 88/100 (Steady Rhythm)\n• Next Appointment: Dr. Billy Cranston (Telehealth, Tomorrow)';
     }
 
-    return {
+    return [{ id: `msg-user-${Date.now()}`, role: 'user', content: prompt, timestamp: new Date().toISOString() }, {
       id: `msg-${Date.now()}`,
       role: 'assistant',
       content: reply,
       timestamp: new Date().toISOString(),
       safetyNotice: 'Informational AI guidance only — not a medical diagnosis or prescription change.',
-    };
+    }];
   },
 };

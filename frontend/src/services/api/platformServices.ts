@@ -1,10 +1,10 @@
-import { apiClient, IS_DEMO_MODE } from './client';
+import { apiClient, getPaged, IS_DEMO_MODE } from './client';
+import { assistantService } from './assistantService';
 import {
   INITIAL_ADMIN_USERS,
   INITIAL_APPOINTMENTS,
   INITIAL_ASSIGNED_RANGERS,
   INITIAL_AUDIT_LOGS,
-  INITIAL_CALENDAR_EVENTS,
   INITIAL_CARE_GRANTS,
   INITIAL_DOCTORS,
   INITIAL_HOSPITALS,
@@ -18,7 +18,6 @@ import {
   AppNotification,
   AssignedRanger,
   AuditLogEntry,
-  CalendarEvent,
   CareGrant,
   CareGrantScope,
   DoctorProfile,
@@ -40,218 +39,231 @@ export const healthService = {
   },
 };
 
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+type Availability = { timezone: string | null; slotDurationMinutes: number; slots: { dayOfWeek: number; startTime: string; endTime: string }[] };
+export type AppointmentSlot = { startAt: string; endAt: string };
+type BackendDoctor = {
+  id: string; name: string; specialization: string; clinicName: string; clinicCity: string | null;
+};
+
 export const doctorService = {
   async list(): Promise<DoctorProfile[]> {
-    try {
-      const res = await apiClient.get<ApiEnvelope<Array<Record<string, unknown>>>>('/doctors');
-      return res.data.data.map((d) => ({
-        id: String(d.id),
-        fullName: String(d.name || d.fullName || 'Clinician'),
-        specialization: String(d.specialization || 'General Practice'),
-        clinicName: String(d.clinicName || 'Medical Center'),
-        location: String(d.clinicCity || d.location || ''),
-        verified: d.verificationStatus === 'VERIFIED' || Boolean(d.verified),
-        bio: String(d.bio || 'Board-certified clinician available via Ranger Med-Core.'),
-        experienceYears: Number(d.experienceYears || 8),
-        rating: Number(d.rating || 4.8),
-        availableSlots: Array.isArray(d.availableSlots)
-          ? (d.availableSlots as string[])
-          : ['Tomorrow 10:00 AM', 'Thu 02:00 PM'],
-        avatarInitials: String(d.name || d.fullName || 'DR')
-          .split(' ')
-          .map((p) => p[0])
-          .slice(0, 2)
-          .join(''),
-      }));
-    } catch (err) {
-      if (IS_DEMO_MODE) return [...INITIAL_DOCTORS];
-      throw err;
-    }
+    if (IS_DEMO_MODE) return INITIAL_DOCTORS;
+    return (await getPaged<BackendDoctor>('/doctors')).map((d) => ({
+      id: d.id,
+      fullName: d.name,
+      specialization: d.specialization,
+      clinicName: d.clinicName,
+      location: d.clinicCity ?? '',
+      verified: true,
+      bio: '',
+      availableSlots: [],
+      avatarInitials: d.name.split(' ').filter(Boolean).slice(0, 2).map((p) => p[0]).join(''),
+    }));
   },
 
   async getAssignedRangers(): Promise<AssignedRanger[]> {
-    if (IS_DEMO_MODE) return [...INITIAL_ASSIGNED_RANGERS];
-    return [];
+    if (IS_DEMO_MODE) return INITIAL_ASSIGNED_RANGERS;
+    const ids = await getPaged<{ id: string }>('/doctors/me/rangers');
+    const summaries = await Promise.all(ids.map(async ({ id }) => {
+      const { data } = await apiClient.get<ApiEnvelope<{
+        ranger: { id: string; displayName: string };
+        grantedScopes: CareGrantScope[];
+        sections: {
+          summary: { data: { adherence7d: { adherencePct: number | null }; wellnessScore: { overallScore: number | null } } | null };
+          symptoms: { data: { recentEntries: { id: string; symptomName: string; symptomCode: string | null; severity: number; startedAt: string; endedAt: string | null }[] } | null };
+          medications: { data: { capsules: Pick<import('@/types').PowerCapsule, 'id' | 'name' | 'strength' | 'status'>[] } | null };
+          appointments: { data: unknown[] | null };
+        };
+      }>>(`/doctors/me/rangers/${id}/summary`);
+      const { ranger, grantedScopes, sections } = data.data;
+      return {
+        id: ranger.id,
+        rangerId: `RAN-${ranger.id.slice(0, 6).toUpperCase()}`,
+        fullName: ranger.displayName,
+        scopes: grantedScopes,
+        adherenceRate: sections.summary.data?.adherence7d.adherencePct ?? undefined,
+        wellnessScore: sections.summary.data?.wellnessScore.overallScore ?? undefined,
+        recentSymptoms: sections.symptoms.data?.recentEntries.map((item) => ({
+          id: item.id, name: item.symptomName, category: item.symptomCode ?? 'General',
+          severity: item.severity, startDate: item.startedAt.slice(0, 10), createdAt: item.startedAt,
+          duration: item.endedAt ? 'Resolved' : 'Ongoing',
+        })),
+        sharedCapsules: sections.medications.data?.capsules,
+        appointmentsCount: sections.appointments.data?.length,
+      };
+    }));
+    return summaries;
   },
 
-  async getSharedRangerSummary(rangerId: string): Promise<Record<string, unknown> | null> {
-    try {
-      const res = await apiClient.get<ApiEnvelope<Record<string, unknown>>>(
-        `/doctors/me/rangers/${rangerId}/summary`
-      );
-      return res.data.data;
-    } catch {
-      return null;
-    }
+  async getSlots(id: string, params?: { from: string; to: string; timezone: string }): Promise<AppointmentSlot[]> {
+    if (IS_DEMO_MODE) return [];
+    const { data } = await apiClient.get<ApiEnvelope<{ slots: AppointmentSlot[] }>>(`/doctors/${id}/availability`, { params });
+    return data.data.slots;
   },
 
-  async updateAvailability(weeklySlots: unknown[]): Promise<void> {
-    try {
-      await apiClient.put('/doctors/me/availability', { slots: weeklySlots });
-    } catch (err) {
-      if (!IS_DEMO_MODE) throw err;
-    }
+  async getAvailability(): Promise<{ timezone: string; slotDurationMinutes: number; labels: string[] }> {
+    const { data } = await apiClient.get<ApiEnvelope<Availability>>('/doctors/me/availability');
+    const { timezone, slotDurationMinutes, slots } = data.data;
+    return { timezone: timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone, slotDurationMinutes, labels: slots.map((s) => `${WEEKDAYS[s.dayOfWeek]} ${s.startTime} - ${s.endTime}`) };
+  },
+
+  async updateAvailability(labels: string[], timezone: string, slotDurationMinutes: number): Promise<void> {
+    if (IS_DEMO_MODE) return;
+    const slots = labels.map((label) => {
+      const match = /^(Sun|Mon|Tue|Wed|Thu|Fri|Sat)[a-z]*\s+(\d{2}:\d{2})\s*[–-]\s*(\d{2}:\d{2})$/i.exec(label.trim());
+      if (!match) throw new Error('Enter an availability window like Mon 09:00 - 12:00');
+      return {
+        dayOfWeek: WEEKDAYS.findIndex((day) => day.toLowerCase() === match[1].toLowerCase()),
+        startTime: match[2],
+        endTime: match[3],
+      };
+    });
+    await apiClient.put('/doctors/me/availability', { timezone, slotDurationMinutes, slots });
+  },
+
+  async updateProfile(specialization: string): Promise<void> {
+    if (IS_DEMO_MODE) return;
+    await apiClient.patch('/doctors/me', { specialization });
   },
 };
 
+type BackendAppointment = {
+  id: string; doctorId: string; doctorName: string | null; specialization: string | null;
+  clinicName: string | null; rangerId: string; rangerDisplayName: string | null; startAt: string;
+  endAt: string; reason: string; status: 'REQUESTED' | 'NO_SHOW' | Exclude<Appointment['status'], 'PENDING'>;
+  mode: Appointment['mode']; notes?: { content: string }[];
+};
+
+function mapAppointment(a: BackendAppointment): Appointment {
+  const mode = a.mode ?? 'TELEHEALTH';
+  return {
+    id: a.id,
+    doctorId: a.doctorId,
+    doctorName: a.doctorName ?? 'Clinician',
+    specialization: a.specialization ?? 'Consultation',
+    rangerId: a.rangerId,
+    rangerName: a.rangerDisplayName ?? undefined,
+    dateTime: a.startAt,
+    endTime: a.endAt,
+    location: mode === 'IN_PERSON' ? a.clinicName ?? '' : 'Telehealth',
+    mode,
+    status: a.status === 'REQUESTED' ? 'PENDING' : a.status === 'NO_SHOW' ? 'CANCELLED' : a.status,
+    reason: a.reason,
+    notes: a.notes?.at(-1)?.content,
+  };
+}
+
 export const appointmentService = {
   async list(): Promise<Appointment[]> {
-    try {
-      const res = await apiClient.get<ApiEnvelope<Array<Record<string, unknown>>>>('/appointments');
-      return res.data.data.map((a) => ({
-        id: String(a.id),
-        doctorId: String(a.doctorId),
-        doctorName: String(a.doctorName || 'Assigned Clinician'),
-        specialization: String(a.specialization || 'Clinical Consultation'),
-        rangerId: a.rangerId ? String(a.rangerId) : undefined,
-        rangerName: a.rangerName ? String(a.rangerName) : undefined,
-        dateTime: String(a.startAt || a.dateTime),
-        location: String(a.location || 'Telehealth / Clinic'),
-        mode: (a.mode as 'IN_PERSON' | 'TELEHEALTH') || 'TELEHEALTH',
-        status: a.status === 'REQUESTED' ? 'PENDING' : (a.status as Appointment['status']),
-        reason: String(a.reason || ''),
-      }));
-    } catch (err) {
-      if (IS_DEMO_MODE) return [...INITIAL_APPOINTMENTS];
-      throw err;
-    }
+    if (IS_DEMO_MODE) return INITIAL_APPOINTMENTS;
+    return (await getPaged<BackendAppointment>('/appointments')).map(mapAppointment);
   },
 
   async book(payload: Omit<Appointment, 'id' | 'status'>): Promise<Appointment> {
-    try {
-      const start = new Date(payload.dateTime);
-      const end = new Date(start.getTime() + 30 * 60_000);
-      const res = await apiClient.post<ApiEnvelope<{ id: string; status: string }>>(
-        '/appointments',
-        {
-          doctorId: payload.doctorId,
-          startAt: start.toISOString(),
-          endAt: end.toISOString(),
-          reason: payload.reason,
-        },
-        { headers: { 'Idempotency-Key': createIdempotencyKey('apt') } }
+    if (IS_DEMO_MODE) return { ...payload, id: createIdempotencyKey('apt'), status: 'PENDING' };
+    const { data } = await apiClient.post<ApiEnvelope<BackendAppointment>>('/appointments', {
+      doctorId: payload.doctorId, startAt: payload.dateTime, endAt: payload.endTime,
+      reason: payload.reason, mode: payload.mode,
+    }, { headers: { 'Idempotency-Key': createIdempotencyKey('apt') } });
+    return mapAppointment(data.data);
+  },
+
+  async update(id: string, status: Appointment['status'], notes?: string): Promise<Appointment> {
+    if (status !== 'PENDING') {
+      const action = { CONFIRMED: 'confirm', CANCELLED: 'cancel', COMPLETED: 'complete' }[status];
+      const { data } = await apiClient.post<ApiEnvelope<BackendAppointment>>(
+        `/appointments/${id}/${action}`, notes && status === 'COMPLETED' ? { note: { content: notes } } : {},
       );
-      return {
-        ...payload,
-        id: res.data.data.id,
-        status: res.data.data.status === 'REQUESTED' ? 'PENDING' : 'CONFIRMED',
-      };
-    } catch (err) {
-      if (!IS_DEMO_MODE) throw err;
+      return mapAppointment(data.data);
     }
-    return { ...payload, id: `apt-${Date.now()}`, status: 'PENDING' };
-  },
-
-  async confirm(id: string): Promise<void> {
-    try {
-      await apiClient.post(`/appointments/${id}/confirm`);
-    } catch (err) {
-      if (!IS_DEMO_MODE) throw err;
-    }
-  },
-
-  async cancel(id: string, reason = 'Cancelled by participant'): Promise<void> {
-    try {
-      await apiClient.post(`/appointments/${id}/cancel`, { reason });
-    } catch (err) {
-      if (!IS_DEMO_MODE) throw err;
-    }
-  },
-
-  async addNote(id: string, content: string): Promise<void> {
-    try {
-      await apiClient.post(`/appointments/${id}/notes`, { content });
-    } catch (err) {
-      if (!IS_DEMO_MODE) throw err;
-    }
+    const { data } = await apiClient.get<ApiEnvelope<BackendAppointment>>(`/appointments/${id}`);
+    return mapAppointment(data.data);
   },
 };
 
 export const hospitalService = {
-  async getNearby(lat = 28.6139, lon = 77.209, radiusMeters = 10000): Promise<Hospital[]> {
-    try {
-      const res = await apiClient.get<
-        ApiEnvelope<{ items?: Array<Record<string, unknown>> } | Array<Record<string, unknown>>>
-      >('/hospitals/nearby', { params: { lat, lon, radiusMeters, limit: 15 } });
-      const data = res.data.data;
-      const items = Array.isArray(data) ? data : data.items || [];
-      if (items.length > 0) {
-        return items.map((h, i) => ({
-          id: String(h.id || `hosp-osm-${i}`),
-          name: String(h.name || 'Medical Facility'),
-          address: String(h.address || 'OpenStreetMap Listed Facility'),
-          distanceKm: Number(((Number(h.distanceMeters || 1800)) / 1000).toFixed(1)),
-          phone: h.phone ? String(h.phone) : undefined,
-          emergencyAvailable: Boolean(h.emergency ?? true),
-          lat: Number(h.lat ?? lat),
-          lng: Number(h.lon ?? h.lng ?? lon),
-          openHours: String(h.openingHours || 'Check facility hours'),
-        }));
-      }
-    } catch (err) {
-      if (!IS_DEMO_MODE) throw err;
-    }
-    return [...INITIAL_HOSPITALS];
+  async getNearby(lat: number, lon: number, radiusMeters = 10000): Promise<Hospital[]> {
+    if (IS_DEMO_MODE) return INITIAL_HOSPITALS;
+    const { data } = await apiClient.get<ApiEnvelope<{ items: {
+      externalId: string; name: string; address: string | null; distanceMeters: number; phone: string | null;
+      emergency: boolean | null; lat: number; lon: number; openingHours: string | null;
+    }[] }>>('/hospitals/nearby', { params: { lat, lon, radiusMeters, limit: 15 } });
+    return data.data.items.map((h) => ({
+      id: h.externalId, name: h.name, address: h.address ?? '', distanceKm: Math.round(h.distanceMeters / 100) / 10,
+      phone: h.phone ?? undefined, emergencyAvailable: h.emergency === true, lat: h.lat, lng: h.lon,
+      openHours: h.openingHours ?? 'Check facility hours',
+    }));
   },
 };
 
 export const calendarService = {
-  async getEvents(): Promise<CalendarEvent[]> {
-    return [...INITIAL_CALENDAR_EVENTS];
-  },
   async getConnection() {
-    try {
-      const res = await apiClient.get<ApiEnvelope<{ connected: boolean; provider?: string }>>(
-        '/calendar/connection'
-      );
-      return res.data.data;
-    } catch {
-      return { connected: false };
-    }
+    const { data } = await apiClient.get<ApiEnvelope<{ connected: boolean }>>('/calendar/connection');
+    return data.data;
   },
-  async syncNow() {
-    try {
-      await apiClient.post('/calendar/sync');
-    } catch {
-      // ignore in demo
-    }
+  async connect() {
+    const { data } = await apiClient.get<ApiEnvelope<{ authorizationUrl: string; state: string }>>('/calendar/connect/google');
+    sessionStorage.setItem('mednex.calendarState', data.data.state);
+    window.location.assign(data.data.authorizationUrl);
   },
+  async completeConnection(code: string, state: string) {
+    if (sessionStorage.getItem('mednex.calendarState') !== state) throw new Error('Calendar authorization has expired. Start the connection again.');
+    sessionStorage.removeItem('mednex.calendarState');
+    await apiClient.get('/calendar/callback/google', { params: { code, state } });
+  },
+  async sync() {
+    await apiClient.post('/calendar/sync', {}, { headers: { 'Idempotency-Key': createIdempotencyKey('calendar') } });
+  },
+  async disconnect() {
+    await apiClient.delete('/calendar/connection');
+  },
+};
+
+const NOTIFICATION_CATEGORIES: Record<string, AppNotification['category']> = {
+  DOSE_UPCOMING: 'UPCOMING_DOSE',
+  DOSE_SNOOZED_REMINDER: 'UPCOMING_DOSE',
+  DOSE_MISSED: 'MISSED_DOSE',
+  DOSE_HIGH_RISK_ALERT: 'HIGH_RISK_PREDICTION',
+  APPOINTMENT_BOOKED: 'APPOINTMENT_UPDATE',
+  APPOINTMENT_CONFIRMED: 'APPOINTMENT_UPDATE',
+  APPOINTMENT_CANCELLED: 'APPOINTMENT_UPDATE',
+  APPOINTMENT_RESCHEDULED: 'APPOINTMENT_UPDATE',
+  APPOINTMENT_REMINDER: 'APPOINTMENT_REMINDER',
 };
 
 export const notificationService = {
   async list(): Promise<AppNotification[]> {
-    try {
-      const res = await apiClient.get<ApiEnvelope<AppNotification[]>>('/notifications');
-      return res.data.data;
-    } catch (err) {
-      if (IS_DEMO_MODE) return [...INITIAL_NOTIFICATIONS];
-      throw err;
-    }
+    if (IS_DEMO_MODE) return INITIAL_NOTIFICATIONS;
+    const rows = await getPaged<{
+      id: string; category: string; title: string; body: string; createdAt: string;
+      readAt: string | null; payload?: { occurrenceId?: string };
+    }>('/notifications');
+    return rows.map((row) => {
+      const category = NOTIFICATION_CATEGORIES[row.category] ?? 'HEALTH_INSIGHT';
+      return {
+        id: row.id, title: row.title, category, message: row.body, timestamp: row.createdAt,
+        read: row.readAt !== null, occurrenceId: row.payload?.occurrenceId,
+        actionUrl: row.payload?.occurrenceId ? '/doses' : category.startsWith('APPOINTMENT') ? '/appointments' : undefined,
+        snoozable: category === 'UPCOMING_DOSE' && Boolean(row.payload?.occurrenceId),
+      };
+    });
   },
   async markRead(id: string): Promise<void> {
-    try {
-      await apiClient.patch(`/notifications/${id}/read`);
-    } catch (err) {
-      if (!IS_DEMO_MODE) throw err;
-    }
+    if (!IS_DEMO_MODE) await apiClient.patch(`/notifications/${id}/read`);
   },
   async markAllRead(): Promise<void> {
-    try {
-      await apiClient.post('/notifications/read-all');
-    } catch (err) {
-      if (!IS_DEMO_MODE) throw err;
-    }
+    if (!IS_DEMO_MODE) await apiClient.post('/notifications/read-all');
   },
 };
 
 export const reminderSettingsService = {
   async get() {
-    try {
-      const res = await apiClient.get<ApiEnvelope<Record<string, unknown>>>('/reminder-settings');
-      return res.data.data;
-    } catch {
-      return null;
-    }
+    const { data } = await apiClient.get<ApiEnvelope<{
+      leadMinutes: number; quietHoursStart: string | null; quietHoursEnd: string | null;
+      channels: Array<'IN_APP' | 'WEB_PUSH'>; revealMedicationNameInPush: boolean;
+    }>>('/reminder-settings');
+    return data.data;
   },
   async update(payload: {
     leadMinutes: number;
@@ -269,93 +281,94 @@ export const reminderSettingsService = {
 };
 
 export const careGrantService = {
-  async list(): Promise<CareGrant[]> {
-    try {
-      const res = await apiClient.get<ApiEnvelope<Array<Record<string, unknown>>>>('/care-grants');
-      const grouped = new Map<string, CareGrant>();
-      for (const item of res.data.data) {
-        const docId = String(item.doctorId);
-        const existing = grouped.get(docId);
-        const scope = item.scope as CareGrantScope;
-        const active = !item.revokedAt;
-        if (existing) {
-          if (active && !existing.scopes.includes(scope)) existing.scopes.push(scope);
-        } else {
-          grouped.set(docId, {
-            id: String(item.id),
-            doctorId: docId,
-            doctorName: String(item.doctorName || 'Doctor'),
-            specialization: 'Authorized Clinician',
-            scopes: active ? [scope] : [],
-            grantedAt: String(item.grantedAt),
-            active,
-          });
-        }
-      }
-      return Array.from(grouped.values());
-    } catch (err) {
-      if (IS_DEMO_MODE) return [...INITIAL_CARE_GRANTS];
-      throw err;
+  async list(doctors: DoctorProfile[]): Promise<CareGrant[]> {
+    if (IS_DEMO_MODE) return INITIAL_CARE_GRANTS;
+    const rows = await getPaged<{
+      id: string; doctorId: string; doctorName: string | null; scope: CareGrantScope;
+      grantedAt: string; revokedAt: string | null; expiresAt: string | null;
+    }>('/care-grants', { activeOnly: false });
+    const dates = new Map(rows.map((g) => [g.doctorId, g.grantedAt]));
+    const grouped = new Map<string, CareGrant>();
+    for (const doctor of doctors) {
+      grouped.set(doctor.id, {
+        id: doctor.id, doctorId: doctor.id, doctorName: doctor.fullName, specialization: doctor.specialization,
+        active: false, scopes: [], grantedAt: dates.get(doctor.id) ?? '',
+      });
     }
+    for (const row of rows) {
+      if (row.revokedAt || (row.expiresAt && Date.parse(row.expiresAt) <= Date.now())) continue;
+      const grant = grouped.get(row.doctorId) ?? {
+        id: row.doctorId, doctorId: row.doctorId, doctorName: row.doctorName ?? 'Clinician',
+        specialization: '', scopes: [], grantedAt: row.grantedAt, active: true,
+      };
+      grant.active = true;
+      grant.scopes.push(row.scope);
+      grouped.set(row.doctorId, grant);
+    }
+    return [...grouped.values()];
   },
 
-  async grant(doctorId: string, scopes: CareGrantScope[]): Promise<void> {
-    try {
-      await apiClient.post('/care-grants', { doctorId, scopes });
-    } catch (err) {
-      if (!IS_DEMO_MODE) throw err;
-    }
-  },
-
-  async revoke(grantId: string): Promise<void> {
-    try {
-      await apiClient.delete(`/care-grants/${grantId}`);
-    } catch (err) {
-      if (!IS_DEMO_MODE) throw err;
-    }
+  async replace(doctorId: string, scopes: CareGrantScope[]): Promise<void> {
+    await apiClient.put(`/care-grants/doctors/${doctorId}`, { scopes });
   },
 };
 
 export const adminService = {
   async getUsers(): Promise<AdminUserSummary[]> {
-    try {
-      const res = await apiClient.get<ApiEnvelope<AdminUserSummary[]>>('/admin/users');
-      return res.data.data;
-    } catch (err) {
-      if (IS_DEMO_MODE) return [...INITIAL_ADMIN_USERS];
-      throw err;
-    }
+    if (IS_DEMO_MODE) return INITIAL_ADMIN_USERS;
+    const rows = await getPaged<Omit<AdminUserSummary, 'fullName'> & {
+      displayName?: string | null;
+      doctorVerification?: { verificationStatus: string; specialization: string };
+    }>('/admin/users');
+    return rows.map((u) => ({
+      ...u, fullName: u.displayName ?? u.email,
+      doctorVerified: u.doctorVerification?.verificationStatus === 'VERIFIED',
+      specialization: u.doctorVerification?.specialization,
+      status: u.status === 'ACTIVE' && ['UNVERIFIED', 'PENDING'].includes(u.doctorVerification?.verificationStatus ?? '')
+        ? 'PENDING_VERIFICATION' : u.status,
+    }));
   },
-  async verifyDoctor(id: string, decision: 'APPROVED' | 'REJECTED' = 'APPROVED'): Promise<void> {
-    try {
-      await apiClient.post(`/admin/doctors/${id}/verify`, { decision });
-    } catch (err) {
-      if (!IS_DEMO_MODE) throw err;
-    }
+  async verifyDoctor(id: string, decision: 'APPROVED' | 'REJECTED') {
+    if (!IS_DEMO_MODE) await apiClient.post(`/admin/doctors/${id}/verify`, { verificationStatus: decision === 'APPROVED' ? 'VERIFIED' : 'REJECTED' });
   },
-  async setUserStatus(id: string, status: 'ACTIVE' | 'SUSPENDED'): Promise<void> {
-    try {
-      await apiClient.patch(`/admin/users/${id}/status`, { status });
-    } catch (err) {
-      if (!IS_DEMO_MODE) throw err;
-    }
+  async setUserStatus(id: string, status: 'ACTIVE' | 'SUSPENDED') {
+    if (!IS_DEMO_MODE) await apiClient.patch(`/admin/users/${id}/status`, { status });
   },
   async getJobsHealth(): Promise<SystemJobHealth[]> {
-    try {
-      const res = await apiClient.get<ApiEnvelope<SystemJobHealth[]>>('/admin/jobs/health');
-      return res.data.data;
-    } catch (err) {
-      if (IS_DEMO_MODE) return [...INITIAL_JOBS];
-      throw err;
-    }
+    if (IS_DEMO_MODE) return INITIAL_JOBS;
+    const { data } = await apiClient.get<ApiEnvelope<{
+      timestamp: string; queues: Record<string, { completed: number; failed: number }> | null;
+    }>>('/admin/jobs/health');
+    return Object.entries(data.data.queues ?? {}).map(([name, counts]) => ({
+      name, queue: name, status: counts.failed ? 'DEGRADED' : 'HEALTHY',
+      lastRunAt: '', processedCount: counts.completed, failedCount: counts.failed,
+    }));
   },
   async getAuditLogs(): Promise<AuditLogEntry[]> {
-    try {
-      const res = await apiClient.get<ApiEnvelope<AuditLogEntry[]>>('/admin/audit');
-      return res.data.data;
-    } catch (err) {
-      if (IS_DEMO_MODE) return [...INITIAL_AUDIT_LOGS];
-      throw err;
-    }
+    if (IS_DEMO_MODE) return INITIAL_AUDIT_LOGS;
+    const rows = await getPaged<{
+      id: string; actorRole: AuditLogEntry['actorRole']; action: string; objectType: string; recordedAt: string;
+    }>('/admin/audit');
+    return rows.map((r) => ({
+      id: r.id, actorRole: r.actorRole, action: r.action, targetType: r.objectType, timestamp: r.recordedAt,
+      status: r.action.includes('DENIED') ? 'DENIED' : 'SUCCESS',
+    }));
+  },
+};
+
+export const profileExport = {
+  async download() {
+    const [profile, capsules, archivedCapsules, doses, symptoms, appointments, grants, notifications, conversations] = await Promise.all([
+      apiClient.get<ApiEnvelope<unknown>>('/users/me').then(({ data }) => data.data),
+      getPaged<unknown>('/capsules'),
+      getPaged<unknown>('/capsules', { status: 'ARCHIVED' }),
+      getPaged<unknown>('/doses', { from: '1900-01-01T00:00:00.000Z', to: '9999-12-31T23:59:59.999Z' }),
+      getPaged<unknown>('/symptoms'),
+      getPaged<unknown>('/appointments'),
+      getPaged<unknown>('/care-grants', { activeOnly: false }),
+      getPaged<unknown>('/notifications'),
+      assistantService.listConversations(),
+    ]);
+    return { profile, capsules: [...capsules, ...archivedCapsules], doses, symptoms, appointments, grants, notifications, conversations };
   },
 };

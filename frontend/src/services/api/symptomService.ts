@@ -1,4 +1,4 @@
-import { apiClient, IS_DEMO_MODE } from './client';
+import { apiClient, getPaged, IS_DEMO_MODE } from './client';
 import { INITIAL_SYMPTOMS } from '@/store/demoStore';
 import { ApiEnvelope, SymptomAssessment, SymptomRecord, UrgencyLevel } from '@/types';
 
@@ -24,6 +24,7 @@ interface BackendSymptom {
   startedAt: string;
   endedAt: string | null;
   notes: string | null;
+  reportedDuration: string | null;
   measuredValues: Record<string, unknown> | null;
   createdAt: string;
   assessment?: {
@@ -44,8 +45,14 @@ function mapSymptom(raw: BackendSymptom): SymptomRecord {
     category: raw.symptomCode || 'General',
     severity: raw.severity,
     startDate: raw.startedAt.slice(0, 10),
-    duration: raw.endedAt ? 'Resolved' : 'Ongoing',
+    duration: raw.reportedDuration ?? (raw.endedAt ? 'Resolved' : 'Ongoing'),
     notes: raw.notes || undefined,
+    measurements: raw.measuredValues ? {
+      temperature: raw.measuredValues.temperatureC?.toString(),
+      heartRate: raw.measuredValues.heartRateBpm?.toString(),
+      bloodPressure: raw.measuredValues.systolicBp && raw.measuredValues.diastolicBp
+        ? `${raw.measuredValues.systolicBp}/${raw.measuredValues.diastolicBp}` : undefined,
+    } : undefined,
     createdAt: raw.createdAt,
     assessment: raw.assessment
       ? {
@@ -68,8 +75,7 @@ function mapSymptom(raw: BackendSymptom): SymptomRecord {
 export const symptomService = {
   async list(): Promise<SymptomRecord[]> {
     try {
-      const res = await apiClient.get<ApiEnvelope<BackendSymptom[]>>('/symptoms');
-      return res.data.data.map(mapSymptom);
+      return (await getPaged<BackendSymptom>('/symptoms')).map(mapSymptom);
     } catch (err) {
       if (IS_DEMO_MODE) return [...INITIAL_SYMPTOMS];
       throw err;
@@ -88,6 +94,14 @@ export const symptomService = {
         if (!Number.isNaN(hr) && hr >= 20 && hr <= 300) measuredValues.heartRateBpm = hr;
       }
 
+      const bloodPressure = /^(\d+)\s*\/\s*(\d+)$/.exec(payload.measurements?.bloodPressure?.trim() ?? '');
+      if (bloodPressure) {
+        measuredValues.systolicBp = Number(bloodPressure[1]);
+        measuredValues.diastolicBp = Number(bloodPressure[2]);
+      } else if (payload.measurements?.bloodPressure) {
+        throw new Error('Enter blood pressure in systolic/diastolic format');
+      }
+
       const createRes = await apiClient.post<ApiEnvelope<{ entry: BackendSymptom; assessment?: BackendSymptom['assessment'] } | BackendSymptom>>(
         '/symptoms',
         {
@@ -96,6 +110,7 @@ export const symptomService = {
           severity: payload.severity,
           startedAt: new Date(payload.startDate).toISOString(),
           notes: payload.notes || undefined,
+          reportedDuration: payload.duration,
           measuredValues: Object.keys(measuredValues).length ? measuredValues : undefined,
         }
       );

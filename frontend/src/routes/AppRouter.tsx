@@ -46,7 +46,8 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode; roles?: UserRole[] }
 };
 
 export const AppRouter: React.FC = () => {
-  const { user } = useAuth();
+  const { user, isRestoring } = useAuth();
+  if (isRestoring) return null;
 
   const homeRedirect =
     user?.role === 'DOCTOR'

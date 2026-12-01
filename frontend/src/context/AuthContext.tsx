@@ -2,6 +2,8 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import { User, UserRole } from '@/types';
 import {
   authService,
+  hasSavedSession,
+  IS_DEMO_MODE,
   LoginPayload,
   RegisterDoctorPayload,
   RegisterPayload,
@@ -14,6 +16,7 @@ interface AuthContextValue {
   isAuthenticated: boolean;
   isDemoSession: boolean;
   isLoading: boolean;
+  isRestoring: boolean;
   login: (payload: LoginPayload) => Promise<User>;
   register: (payload: RegisterPayload) => Promise<User>;
   registerDoctor: (payload: RegisterDoctorPayload) => Promise<User>;
@@ -25,15 +28,23 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<User | null>(DEMO_USERS.RANGER);
-  const [isDemoSession, setIsDemoSession] = useState<boolean>(true);
+  const [user, setUser] = useState<User | null>(IS_DEMO_MODE ? DEMO_USERS.RANGER : null);
+  const [isDemoSession, setIsDemoSession] = useState(IS_DEMO_MODE);
   const [isLoading, setIsLoading] = useState(false);
 
+  const [isRestoring, setIsRestoring] = useState(hasSavedSession);
+
   useEffect(() => {
-    registerUnauthorizedHandler(() => {
-      setUser(null);
-      setIsDemoSession(true);
-    });
+    let active = true;
+    const unregister = registerUnauthorizedHandler(() => setUser(null));
+    if (hasSavedSession()) {
+      void authService.restoreSession().then((profile) => {
+        if (active) setUser(profile);
+      }).catch(() => undefined).finally(() => {
+        if (active) setIsRestoring(false);
+      });
+    }
+    return () => { active = false; unregister(); };
   }, []);
 
   const login = async (payload: LoginPayload) => {
@@ -75,12 +86,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const logout = async () => {
     await authService.logout();
     setUser(null);
-    setIsDemoSession(true);
+    setIsDemoSession(IS_DEMO_MODE);
   };
 
   const switchDemoRole = (role: UserRole) => {
+    if (!IS_DEMO_MODE) return;
     setUser({ ...DEMO_USERS[role] });
-    setIsDemoSession(true);
+    setIsDemoSession(IS_DEMO_MODE);
   };
 
   const updateUser = (patch: Partial<User>) => {
@@ -94,6 +106,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isAuthenticated: Boolean(user),
         isDemoSession,
         isLoading,
+        isRestoring,
         login,
         register,
         registerDoctor,

@@ -60,7 +60,7 @@ export interface PowerCapsule {
   prescribingDoctor?: string;
   status: CapsuleStatus;
   nextScheduledDose?: string;
-  adherenceRate: number;
+  adherenceRate?: number;
   aiExplanation?: string;
 }
 
@@ -163,8 +163,8 @@ export interface DoctorProfile {
   location: string;
   verified: boolean;
   bio: string;
-  experienceYears: number;
-  rating: number;
+  experienceYears?: number;
+  rating?: number;
   availableSlots: string[];
   avatarInitials: string;
 }
@@ -179,6 +179,7 @@ export interface Appointment {
   rangerId?: string;
   rangerName?: string;
   dateTime: string;
+  endTime?: string;
   location: string;
   mode: 'IN_PERSON' | 'TELEHEALTH';
   status: AppointmentStatus;
@@ -227,6 +228,7 @@ export interface AppNotification {
   timestamp: string;
   read: boolean;
   snoozable?: boolean;
+  occurrenceId?: string;
   actionUrl?: string;
 }
 
@@ -250,7 +252,7 @@ export interface AssignedRanger {
   adherenceRate?: number;
   wellnessScore?: number;
   recentSymptoms?: SymptomRecord[];
-  sharedCapsules?: PowerCapsule[];
+  sharedCapsules?: Pick<PowerCapsule, 'id' | 'name' | 'strength' | 'status'>[];
   appointmentsCount?: number;
 }
 

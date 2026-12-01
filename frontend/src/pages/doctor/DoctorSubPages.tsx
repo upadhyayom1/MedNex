@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { CalendarClock, CheckCircle2, FileText, XCircle } from 'lucide-react';
 import { useAppData } from '@/context/AppDataContext';
 import { useAuth } from '@/context/AuthContext';
@@ -13,10 +13,10 @@ export const DoctorAppointmentsPage: React.FC = () => {
   const [noteModalId, setNoteModalId] = useState<string | null>(null);
   const [noteText, setNoteText] = useState('');
 
-  const saveNote = (e: React.FormEvent) => {
+  const saveNote = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!noteModalId) return;
-    updateAppointmentStatus(noteModalId, 'COMPLETED', noteText);
+    if (!noteText.trim() || !await updateAppointmentStatus(noteModalId, 'COMPLETED', noteText.trim())) return;
     setNoteModalId(null);
     setNoteText('');
   };
@@ -142,22 +142,49 @@ export const DoctorAppointmentsPage: React.FC = () => {
 };
 
 export const DoctorAvailabilityPage: React.FC = () => {
-  const [slots, setSlots] = useState([
-    'Mon 09:00 AM – 01:00 PM',
-    'Tue 02:00 PM – 06:00 PM',
-    'Thu 10:00 AM – 04:00 PM',
-    'Fri 09:30 AM – 01:30 PM',
-  ]);
+  const { isDemoSession } = useAuth();
+  const [slots, setSlots] = useState(isDemoSession ? [
+    'Mon 09:00 - 13:00', 'Tue 14:00 - 18:00', 'Thu 10:00 - 16:00', 'Fri 09:30 - 13:30',
+  ] : []);
+  const [timezone, setTimezone] = useState(Intl.DateTimeFormat().resolvedOptions().timeZone);
+  const [slotDuration, setSlotDuration] = useState(30);
   const [newSlot, setNewSlot] = useState('');
+  const [saving, setSaving] = useState(!isDemoSession);
+  const [loaded, setLoaded] = useState(isDemoSession);
+  useEffect(() => {
+    if (isDemoSession) return;
+    let active = true;
+    void doctorService.getAvailability().then((availability) => {
+      if (!active) return;
+      setSlots(availability.labels);
+      setTimezone(availability.timezone);
+      setSlotDuration(availability.slotDurationMinutes);
+      setLoaded(true);
+    }).catch((error: Error) => { if (active) toast.error(error.message); })
+      .finally(() => { if (active) setSaving(false); });
+    return () => { active = false; };
+  }, [isDemoSession]);
+
+  const save = async (next: string[]) => {
+    if (saving || !loaded) return false;
+    setSaving(true);
+    try {
+      await doctorService.updateAvailability(next, timezone, slotDuration);
+      setSlots(next);
+      toast.success('Availability saved');
+      return true;
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Unable to save availability');
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const addSlot = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newSlot.trim()) return;
-    const next = [...slots, newSlot.trim()];
-    setSlots(next);
-    setNewSlot('');
-    await doctorService.updateAvailability(next).catch(() => undefined);
-    toast.success('Availability window saved');
+    const slot = newSlot.trim();
+    if (slot && !slots.includes(slot) && await save([...slots, slot])) setNewSlot('');
   };
 
   return (
@@ -177,11 +204,12 @@ export const DoctorAvailabilityPage: React.FC = () => {
           type="text"
           value={newSlot}
           onChange={(e) => setNewSlot(e.target.value)}
-          placeholder="e.g. Wed 01:00 PM – 05:00 PM"
+          placeholder="e.g. Wed 13:00 - 17:00"
           className="flex-1 rounded-full border border-[#D1D5DB] bg-white px-4 py-2 text-sm text-[#171717]"
         />
         <button
           type="submit"
+          disabled={saving || !loaded}
           className="rounded-full bg-[#07858A] px-5 py-2 text-xs font-semibold text-white hover:bg-[#05696D]"
         >
           Add Window
@@ -197,7 +225,8 @@ export const DoctorAvailabilityPage: React.FC = () => {
             <span className="text-xs font-semibold text-[#171717]">{slot}</span>
             <button
               type="button"
-              onClick={() => setSlots((prev) => prev.filter((x) => x !== slot))}
+              disabled={saving || !loaded}
+              onClick={() => void save(slots.filter((x) => x !== slot))}
               className="text-xs font-semibold text-[#B91C1C] hover:underline"
             >
               Remove
@@ -212,7 +241,7 @@ export const DoctorAvailabilityPage: React.FC = () => {
 export const DoctorProfileSettingsPage: React.FC = () => {
   const { user, updateUser } = useAuth();
   const [specialization, setSpecialization] = useState(
-    user?.specialization || 'Internal Medicine & Telemetry'
+    user?.specialization ?? ''
   );
 
   return (
@@ -228,10 +257,15 @@ export const DoctorProfileSettingsPage: React.FC = () => {
       </div>
 
       <form
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
-          updateUser({ specialization });
-          toast.success('Doctor profile updated');
+          try {
+            await doctorService.updateProfile(specialization);
+            updateUser({ specialization });
+            toast.success('Doctor profile updated');
+          } catch (error) {
+            toast.error(error instanceof Error ? error.message : 'Unable to save the profile');
+          }
         }}
         className="med-card rounded-2xl p-6 space-y-4"
       >

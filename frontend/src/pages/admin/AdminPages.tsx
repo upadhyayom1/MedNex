@@ -22,8 +22,8 @@ export const AdminDashboardPage: React.FC = () => {
 
   const totalRangers = adminUsers.filter((u) => u.role === 'RANGER').length;
   const verifiedDoctors = adminUsers.filter((u) => u.role === 'DOCTOR' && u.doctorVerified).length;
-  const pendingDoctors = adminUsers.filter((u) => u.role === 'DOCTOR' && !u.doctorVerified);
-  const failedNotifications = systemJobs.reduce((acc, j) => acc + j.failedCount, 0);
+  const pendingDoctors = adminUsers.filter((u) => u.status === 'PENDING_VERIFICATION');
+  const failedJobs = systemJobs.reduce((acc, j) => acc + j.failedCount, 0);
 
   return (
     <div className="space-y-6">
@@ -44,13 +44,13 @@ export const AdminDashboardPage: React.FC = () => {
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard label="Registered Users" value={adminUsers.length} subtext={`${totalRangers} Rangers`} icon={Users} accent="cyan" />
         <StatCard label="Verified Doctors" value={verifiedDoctors} subtext={`${pendingDoctors.length} pending`} icon={FileCheck2} accent="success" />
-        <StatCard label="System Health" value="99.2%" subtext="4 active job queues" icon={Activity} accent="blue" />
+        <StatCard label="System Health" value={systemJobs.length ? systemJobs.some((job) => job.status !== 'HEALTHY') ? 'Degraded' : 'Healthy' : '—'} subtext={`${systemJobs.length} job queues`} icon={Activity} accent="blue" />
         <StatCard
           label="Failed Jobs / Syncs"
-          value={failedNotifications}
-          subtext="Last 24h window"
+          value={failedJobs}
+          subtext="Recorded in job queues"
           icon={ServerCog}
-          accent={failedNotifications > 5 ? 'danger' : 'warning'}
+          accent={failedJobs > 5 ? 'danger' : 'warning'}
         />
       </section>
 

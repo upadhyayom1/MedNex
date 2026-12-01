@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import { HeartPulse, Lock, Pill, ShieldCheck } from 'lucide-react';
 import { useAppData } from '@/context/AppDataContext';
-import { AssignedRanger } from '@/types';
 import { StatusBadge } from '@/components/common/StatusBadge';
 
 export const DoctorRangersPage: React.FC = () => {
   const { assignedRangers } = useAppData();
-  const [selected, setSelected] = useState<AssignedRanger | null>(assignedRangers[0] || null);
+  const [selectedId, setSelectedId] = useState<string>();
+  const selected = assignedRangers.find((ranger) => ranger.id === selectedId) ?? assignedRangers[0];
 
   return (
     <div className="space-y-6">
@@ -26,7 +26,7 @@ export const DoctorRangersPage: React.FC = () => {
             <button
               key={r.id}
               type="button"
-              onClick={() => setSelected(r)}
+              onClick={() => setSelectedId(r.id)}
               className={`w-full text-left med-card rounded-2xl p-4 transition-colors ${
                 selected?.id === r.id ? 'border-[#07858A] bg-[#E4F1F3]/40' : 'hover:border-[#07858A]/40'
               }`}
@@ -84,7 +84,7 @@ export const DoctorRangersPage: React.FC = () => {
                       <span className="font-semibold text-[#171717]">
                         {c.name} ({c.strength})
                       </span>
-                      <span className="text-[#666666]">{c.adherenceRate}% adherence</span>
+                      <span className="text-[#666666]">{c.strength}</span>
                     </div>
                   ))}
                 </div>

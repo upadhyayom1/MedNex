@@ -1,3 +1,4 @@
+import { writeFile } from 'node:fs/promises';
 import { Worker } from 'bullmq';
 import { logger } from './config/logger.js';
 import { prisma } from './config/prisma.js';
@@ -141,6 +142,9 @@ async function boot() {
 
   startWorkers();
   await registerRecurringSchedules();
+  if (process.env.WORKER_READY_FILE) {
+    await writeFile(process.env.WORKER_READY_FILE, 'ready');
+  }
   logger.info('MedNex BullMQ worker process started with reminder, finalizer, and materialization workers');
 }
 

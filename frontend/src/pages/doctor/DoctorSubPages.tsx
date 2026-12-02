@@ -142,17 +142,13 @@ export const DoctorAppointmentsPage: React.FC = () => {
 };
 
 export const DoctorAvailabilityPage: React.FC = () => {
-  const { isDemoSession } = useAuth();
-  const [slots, setSlots] = useState(isDemoSession ? [
-    'Mon 09:00 - 13:00', 'Tue 14:00 - 18:00', 'Thu 10:00 - 16:00', 'Fri 09:30 - 13:30',
-  ] : []);
+  const [slots, setSlots] = useState<string[]>([]);
   const [timezone, setTimezone] = useState(Intl.DateTimeFormat().resolvedOptions().timeZone);
   const [slotDuration, setSlotDuration] = useState(30);
   const [newSlot, setNewSlot] = useState('');
-  const [saving, setSaving] = useState(!isDemoSession);
-  const [loaded, setLoaded] = useState(isDemoSession);
+  const [saving, setSaving] = useState(true);
+  const [loaded, setLoaded] = useState(false);
   useEffect(() => {
-    if (isDemoSession) return;
     let active = true;
     void doctorService.getAvailability().then((availability) => {
       if (!active) return;
@@ -163,7 +159,7 @@ export const DoctorAvailabilityPage: React.FC = () => {
     }).catch((error: Error) => { if (active) toast.error(error.message); })
       .finally(() => { if (active) setSaving(false); });
     return () => { active = false; };
-  }, [isDemoSession]);
+  }, []);
 
   const save = async (next: string[]) => {
     if (saving || !loaded) return false;

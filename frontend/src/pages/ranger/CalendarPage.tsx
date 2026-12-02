@@ -32,11 +32,11 @@ const EVENT_COLORS: Record<CalendarEventType, string> = {
 };
 
 export const CalendarPage: React.FC = () => {
-  const { user, isDemoSession } = useAuth();
-  const { calendarEvents: demoEvents, appointments, googleCalendarConnected, setGoogleCalendarConnected, syncGoogleCalendar, completeCalendarConnection } = useAppData();
+  const { user } = useAuth();
+  const { appointments, googleCalendarConnected, setGoogleCalendarConnected, syncGoogleCalendar, completeCalendarConnection } = useAppData();
   const handledCallback = useRef(false);
   useEffect(() => {
-    if (isDemoSession || handledCallback.current) return;
+    if (handledCallback.current) return;
     const params = new URLSearchParams(window.location.search);
     const code = params.get('code');
     const state = params.get('state');
@@ -45,7 +45,7 @@ export const CalendarPage: React.FC = () => {
     window.history.replaceState(window.history.state, '', window.location.pathname);
     if (code && state) void completeCalendarConnection(code, state);
     else toast.error('Google Calendar authorization was declined.');
-  }, [completeCalendarConnection, isDemoSession]);
+  }, [completeCalendarConnection]);
   const [view, setView] = useState<'month' | 'week' | 'day'>('month');
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null);
@@ -71,10 +71,9 @@ export const CalendarPage: React.FC = () => {
   const to = endOfDay(monthDays[monthDays.length - 1]).toISOString();
   const { data: calendarDoses = [] } = useQuery({
     queryKey: ['health', user?.id, 'calendar', from, to],
-    enabled: !isDemoSession,
     queryFn: () => doseService.list(from, to),
   });
-  const calendarEvents: CalendarEvent[] = isDemoSession ? demoEvents : [
+  const calendarEvents: CalendarEvent[] = [
     ...calendarDoses.map((dose): CalendarEvent => ({
       id: dose.id, title: dose.capsuleName, type: dose.status === 'MISSED' ? 'MISSED_DOSE' : 'CAPSULE',
       start: dose.scheduledAt, status: dose.status, editable: false, details: `${dose.dosage} • ${dose.strength}`,

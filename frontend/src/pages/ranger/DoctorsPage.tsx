@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { BadgeCheck, CalendarClock, MapPin, Search, Star } from 'lucide-react';
+import { CalendarClock, MapPin, Search } from 'lucide-react';
 import { useAppData } from '@/context/AppDataContext';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { ClinicianCareIllustration } from '@/components/common/EditorialIllustrations';
@@ -100,9 +100,6 @@ export const DoctorsPage: React.FC = () => {
                       <h3 className="font-serif-editorial text-lg font-semibold text-[#171717]">
                         {doc.fullName}
                       </h3>
-                      {doc.verified && (
-                        <BadgeCheck className="h-4 w-4 text-[#07858A]" aria-label="Verified" />
-                      )}
                     </div>
                     <p className="text-xs font-semibold text-[#07858A]">{doc.specialization}</p>
                     <p className="mt-0.5 flex items-center gap-1 text-xs text-[#666666]">
@@ -118,23 +115,6 @@ export const DoctorsPage: React.FC = () => {
                 />
               </div>
 
-              <div className="mt-3 flex items-center gap-4 text-xs text-[#666666]">
-                <span className="flex items-center gap-1 font-semibold text-[#B45309]">
-                  <Star className="h-3.5 w-3.5 fill-current" /> {doc.rating ?? '—'}
-                </span>
-                <span>{doc.experienceYears == null ? 'Experience unavailable' : `${doc.experienceYears} years experience`}</span>
-              </div>
-
-              <div className="mt-3 flex flex-wrap gap-1.5">
-                {doc.availableSlots.slice(0, 3).map((slot) => (
-                  <span
-                    key={slot}
-                    className="rounded-full border border-[#E5E8E8] bg-[#FFFFFF] px-2.5 py-1 text-[11px] font-medium text-[#666666]"
-                  >
-                    {slot}
-                  </span>
-                ))}
-              </div>
             </div>
 
             <div className="flex items-center justify-between gap-2 border-t border-[#E5E8E8] pt-3">

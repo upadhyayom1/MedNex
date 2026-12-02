@@ -20,7 +20,7 @@ const capsuleSchema = z.object({
   dosageQuantity: z.coerce.number().min(1, 'Minimum quantity is 1'),
   unit: z.string().min(1, 'Unit is required'),
   route: z.string().min(1, 'Route is required'),
-  instructions: z.string().optional(),
+  instructions: z.string().trim().min(1, 'Enter the instructions on your prescription').max(500),
   startDate: z.string().min(1, 'Start date is required'),
   endDate: z.string().optional(),
   frequency: z.enum(['DAILY', 'TWICE_DAILY', 'WEEKLY', 'AS_NEEDED']),
@@ -281,7 +281,7 @@ export const CapsulesPage: React.FC = () => {
               <label className="block text-xs font-semibold text-[#171717]">Capsule Name</label>
               <input
                 type="text"
-                placeholder="e.g. Morphin-D3 Complex"
+                placeholder="Medication name on the label"
                 {...register('name')}
                 className="mt-1 w-full rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] px-3 py-2 text-sm text-[#171717]"
               />
@@ -391,7 +391,7 @@ export const CapsulesPage: React.FC = () => {
               </label>
               <input
                 type="text"
-                placeholder="Dr. Billy Cranston, MD"
+                placeholder="Clinician name"
                 {...register('prescribingDoctor')}
                 className="mt-1 w-full rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] px-3 py-2 text-sm text-[#171717]"
               />
@@ -402,10 +402,11 @@ export const CapsulesPage: React.FC = () => {
             <label className="block text-xs font-semibold text-[#171717]">Instructions</label>
             <textarea
               rows={2}
-              placeholder="Take with food and water..."
+              placeholder="Instructions on your prescription"
               {...register('instructions')}
               className="mt-1 w-full rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] px-3 py-2 text-sm text-[#171717]"
             />
+            {errors.instructions && <p className="mt-1 text-xs text-[#B91C1C]">{errors.instructions.message}</p>}
           </div>
 
           <label className="flex items-center gap-2 text-xs text-[#666666]">

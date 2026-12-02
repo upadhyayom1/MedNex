@@ -11,7 +11,7 @@ import { toast } from 'sonner';
 const ALL_SCOPES: CareGrantScope[] = ['SUMMARY', 'MEDICATIONS', 'SYMPTOMS', 'APPOINTMENTS'];
 
 export const SettingsPage: React.FC = () => {
-  const { user, isDemoSession, updateUser } = useAuth();
+  const { user, updateUser } = useAuth();
   const {
     careGrants,
     exportHealthData,
@@ -33,18 +33,16 @@ export const SettingsPage: React.FC = () => {
     e.preventDefault();
     setSaving(true);
     try {
-      if (!isDemoSession) {
-        await authService.updateMe({
-          displayName: fullName,
-          timezone,
-          consentFlags: {
-            assistantContextEnabled: aiConsent,
-            predictionEnabled: aiConsent,
-          },
-        });
-        const settings = await reminderSettingsService.get();
-        await reminderSettingsService.update({ ...settings, leadMinutes });
-      }
+      await authService.updateMe({
+        displayName: fullName,
+        timezone,
+        consentFlags: {
+          assistantContextEnabled: aiConsent,
+          predictionEnabled: aiConsent,
+        },
+      });
+      const settings = await reminderSettingsService.get();
+      await reminderSettingsService.update({ ...settings, leadMinutes });
       updateUser({
         fullName,
         timezone,

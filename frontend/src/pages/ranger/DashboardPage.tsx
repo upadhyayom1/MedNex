@@ -30,7 +30,6 @@ import { useAppData } from '@/context/AppDataContext';
 import { StatCard } from '@/components/common/StatCard';
 import { doseStatusBadgeProps, StatusBadge } from '@/components/common/StatusBadge';
 import { WellnessGauge } from '@/components/dashboard/WellnessGauge';
-import { OrbitalBiometricCard } from '@/components/dashboard/OrbitalBiometricCard';
 import { dashboardService, insightsService } from '@/services/api';
 import { useQuery } from '@tanstack/react-query';
 import { formatInTimezone, formatTimeOnly } from '@/utils/date';
@@ -106,7 +105,7 @@ export const DashboardPage: React.FC = () => {
           accent={missedCount > 0 ? 'danger' : 'success'}
         />
         <StatCard label="Adherence Rate" value={adherencePct == null ? '—' : `${adherencePct}%`} subtext="Excludes upcoming" icon={TrendingUp} accent="blue" />
-        <StatCard label="Wellness Score" value="88 / 100" subtext="Steady rhythm" icon={Activity} accent="cyan" />
+        <StatCard label="Wellness Score" value={wellness?.score == null ? '—' : `${wellness.score} / 100`} subtext={wellness?.score == null ? 'Insufficient data' : 'Today’s routine score'} icon={Activity} accent="cyan" />
       </section>
 
       {/* Editorial Asymmetric Two-Column Body */}
@@ -183,7 +182,6 @@ export const DashboardPage: React.FC = () => {
           </section>
 
           {/* Everyday Health Topics */}
-          <OrbitalBiometricCard adherencePct={adherencePct} />
 
           {/* Adherence Charts */}
           <section className="med-card rounded-2xl p-5 sm:p-6">
@@ -329,7 +327,7 @@ export const DashboardPage: React.FC = () => {
                   </h3>
                 </div>
                 <StatusBadge
-                  label={highRiskPred.riskLevel === 'HIGH' ? 'High Risk' : 'Low Risk'}
+                  label={highRiskPred.riskLevel === 'INSUFFICIENT_DATA' ? 'Insufficient data' : `${highRiskPred.riskLevel.toLowerCase()} risk`}
                   variant={highRiskPred.riskLevel === 'HIGH' ? 'warning' : 'success'}
                   icon={highRiskPred.riskLevel === 'HIGH' ? 'warning' : 'check'}
                 />

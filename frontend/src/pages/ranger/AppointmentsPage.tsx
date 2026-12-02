@@ -9,26 +9,23 @@ import { Modal } from '@/components/common/Modal';
 import { formatInTimezone, localDateInput } from '@/utils/date';
 import { doctorService } from '@/services/api';
 import { useQuery } from '@tanstack/react-query';
-import { format } from 'date-fns';
 
 export const AppointmentsPage: React.FC = () => {
-  const { user, isDemoSession } = useAuth();
+  const { user } = useAuth();
   const { appointments, doctors, bookAppointment, updateAppointmentStatus } = useAppData();
   const [searchParams, setSearchParams] = useSearchParams();
   const [tab, setTab] = useState<'ALL' | AppointmentStatus>('ALL');
   const [modalOpen, setModalOpen] = useState(false);
 
   const [selectedDoctorId, setSelectedDoctorId] = useState(doctors[0]?.id || '');
-  const [dateTime, setDateTime] = useState(() =>
-    format(new Date(Date.now() + 86400_000), "yyyy-MM-dd'T'HH:mm")
-  );
+  const [dateTime, setDateTime] = useState('');
   const [mode, setMode] = useState<'TELEHEALTH' | 'IN_PERSON'>('TELEHEALTH');
   const [reason, setReason] = useState('');
   const [booking, setBooking] = useState(false);
   const doctorId = doctors.some((doctor) => doctor.id === selectedDoctorId) ? selectedDoctorId : doctors[0]?.id;
   const { data: slots = [], isPending: loadingSlots, isError: slotError, refetch: refetchSlots } = useQuery({
     queryKey: ['appointment-slots', user?.id, doctorId, user?.timezone],
-    enabled: Boolean(modalOpen && doctorId && !isDemoSession),
+    enabled: Boolean(modalOpen && doctorId),
     queryFn: () => {
       const now = new Date();
       return doctorService.getSlots(doctorId!, {
@@ -59,7 +56,7 @@ export const AppointmentsPage: React.FC = () => {
   const handleBook = async (e: React.FormEvent) => {
     e.preventDefault();
     const doc = doctors.find((d) => d.id === doctorId);
-    if (!doc || !reason.trim() || booking || (!isDemoSession && !selectedSlot)) return;
+    if (!doc || !reason.trim() || booking || !selectedSlot) return;
     setBooking(true);
     const saved = await bookAppointment({
       doctorId: doc.id,
@@ -67,14 +64,14 @@ export const AppointmentsPage: React.FC = () => {
       specialization: doc.specialization,
       rangerId: user?.id,
       rangerName: user?.fullName,
-      dateTime: isDemoSession ? new Date(dateTime).toISOString() : selectedSlot.startAt,
-      endTime: isDemoSession ? undefined : selectedSlot.endAt,
+      dateTime: selectedSlot.startAt,
+      endTime: selectedSlot.endAt,
       location: mode === 'TELEHEALTH' ? 'Secure Telehealth Visit' : doc.clinicName,
       mode,
       reason: reason.trim(),
     });
     setBooking(false);
-    if (!isDemoSession) void refetchSlots();
+    void refetchSlots();
     if (!saved) return;
     setReason('');
     setModalOpen(false);
@@ -200,15 +197,6 @@ export const AppointmentsPage: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-semibold text-[#171717]">Date & Time</label>
-              {isDemoSession ? (
-              <input
-                type="datetime-local"
-                value={dateTime}
-                onChange={(e) => setDateTime(e.target.value)}
-                required
-                className="mt-1 w-full rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] px-3 py-2 text-sm text-[#171717]"
-              />
-              ) : (
                 <select
                   value={selectedSlot?.startAt ?? ''}
                   onChange={(e) => setDateTime(e.target.value)}
@@ -219,7 +207,6 @@ export const AppointmentsPage: React.FC = () => {
                   {!slots.length && <option value="">{doctorId && loadingSlots ? 'Loading availability…' : slotError ? 'Availability unavailable' : 'No available time slots'}</option>}
                   {slots.map((slot) => <option key={slot.startAt} value={slot.startAt}>{formatInTimezone(slot.startAt, user?.timezone)}</option>)}
                 </select>
-              )}
             </div>
             <div>
               <label className="block text-xs font-semibold text-[#171717]">Visit Mode</label>
@@ -256,7 +243,7 @@ export const AppointmentsPage: React.FC = () => {
             </button>
             <button
               type="submit"
-              disabled={booking || !doctorId || (!isDemoSession && !selectedSlot)}
+              disabled={booking || !doctorId || !selectedSlot}
               className="rounded-full bg-[#07858A] px-5 py-2 text-xs font-semibold text-white hover:bg-[#05696D]"
             >
               Confirm Request

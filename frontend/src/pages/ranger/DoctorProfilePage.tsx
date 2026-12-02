@@ -4,17 +4,17 @@ import { doctorService } from '@/services/api';
 import { formatInTimezone } from '@/utils/date';
 import React from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, BadgeCheck, CalendarClock, MapPin, Star } from 'lucide-react';
+import { ArrowLeft, CalendarClock, MapPin } from 'lucide-react';
 import { useAppData } from '@/context/AppDataContext';
 import { StatusBadge } from '@/components/common/StatusBadge';
 
 export const DoctorProfilePage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const { doctors, isHydrating } = useAppData();
-  const { user, isDemoSession } = useAuth();
+  const { user } = useAuth();
   const { data: slots = [], isPending, isError } = useQuery({
     queryKey: ['doctor-profile-slots', user?.id, id],
-    enabled: Boolean(id && !isDemoSession),
+    enabled: Boolean(id),
     queryFn: () => doctorService.getSlots(id!),
   });
   const navigate = useNavigate();
@@ -51,7 +51,6 @@ export const DoctorProfilePage: React.FC = () => {
                 <h2 className="font-serif-editorial text-2xl sm:text-3xl font-semibold text-[#171717]">
                   {doctor.fullName}
                 </h2>
-                {doctor.verified && <BadgeCheck className="h-5 w-5 text-[#07858A]" />}
               </div>
               <p className="text-sm font-semibold text-[#07858A]">{doctor.specialization}</p>
               <p className="mt-1 flex items-center gap-1.5 text-xs text-[#666666]">
@@ -67,31 +66,22 @@ export const DoctorProfilePage: React.FC = () => {
           />
         </div>
 
-        <p className="text-sm sm:text-base leading-relaxed text-[#666666]">{doctor.bio}</p>
-
-        <div className="flex flex-wrap items-center gap-6 text-xs text-[#666666]">
-          <span className="flex items-center gap-1 text-[#B45309] font-semibold">
-            <Star className="h-4 w-4 fill-current" /> {doctor.rating == null ? 'Rating unavailable' : `${doctor.rating} / 5.0 Rating`}
-          </span>
-          <span>{doctor.experienceYears == null ? 'Experience unavailable' : `${doctor.experienceYears} years clinical experience`}</span>
-        </div>
-
         <div className="border-t border-[#E5E8E8] pt-5">
           <h3 className="text-xs font-bold uppercase tracking-wider text-[#666666] mb-3">
             Available Consultation Windows
           </h3>
           <div className="flex flex-wrap gap-2">
-            {!isDemoSession && !slots.length && (
+            {!slots.length && (
               <p className="text-xs text-[#666666]">{isPending ? 'Loading availability…' : isError ? 'Availability unavailable.' : 'No consultations available this week.'}</p>
             )}
-            {(isDemoSession ? doctor.availableSlots : slots.slice(0, 12).map((slot) => slot.startAt)).map((slot) => (
+            {(slots.slice(0, 12).map((slot) => slot.startAt)).map((slot) => (
               <button
                 key={slot}
                 type="button"
                 onClick={() => navigate(`/appointments?new=1&doctorId=${doctor.id}&slot=${encodeURIComponent(slot)}`)}
                 className="inline-flex items-center gap-1.5 rounded-full border border-[#B6DCE0] bg-[#E4F1F3] px-4 py-2 text-xs font-semibold text-[#07858A] hover:bg-[#07858A] hover:text-white transition-colors"
               >
-                <CalendarClock className="h-3.5 w-3.5" /> {isDemoSession ? slot : formatInTimezone(slot, user?.timezone)}
+                <CalendarClock className="h-3.5 w-3.5" /> {formatInTimezone(slot, user?.timezone)}
               </button>
             ))}
           </div>

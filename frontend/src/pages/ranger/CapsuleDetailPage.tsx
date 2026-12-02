@@ -10,16 +10,16 @@ import { useQuery } from '@tanstack/react-query';
 
 export const CapsuleDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
-  const { user, isDemoSession } = useAuth();
+  const { user } = useAuth();
   const { capsules, doses, isHydrating, updateCapsuleStatus } = useAppData();
 
   const capsule = capsules.find((c) => c.id === id);
   const { data: history } = useQuery({
-    queryKey: ['health', user?.id, 'capsule-history', id], enabled: Boolean(capsule && !isDemoSession),
+    queryKey: ['health', user?.id, 'capsule-history', id], enabled: Boolean(capsule),
     queryFn: () => capsuleService.getHistory(id!),
   });
   const { data: explanation } = useQuery({
-    queryKey: ['health', user?.id, 'capsule-explanation', id], enabled: Boolean(capsule && capsule.status !== 'ARCHIVED' && !isDemoSession),
+    queryKey: ['health', user?.id, 'capsule-explanation', id], enabled: Boolean(capsule && capsule.status !== 'ARCHIVED'),
     queryFn: () => capsuleService.getExplanation(id!),
   });
   if (!capsule) {

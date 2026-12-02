@@ -27,7 +27,7 @@ apps/api/
   tests/{unit,integration,contract}/
 apps/intelligence/  # implemented from ADYA.md
 packages/contracts/  # versioned shared JSON schemas/OpenAPI examples, no Python imports
-infra/docker-compose.yml
+compose.yaml
 ```
 
 Each Express module should have `*.routes.ts`, `*.controller.ts`, `*.service.ts`, `*.repository.ts` where persistence is substantial, `*.schema.ts`, and focused tests. Controllers parse authenticated context and validated input, call services, and map results to HTTP. Services own transactions and business rules. Repositories hold Prisma queries. Jobs invoke services rather than reimplementing rules.

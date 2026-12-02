@@ -16,7 +16,6 @@ const registerSchema = z
     password: z.string().min(8, 'Password must be at least 8 characters'),
     confirmPassword: z.string(),
     timezone: z.string().min(1, 'Timezone is required'),
-    emailAlerts: z.boolean(),
     pushAlerts: z.boolean(),
   })
   .refine((d) => d.password === d.confirmPassword, {
@@ -38,7 +37,6 @@ export const RegisterPage: React.FC = () => {
     resolver: zodResolver(registerSchema),
     defaultValues: {
       timezone: 'Asia/Kolkata',
-      emailAlerts: true,
       pushAlerts: true,
     },
   });
@@ -52,7 +50,6 @@ export const RegisterPage: React.FC = () => {
         password: values.password,
         timezone: values.timezone,
         notificationPreferences: {
-          email: values.emailAlerts,
           push: values.pushAlerts,
         },
       });
@@ -164,10 +161,6 @@ export const RegisterPage: React.FC = () => {
 
             <div className="rounded-xl border border-[#E5E8E8] bg-[#FFFFFF] p-3.5 space-y-2">
               <p className="text-xs font-semibold text-[#171717]">Notification Preferences</p>
-              <label className="flex items-center gap-2 text-xs text-[#666666]">
-                <input type="checkbox" {...register('emailAlerts')} className="h-4 w-4 accent-[#07858A]" />
-                Weekly summary & appointment updates
-              </label>
               <label className="flex items-center gap-2 text-xs text-[#666666]">
                 <input type="checkbox" {...register('pushAlerts')} className="h-4 w-4 accent-[#07858A]" />
                 Web Push dose reminders

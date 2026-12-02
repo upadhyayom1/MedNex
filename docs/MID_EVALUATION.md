@@ -2,23 +2,17 @@
 
 ## 1. Run the evaluation
 
-Install Docker with the Compose plugin, start Docker, and open a terminal at the MedNex repository root. The setup commands use Bash and OpenSSL. On Windows, run it in WSL with Docker integration enabled. The first build downloads images and dependencies.
+Start Docker and open a Bash terminal at the repository root. Create the root `.env` if you are setting up MedNex for the first time. [One-time environment setup](DEPLOYMENT.md#docker-compose)
+
+Set `ENABLE_EVALUATION_DATA=true` in the root `.env`. Add `EVALUATION_PASSWORD` with a local password of 12 to 128 characters for the sample accounts. You can generate one with `openssl rand -hex 16`. Keep the file private and retain the password after seeding.
 
 ```bash
-if [ ! -e .env.evaluation.local ]; then
-  (umask 077
-   for key in POSTGRES_PASSWORD JWT_ACCESS_SECRET JWT_REFRESH_SECRET ENCRYPTION_KEY INTELLIGENCE_SERVICE_TOKEN EVALUATION_PASSWORD; do
-     printf '%s=%s\n' "$key" "$(openssl rand -hex 32)"
-   done
-   printf 'APP_PORT=8081\nENABLE_EVALUATION_DATA=true\n'
-  ) > .env.evaluation.local
-fi
-docker compose --env-file .env.evaluation.local -p mednex-evaluation up --build -d --wait
-sed -n 's/^EVALUATION_PASSWORD=//p' .env.evaluation.local |
-  docker compose --env-file .env.evaluation.local -p mednex-evaluation exec -T api node src/seed-evaluation.js
+docker compose up --build -d --wait
+sed -n 's/^EVALUATION_PASSWORD=//p' .env |
+  docker compose exec -T api node src/seed-evaluation.js
 ```
 
-Open [MedNex evaluation](http://localhost:8081). Use the value of `EVALUATION_PASSWORD` in the local file `.env.evaluation.local`. This ignored file contains the generated database, authentication, and evaluation credentials.
+Open [MedNex](http://localhost:8080) and sign in with the sample account below and the `EVALUATION_PASSWORD` from `.env`.
 
 | Sign-in email | Use during the presentation |
 | --- | --- |
@@ -30,21 +24,21 @@ Open [MedNex evaluation](http://localhost:8081). Use the value of `EVALUATION_PA
 
 Use separate browser profiles or a private window to switch between the Ranger and clinician. Leave **Keep this session active** unchecked when using different roles in tabs of the same profile.
 
-The setup generates configuration on the first run and reuses it on later runs. Compose uses its own containers and database volumes under `mednex-evaluation`. It applies migrations, waits for readiness, and seeds the sample accounts via one database transaction. Re-running the setup preserves appointments, records, and verification decisions made during rehearsal. Fictional hospital cards appear under **Nearby Hospitals → Show sample facilities**. This list requires neither a location permission nor an upstream request. Bookings with sample doctors use ordinary database records and the same checks as other bookings.
+The root Compose stack applies migrations and waits for readiness. The seed command creates the sample accounts in one transaction. Re-running it preserves the fixture accounts’ existing passwords, appointments, and verification decisions. Use a local presentation database when enabling sample data. Fictional hospital cards appear under **Nearby Hospitals → Show sample facilities**. This list requires neither a location permission nor an upstream request. Bookings with sample doctors use ordinary database records and the same checks as other bookings.
 
 ### Status, stop, and restart
 
 ```bash
-docker compose --env-file .env.evaluation.local -p mednex-evaluation ps -a
-curl -fsS http://localhost:8081/api/v1/health/ready
-docker compose --env-file .env.evaluation.local -p mednex-evaluation logs --tail=60 api worker intelligence
-docker compose --env-file .env.evaluation.local -p mednex-evaluation stop
-docker compose --env-file .env.evaluation.local -p mednex-evaluation up -d --wait
+docker compose ps -a
+curl -fsS http://localhost:8080/api/v1/health/ready
+docker compose logs --tail=60 api worker intelligence
+docker compose stop
+docker compose up -d --wait
 ```
 
-Expect the migration container to exit with code 0. The frontend, API, worker, intelligence service, PostgreSQL, and Redis should report healthy. If port 8081 is busy, change `APP_PORT` in `.env.evaluation.local`, rerun Compose, and use the new port in the browser. If Docker reports a connection error, start Docker and wait for its engine. For the standard installation with user-registered accounts and live hospital lookup, follow the [deployment guide](DEPLOYMENT.md). Its default port is 8080.
+Expect the migration container to exit with code 0. The frontend, API, worker, intelligence service, PostgreSQL, and Redis should report healthy. If port 8080 is busy, change `APP_PORT` in the root `.env`, rerun Compose, and use the new port in the browser. If Docker reports a connection error, start Docker and wait for its engine. For the standard installation with user-registered accounts and live hospital lookup, follow the [deployment guide](DEPLOYMENT.md). Its default port is 8080.
 
-To show live Gemini generation, configure the evaluation environment and pass the synthetic connectivity probe before presenting. [Gemini setup and verification](DEPLOYMENT.md#enable-gemini-generation)
+To show live Gemini generation, configure the root environment and pass the synthetic connectivity probe before presenting. [Gemini setup and verification](DEPLOYMENT.md#enable-gemini-generation)
 
 ## 2. Opening explanation
 
@@ -92,7 +86,7 @@ flowchart LR
 | FastAPI and model pipeline | Service-token authenticated calculations, symptom assessment, explanations, and prediction inference | [FastAPI routes](../ml/src/api/routes.py), [ML project](../ml/README.md) |
 | Contracts | JSON response envelope, private intelligence request and response examples | [contracts](../packages/contracts) |
 
-Typical API flow is browser → Nginx → Express routing → input validation → authentication and policy checks → service → Prisma or a dependency → JSON response. The API prefix is `/api/v1`. Responses carry a request ID, and paginated lists expose a cursor. The worker runs separately from request handling so reconciliation and scheduled work can happen in the background. Use [evaluation Swagger UI](http://localhost:8081/api/v1/docs) or [OpenAPI JSON](http://localhost:8081/api/v1/openapi.json) during a code walkthrough.
+Typical API flow is browser → Nginx → Express routing → input validation → authentication and policy checks → service → Prisma or a dependency → JSON response. The API prefix is `/api/v1`. Responses carry a request ID, and paginated lists expose a cursor. The worker runs separately from request handling so reconciliation and scheduled work can happen in the background. Use [evaluation Swagger UI](http://localhost:8080/api/v1/docs) or [OpenAPI JSON](http://localhost:8080/api/v1/openapi.json) during a code walkthrough.
 
 ## 5. Data model and business rules
 
@@ -120,7 +114,7 @@ Typical API flow is browser → Nginx → Express routing → input validation �
 - **Active evaluation prediction mode.** The checked-in logistic regression manifest is pending review and its model binary is absent from the checkout. Present the running demo as baseline inference. Use the manifest and reports to discuss the experimental model separately. [Model manifest](../ml/artifacts/missed-dose-v1.0.0/manifest.json)
 - **Symptom checker.** It normalizes symptom input, checks red flags, and can generate educational explanations. Express has a deterministic emergency fallback and can persist pending assessments. Avoid making diagnosis or treatment claims during the presentation.
 - **Assistant and insights.** The backend checks configured safety rules and includes only permitted context. Deterministic summaries and guidance are available with the default stack. Generative enrichment depends on supported features, configuration, and service availability.
-- **External integrations.** Live facility search requires geolocation and OpenStreetMap. Google Calendar sync needs OAuth configuration, browser push needs VAPID keys and browser permission, and recovery email needs the configured email sender. The calendar also provides downloadable `.ics` export.
+- **External integrations.** Live facility search requires geolocation and OpenStreetMap. Google Calendar sync needs OAuth configuration. Browser push needs VAPID keys and browser permission. The calendar also provides downloadable `.ics` export.
 
 ## 7. Privacy and reliability talking points
 
@@ -128,7 +122,7 @@ Typical API flow is browser → Nginx → Express routing → input validation �
 - Passwords use scrypt hashes. API access uses short-lived JWTs and rotating refresh sessions. The service token protects the internal FastAPI endpoints. OAuth and web-push secrets handled by the app use application encryption.
 - The app records key changes such as clinician review and sharing in audit logs. Avoid real personal information in the evaluation workspace.
 - Booking uses availability, idempotency on supported requests, and the database overlap constraint. Reminder work is asynchronous, with in-app delivery and optional push.
-- The evaluation directory uses fixtures only in its separate stack. The hospital cards omit coordinates, routing, phone numbers, and emergency claims for fictional facilities.
+- The sample clinician accounts are created explicitly during local evaluation setup. The hospital cards omit coordinates, routing, phone numbers, and emergency claims for fictional facilities.
 
 ## 8. Questions to prepare for
 

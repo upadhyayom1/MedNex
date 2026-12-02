@@ -19,7 +19,6 @@ export const registerRangerBodySchema = z.object({
   displayName: z.string().trim().min(1).max(120),
   timezone: timezoneSchema.default('UTC'),
   notificationPreferences: z.object({
-    email: z.boolean(),
     channels: z.array(z.enum(['IN_APP', 'WEB_PUSH'])).min(1).max(2),
   }).optional(),
   birthYear: z.number().int().min(1900).max(2026).optional(),
@@ -42,15 +41,6 @@ export const loginBodySchema = z.object({
   email: z.string().trim().toLowerCase().email().max(255),
   password: z.string().min(1).max(128),
   deviceName: z.string().trim().max(120).optional(),
-});
-
-export const forgotPasswordBodySchema = z.object({
-  email: z.string().trim().toLowerCase().email().max(255),
-});
-
-export const resetPasswordBodySchema = z.object({
-  token: z.string().regex(/^[a-zA-Z0-9_-]{43}$/),
-  password: passwordSchema,
 });
 
 export const refreshBodySchema = z.object({

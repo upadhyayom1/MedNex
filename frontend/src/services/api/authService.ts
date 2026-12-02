@@ -14,7 +14,6 @@ export interface RegisterPayload {
   timezone: string;
   birthYear?: number;
   notificationPreferences: {
-    email: boolean;
     push: boolean;
   };
 }
@@ -66,7 +65,6 @@ function mapBackendUser(raw: BackendAuthResponse['user'], fallbackName?: string)
     doctorVerified: (profile.verificationStatus as string) === 'VERIFIED',
     specialization: (profile.specialization as string) || undefined,
     notificationPreferences: {
-      email: Boolean(prefs.email ?? true),
       push: Array.isArray(prefs.channels) ? prefs.channels.includes('WEB_PUSH') : true,
       sms: false,
       quietHoursStart: (prefs.quietHoursStart as string) || '23:00',
@@ -99,7 +97,7 @@ export const authService = {
       displayName: payload.fullName,
       timezone: payload.timezone,
       birthYear: payload.birthYear,
-      notificationPreferences: { email: payload.notificationPreferences.email, channels: payload.notificationPreferences.push ? ['IN_APP', 'WEB_PUSH'] : ['IN_APP'] },
+      notificationPreferences: { channels: payload.notificationPreferences.push ? ['IN_APP', 'WEB_PUSH'] : ['IN_APP'] },
       deviceName: 'Ranger Med-Core Web',
     });
     const { user, tokens, sessionId } = res.data.data;
@@ -109,7 +107,7 @@ export const authService = {
         ...user,
         profile: {
           displayName: payload.fullName, timezone: payload.timezone,
-          notificationPreferences: { email: payload.notificationPreferences.email, channels: payload.notificationPreferences.push ? ['WEB_PUSH'] : ['IN_APP'] },
+          notificationPreferences: { channels: payload.notificationPreferences.push ? ['WEB_PUSH'] : ['IN_APP'] },
         },
       })),
       accessToken: tokens.accessToken,
@@ -159,18 +157,6 @@ export const authService = {
     } catch {
       return [];
     }
-  },
-
-  async requestPasswordReset(email: string): Promise<{ message: string }> {
-    const res = await apiClient.post<ApiEnvelope<{ message: string }>>('/auth/forgot-password', {
-      email,
-    });
-    return res.data.data;
-  },
-
-  async resetPassword(token: string, password: string): Promise<void> {
-    await apiClient.post('/auth/reset-password', { token, password });
-    setAuthTokens(null, null);
   },
 
   async logout(): Promise<void> {

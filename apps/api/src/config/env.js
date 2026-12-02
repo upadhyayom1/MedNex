@@ -18,9 +18,6 @@ const envSchema = z.object({
   JWT_REFRESH_TTL_SECONDS: z.coerce.number().int().positive().default(2592000),
   ENCRYPTION_KEY: z.string().regex(/^[0-9a-fA-F]{64}$/, 'ENCRYPTION_KEY must be 64 hex chars (32 bytes)'),
 
-  RESEND_API_KEY: z.string().default(''),
-  PASSWORD_RESET_FROM: z.string().default(''),
-  PASSWORD_RESET_URL: z.union([z.url({ protocol: /^https?$/ }), z.literal('')]).default(''),
 
   CORS_ORIGINS: z.string().default('http://localhost:5173,http://localhost:3000'),
 

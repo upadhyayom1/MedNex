@@ -9,7 +9,6 @@ export interface User {
   timezone: string;
   avatarUrl?: string;
   notificationPreferences: {
-    email: boolean;
     push: boolean;
     sms: boolean;
     quietHoursStart: string;

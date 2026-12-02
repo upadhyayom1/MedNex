@@ -1,10 +1,9 @@
 import '../helpers/test-env.js';
 import request from 'supertest';
-import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../../src/app.js';
 import { hasActiveCareGrant } from '../../src/common/ownership.js';
 import { prisma } from '../../src/config/prisma.js';
-import { env } from '../../src/config/env.js';
 import { closeRedis } from '../../src/config/redis.js';
 import { registerTimezoneChangeListener } from '../../src/modules/users/users.service.js';
 import { resetTestDatabase } from '../helpers/test-env.js';
@@ -35,52 +34,6 @@ describe('Foundation & Module A: Health, Auth, Users, RBAC, CareGrants', () => {
     const serialized = JSON.stringify(ready.body);
     expect(serialized).not.toContain('postgresql://');
     expect(serialized).not.toContain('redis://');
-  });
-
-  it('delivers recovery instructions, consumes the token once, and revokes the old session', async () => {
-    const email = 'recovery@mednex.local';
-    const oldPassword = 'OldPassword123!';
-    const password = 'NewPassword123!';
-    const registration = await request(app).post('/api/v1/auth/register').send({
-      email, password: oldPassword, displayName: 'Recovery Test',
-    });
-    expect(registration.status).toBe(201);
-
-    const original = {
-      RESEND_API_KEY: env.RESEND_API_KEY,
-      PASSWORD_RESET_FROM: env.PASSWORD_RESET_FROM,
-      PASSWORD_RESET_URL: env.PASSWORD_RESET_URL,
-    };
-    Object.assign(env, {
-      RESEND_API_KEY: 'test-key',
-      PASSWORD_RESET_FROM: 'MedNex <test@mednex.local>',
-      PASSWORD_RESET_URL: 'https://mednex.example/forgot-password',
-    });
-    const sendEmail = vi.fn(async () => new Response('{}', { status: 200 }));
-    vi.stubGlobal('fetch', sendEmail);
-    try {
-      const unknown = await request(app).post('/api/v1/auth/forgot-password').send({ email: 'unknown@mednex.local' });
-      const requested = await request(app).post('/api/v1/auth/forgot-password').send({ email });
-      expect(requested.status).toBe(202);
-      expect(requested.body.data).toEqual(unknown.body.data);
-      expect(sendEmail).toHaveBeenCalledTimes(1);
-
-      const delivery = JSON.parse(sendEmail.mock.calls[0][1].body);
-      const resetUrl = delivery.text.match(/https:\/\/[^\s]+/)[0];
-      const token = new URLSearchParams(new URL(resetUrl).hash.slice(1)).get('token');
-      const attempt = () => request(app).post('/api/v1/auth/reset-password').send({ token, password });
-      const results = await Promise.all([attempt(), attempt()]);
-      expect(results.map((res) => res.status).sort()).toEqual([200, 400]);
-
-      const previousSession = await request(app).get('/api/v1/users/me')
-        .set('Authorization', `Bearer ${registration.body.data.tokens.accessToken}`);
-      expect(previousSession.status).toBe(401);
-      expect((await request(app).post('/api/v1/auth/login').send({ email, password: oldPassword })).status).toBe(401);
-      expect((await request(app).post('/api/v1/auth/login').send({ email, password })).status).toBe(200);
-    } finally {
-      Object.assign(env, original);
-      vi.unstubAllGlobals();
-    }
   });
 
   it('registers Ranger, logs in, rotates refresh tokens, detects token reuse, and logs out', async () => {

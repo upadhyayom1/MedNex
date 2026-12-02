@@ -12,25 +12,6 @@ export function toSafeUser(user) {
 }
 
 export class AuthRepository {
-  async resetPassword(userId, previousHash, passwordHash) {
-    return prisma.$transaction(async (tx) => {
-      const { count } = await tx.user.updateMany({
-        where: { id: userId, passwordHash: previousHash, status: 'ACTIVE' },
-        data: { passwordHash },
-      });
-      if (!count) return false;
-      await tx.userSession.updateMany({
-        where: { userId, revokedAt: null },
-        data: { revokedAt: new Date() },
-      });
-      return true;
-    });
-  }
-
-  async findUserById(id) {
-    return prisma.user.findUnique({ where: { id } });
-  }
-
   async findUserByEmail(email) {
     return prisma.user.findUnique({ where: { email } });
   }
@@ -125,7 +106,7 @@ export class AuthRepository {
     if (!params.expectedPasswordHash) return prisma.userSession.create({ data });
 
     return prisma.$transaction(async (tx) => {
-      // Hold the account row until the session is created, so password reset can revoke it.
+      // Keep the credentials and account status stable until the session is created.
       const [current] = await tx.$queryRaw`
         SELECT password_hash, status::text FROM users WHERE id = ${params.userId}::uuid FOR SHARE
       `;

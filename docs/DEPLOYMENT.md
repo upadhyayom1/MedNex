@@ -1,6 +1,6 @@
 # MedNex Deployment Guide
 
-For the presentation stack with fictional clinicians and facilities, see the [mid-evaluation guide](MID_EVALUATION.md).
+For the optional sample clinicians and facilities, see the [mid-evaluation guide](MID_EVALUATION.md).
 
 ## Docker Compose
 
@@ -25,7 +25,7 @@ docker compose logs -f api worker intelligence
 docker compose stop
 ```
 
-Set `APP_PORT` in `.env` to change the host port. Set `APP_ORIGIN` to the browser-facing URL when using an external HTTPS reverse proxy. See the root `.env.example` for Google Calendar, browser push, recovery email, and optional Gemini settings. Rebuild the frontend after changing the VAPID public key.
+Set `APP_PORT` in `.env` to change the host port. Set `APP_ORIGIN` to the browser-facing URL when using an external HTTPS reverse proxy. See the root `.env.example` for Google Calendar, browser push, and optional Gemini settings. Rebuild the frontend after changing the VAPID public key.
 
 A new stack starts with an empty database. Rangers and clinicians register through the sign-in page. To provision an administrator, use the command below from Bash. It creates a new account with the supplied credentials and rejects an email already in use.
 
@@ -41,7 +41,7 @@ Express uses its existing baseline for missed-dose predictions when the intellig
 
 ## Enable Gemini generation
 
-Create a Google AI Studio API key with access to the Gemini Developer API. Set these variables in the ignored `.env` file, or in `.env.evaluation.local` for the evaluation stack. Keep the key in that file or your deployment's secret store.
+Create a Google AI Studio API key with access to the Gemini Developer API. Set these variables in the ignored root `.env` file. Keep the key in that file or your deployment's secret store.
 
 ```dotenv
 ENABLE_LLM_SYMPTOM_EXPLANATIONS=true
@@ -59,7 +59,7 @@ docker compose up -d --build --wait
 docker compose exec -T intelligence python - < ml/scripts/check_gemini.py
 ```
 
-For the evaluation stack, add `--env-file .env.evaluation.local -p mednex-evaluation` after `docker compose` in both commands. The probe exits with a reason such as a missing key, denied credentials, unavailable model, quota limit, or timeout. The intelligence service remains healthy in deterministic mode when Gemini is disabled or unconfigured, and it falls back if a request fails.
+The probe exits with a reason such as a missing key, denied credentials, unavailable model, quota limit, or timeout. The intelligence service remains healthy in deterministic mode when Gemini is disabled or unconfigured, and it falls back if a request fails.
 
 [Google Gemini API key setup](https://ai.google.dev/gemini-api/docs/api-key) · [Google Gemini models](https://ai.google.dev/gemini-api/docs/models)
 
@@ -89,12 +89,12 @@ npm run prisma:generate
 npm --workspace=@mednex/api run prisma:deploy
 ```
 
-## 4. Local Infrastructure & Running
-```bash
-# Start Postgres + Redis locally if not running natively
-docker compose -f infra/docker-compose.yml up -d
+## 4. Local development processes
 
-# Start API server and Worker in separate terminals
+For development outside Docker Compose, point the API and worker at your development PostgreSQL and Redis instances. Run the full local application with the root Compose command above.
+
+```bash
+# Start the API server and worker in separate terminals
 npm run dev:api
 npm run dev:worker
 ```
@@ -106,8 +106,6 @@ Install frontend dependencies with `npm --prefix frontend ci` and start Vite wit
 For Google Calendar, register the frontend `/calendar` URL as the OAuth redirect URI and set `GOOGLE_REDIRECT_URI` to that URL. Start the worker to process queued calendar sync, reminders, predictions, and reports.
 
 For browser push, set `VITE_VAPID_PUBLIC_KEY` to the API's `VAPID_PUBLIC_KEY`. Serve the frontend over HTTPS or localhost. A Ranger can opt in during registration and grant browser notification permission.
-
-For recovery email, set `RESEND_API_KEY`, `PASSWORD_RESET_FROM`, and `PASSWORD_RESET_URL`. Use the frontend's `/forgot-password` URL and a verified sender domain. Reset tokens require Redis 6.2 or later.
 
 ## 6. Verification Commands
 ```bash

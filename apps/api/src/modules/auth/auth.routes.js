@@ -8,9 +8,7 @@ import { validate } from '../../common/validation.js';
 import { AuthController } from './auth.controller.js';
 import {
   AuthTokensResponseSchema,
-  forgotPasswordBodySchema,
   loginBodySchema,
-  resetPasswordBodySchema,
   refreshBodySchema,
   registerDoctorBodySchema,
   registerRangerBodySchema,
@@ -126,23 +124,4 @@ authRouter.post(
 );
 authRouter.post('/login', authLimiter, validate({ body: loginBodySchema }), controller.login);
 authRouter.post('/refresh', validate({ body: refreshBodySchema }), controller.refresh);
-openApiRegistry.registerPath({
-  method: 'post',
-  path: '/auth/forgot-password',
-  tags: ['Auth'],
-  summary: 'Request account recovery instructions',
-  request: { body: { content: { 'application/json': { schema: forgotPasswordBodySchema } } } },
-  responses: { 202: { description: 'Recovery request accepted' } },
-});
-openApiRegistry.registerPath({
-  method: 'post',
-  path: '/auth/reset-password',
-  tags: ['Auth'],
-  summary: 'Replace a password using a one-time recovery token',
-  request: { body: { content: { 'application/json': { schema: resetPasswordBodySchema } } } },
-  responses: { 200: { description: 'Password reset and prior sessions revoked' } },
-});
-
-authRouter.post('/forgot-password', authLimiter, validate({ body: forgotPasswordBodySchema }), controller.forgotPassword);
-authRouter.post('/reset-password', authLimiter, validate({ body: resetPasswordBodySchema }), controller.resetPassword);
 authRouter.post('/logout', requireAuth, controller.logout);

@@ -30,6 +30,7 @@ x-api: &api
     RESEND_API_KEY: ${RESEND_API_KEY:-}
     PASSWORD_RESET_FROM: ${PASSWORD_RESET_FROM:-}
     PASSWORD_RESET_URL: ${APP_ORIGIN:-http://localhost:${APP_PORT:-8080}}/forgot-password
+    ENABLE_EVALUATION_DATA: ${ENABLE_EVALUATION_DATA:-false}
     OSM_PROVIDER_URL: ${OSM_PROVIDER_URL:-https://overpass-api.de/api/interpreter}
     OSM_USER_AGENT: ${OSM_USER_AGENT:-MedNex/0.1 (ops@mednex.local)}
   depends_on:

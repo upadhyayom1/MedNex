@@ -22,7 +22,6 @@ ENV NODE_ENV=production
 COPY --from=production-deps /app/node_modules/ node_modules/
 COPY apps/api/package.json apps/api/
 COPY apps/api/src/ apps/api/src/
-COPY apps/api/prisma/seed.js apps/api/prisma/seed.js
 COPY packages/contracts/ packages/contracts/
 WORKDIR /app/apps/api
 USER node

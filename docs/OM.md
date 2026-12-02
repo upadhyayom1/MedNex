@@ -23,7 +23,7 @@ apps/api/
   src/integrations/{intelligence,web-push,google-calendar,openstreetmap}/
   src/jobs/{dose-materialization,reminders,missed-finalizer,predictions,
     weekly-insights,calendar-sync}/
-  prisma/schema.prisma, prisma/migrations/, prisma/seed.ts
+  prisma/schema.prisma, prisma/migrations/
   tests/{unit,integration,contract}/
 apps/intelligence/  # implemented from ADYA.md
 packages/contracts/  # versioned shared JSON schemas/OpenAPI examples, no Python imports
@@ -270,7 +270,7 @@ Use pseudonymous IDs; FastAPI must not require full identity, email, push tokens
 7. **Advanced intelligence:** Batch prediction and early alerts, chatbot, weekly insights. Gate: baseline fallback, model versions, urgent symptom safety, no data leak to ML service.
 8. **Release:** Integration/contract tests, migrations against Neon staging, load checks for reminders, audit/retention, monitoring, deployment docs. Gate: all problem statement features demonstrated end to end.
 
-Write meaningful unit tests for pure schedule/score/state functions, integration tests against a test PostgreSQL/Redis stack, contract tests for FastAPI schemas, and end-to-end tests for Ranger and Doctor workflows. Seed only synthetic data. Keep a feature checklist mapping every problem-statement item to routes, tests, and demo steps.
+Write meaningful unit tests for pure schedule/score/state functions, integration tests against a test PostgreSQL/Redis stack, contract tests for FastAPI schemas, and end-to-end tests for Ranger and Doctor workflows. Keep a feature checklist mapping every problem-statement item to routes, tests, and demo steps.
 
 ## External API keys and credentials needed
 

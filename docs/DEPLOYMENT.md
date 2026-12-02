@@ -1,5 +1,7 @@
 # MedNex Deployment Guide
 
+For the presentation stack with fictional clinicians and facilities, see the [mid-evaluation guide](MID_EVALUATION.md).
+
 ## Docker Compose
 
 From the repository root, generate a local `.env` once. Keep the file across upgrades so existing tokens and encrypted data keep working.
@@ -25,7 +27,15 @@ docker compose stop
 
 Set `APP_PORT` in `.env` to change the host port. Set `APP_ORIGIN` to the browser-facing URL when using an external HTTPS reverse proxy. See the root `.env.example` for Google Calendar, browser push, recovery email, and optional OpenAI settings. Rebuild the frontend after changing the VAPID public key.
 
-A new stack starts with an empty database. To load synthetic accounts into a local demo database, run `docker compose exec api node prisma/seed.js`. Express uses its existing baseline for missed-dose predictions when the intelligence prediction endpoint is unavailable.
+A new stack starts with an empty database. Rangers and clinicians register through the sign-in page. To provision an administrator, use the command below from Bash. It creates a new account with the supplied credentials and rejects an email already in use.
+
+```bash
+read -rp "Administrator email: " admin_email
+read -rsp "Administrator password: " admin_password && echo
+printf '%s' "$admin_password" | docker compose exec -T api node src/create-admin.js "$admin_email"
+unset admin_password
+```
+Express uses its existing baseline for missed-dose predictions when the intelligence prediction endpoint is unavailable.
 
 `docker compose down` removes the stack containers and network while keeping both data volumes.
 
@@ -48,14 +58,11 @@ Copy `apps/api/.env.example` to `apps/api/.env` and configure:
 - `INTELLIGENCE_BASE_URL`, `INTELLIGENCE_SERVICE_TOKEN` (private Express ↔ FastAPI auth)
 - Optional integrations: `VAPID_SUBJECT`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `OSM_PROVIDER_URL`, `OSM_USER_AGENT`
 
-## 3. Database Migration & Synthetic Seed
+## 3. Database Migration
 ```bash
 # Generate the Prisma client and apply migrations using DIRECT_URL
 npm run prisma:generate
 npm --workspace=@mednex/api run prisma:deploy
-
-# Optional synthetic demo data (never run in production with real data)
-npm --workspace=@mednex/api run prisma:seed
 ```
 
 ## 4. Local Infrastructure & Running
@@ -70,7 +77,7 @@ npm run dev:worker
 
 ## 5. Frontend configuration
 
-Install frontend dependencies with `npm --prefix frontend ci` and start Vite with `npm --prefix frontend run dev`. Live mode is the default. Vite sends `/api/v1` to the API on port 3000. For production, route `/api/v1` to Express from the frontend origin or set `VITE_API_BASE_URL` and add the frontend origin to `CORS_ORIGINS`. Serve `index.html` as the fallback for frontend routes. Set `VITE_APP_MODE=demo` to use the isolated sample workspace.
+Install frontend dependencies with `npm --prefix frontend ci` and start Vite with `npm --prefix frontend run dev`. Vite sends `/api/v1` to the API on port 3000. For production, route `/api/v1` to Express from the frontend origin or set `VITE_API_BASE_URL` and add the frontend origin to `CORS_ORIGINS`. Serve `index.html` as the fallback for frontend routes.
 
 For Google Calendar, register the frontend `/calendar` URL as the OAuth redirect URI and set `GOOGLE_REDIRECT_URI` to that URL. Start the worker to process queued calendar sync, reminders, predictions, and reports.
 

@@ -224,7 +224,7 @@ def test_gemini_error_classification_retries_and_fallbacks() -> None:
     reason="Optional live Gemini smoke test skipped when GEMINI_API_KEY is not configured.",
 )
 def test_optional_live_gemini_smoke() -> None:
-    client = GeminiClient(timeout_seconds=10.0)
+    client = GeminiClient()
     res = client.generate_json(
         system_prompt="Return a concise valid JSON summary and 1 tip.",
         user_payload={"eligibleDoses": 7, "takenDoses": 7},

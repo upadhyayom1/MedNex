@@ -23,7 +23,7 @@ const envSchema = z.object({
 
   INTELLIGENCE_BASE_URL: z.string().url().default('http://localhost:8000'),
   INTELLIGENCE_SERVICE_TOKEN: z.string().min(16).default('dev-intelligence-service-token-mednex-2026'),
-  INTELLIGENCE_TIMEOUT_MS: z.coerce.number().int().positive().default(8000),
+  INTELLIGENCE_TIMEOUT_MS: z.coerce.number().int().positive().default(25000),
 
   VAPID_SUBJECT: z.string().default('mailto:ops@mednex.local'),
   VAPID_PUBLIC_KEY: z.string().default(''),

@@ -221,7 +221,7 @@ class GeminiClient:
         *,
         api_key: str | None = None,
         model: str | None = None,
-        timeout_seconds: float = 6.0,
+        timeout_seconds: float = 20.0,
         max_output_tokens: int = 2048,
         max_retries: int = 0,
         sdk_client: Any | None = None,

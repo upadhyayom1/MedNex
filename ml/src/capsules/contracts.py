@@ -35,10 +35,10 @@ class CapsuleInput(BaseModel):
 
     id: Optional[str] = Field(default=None, min_length=1, max_length=64)
     name: str = Field(..., min_length=1, max_length=120)
-    strength: Optional[str] = Field(default=None, max_length=40)
+    strength: Optional[str] = Field(default=None, max_length=60)
     unit: Optional[str] = Field(default=None, max_length=40)
-    dosageInstructions: Optional[str] = Field(default=None, max_length=400)
-    route: Optional[str] = Field(default=None, max_length=40)
+    dosageInstructions: Optional[str] = Field(default=None, max_length=500)
+    route: Optional[str] = Field(default=None, max_length=60)
     scheduleSummary: Optional[str] = Field(default=None, max_length=200)
     timing: Optional[str] = Field(default=None, max_length=200)
     purpose: Optional[str] = Field(default=None, max_length=200)

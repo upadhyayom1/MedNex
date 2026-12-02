@@ -53,31 +53,16 @@ class MetricVerifier:
         missed: int,
         skipped: int,
     ) -> None:
-        """Validate that the supplied dose counts are internally consistent.
+        """Validate finalized dose counts. Skipped doses are outside the adherence denominator."""
+        cls._non_negative(eligible, "eligibleDoses")
+        cls._non_negative(taken, "takenDoses")
+        cls._non_negative(missed, "missedDoses")
+        cls._non_negative(skipped, "skippedDoses")
 
-        * All numbers must be >= 0.
-        * ``taken + missed + skipped`` must **not exceed** ``eligible``.
-        * ``eligible`` may be zero – in that case the other counts must also be
-          zero.
-        """
-        eligible = cls._non_negative(eligible, "eligibleDoses")
-        taken = cls._non_negative(taken, "takenDoses")
-        missed = cls._non_negative(missed, "missedDoses")
-        skipped = cls._non_negative(skipped, "skippedDoses")
-
-        total = taken + missed + skipped
-        if eligible == 0:
-            if total != 0:
-                raise ValueError(
-                    "When 'eligibleDoses' is zero, all other dose counts must also be zero."
-                )
-        else:
-            if total > eligible:
-                raise ValueError(
-                    f"Sum of taken ({taken}), missed ({missed}) and skipped ({skipped}) "
-                    f"exceeds eligible doses ({eligible})."
-                )
-        # No return – absence of exception means validation passed.
+        if taken + missed > eligible:
+            raise ValueError(
+                f"Sum of taken ({taken}) and missed ({missed}) exceeds eligible doses ({eligible})."
+            )
 
     @staticmethod
     def calculate_adherence(

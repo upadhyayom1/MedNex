@@ -23,7 +23,7 @@ const symptomAssessResponseSchema = z.object({
       .array(
         z.object({
           label: z.string(),
-          note: z.string().optional(),
+          note: z.string().nullish(),
         }),
       )
       .default([]),
@@ -211,7 +211,7 @@ export class IntelligenceClient {
 
     return {
       modelVersion:
-        parsed.data.meta.rulesetVersion ?? parsed.data.meta.modelVersion ?? 'intelligence-v1',
+        parsed.data.meta.modelVersion ?? parsed.data.meta.rulesetVersion ?? 'intelligence-v1',
       ...parsed.data.data,
     };
   }
@@ -248,7 +248,7 @@ export class IntelligenceClient {
 
     return {
       modelVersion:
-        parsed.data.meta.promptVersion ?? parsed.data.meta.modelVersion ?? 'assistant-v1',
+        parsed.data.meta.modelVersion ?? 'assistant-v1',
       ...parsed.data.data,
     };
   }

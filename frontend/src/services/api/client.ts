@@ -83,7 +83,7 @@ export function refreshSession(): Promise<string> {
   return refreshing;
 }
 
-export const apiClient = axios.create({ baseURL: API_BASE_URL, timeout: 15000 });
+export const apiClient = axios.create({ baseURL: API_BASE_URL, timeout: 35000 });
 
 apiClient.interceptors.request.use((config) => {
   if (accessToken) config.headers.Authorization = `Bearer ${accessToken}`;

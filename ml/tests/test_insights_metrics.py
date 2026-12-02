@@ -14,6 +14,8 @@ from src.insights.metrics import MetricVerifier, AdherenceResult
 def test_validate_counts_success():
     # Normal case – counts add up to eligible
     MetricVerifier.validate_counts(eligible=21, taken=18, missed=2, skipped=1)
+    MetricVerifier.validate_counts(eligible=5, taken=3, missed=2, skipped=1)
+    MetricVerifier.validate_counts(eligible=0, taken=0, missed=0, skipped=1)
     # Zero‑eligible with all zero counts
     MetricVerifier.validate_counts(eligible=0, taken=0, missed=0, skipped=0)
 
@@ -26,11 +28,11 @@ def test_validate_counts_negative():
 def test_validate_counts_exceed():
     # Sum exceeds eligible
     with pytest.raises(ValueError, match="exceeds eligible doses"):
-        MetricVerifier.validate_counts(eligible=5, taken=3, missed=2, skipped=1)
+        MetricVerifier.validate_counts(eligible=5, taken=4, missed=2, skipped=1)
 
 
 def test_validate_counts_zero_eligible_nonzero_counts():
-    with pytest.raises(ValueError, match="eligibleDoses' is zero"):
+    with pytest.raises(ValueError, match="exceeds eligible doses"):
         MetricVerifier.validate_counts(eligible=0, taken=1, missed=0, skipped=0)
 
 

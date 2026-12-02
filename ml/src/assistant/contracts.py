@@ -61,10 +61,10 @@ class CapsuleContextItem(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     name: str = Field(..., min_length=1, max_length=120)
-    strength: str | None = Field(default=None, max_length=40)
+    strength: str | None = Field(default=None, max_length=60)
     unit: str | None = Field(default=None, max_length=40)
-    dosageInstructions: str | None = Field(default=None, max_length=300)
-    route: str | None = Field(default=None, max_length=40)
+    dosageInstructions: str | None = Field(default=None, max_length=500)
+    route: str | None = Field(default=None, max_length=60)
 
 
 class SymptomContextItem(BaseModel):

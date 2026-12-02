@@ -118,7 +118,7 @@
         },
         "meta": {
           "requestId": "66666666-6666-4666-8666-666666666666",
-          "modelVersion": "gpt-assistant-v1",
+          "modelVersion": "gemini-3.5-flash-lite",
           "promptVersion": "assistant-v1"
         }
       }

@@ -232,7 +232,7 @@ export class AssistantService {
         requestId: requestId ?? conversationId,
         conversationId,
         question: content,
-        priorTurns: priorMessages.reverse(),
+        priorTurns: priorMessages.reverse().map(({ role, content }) => ({ role, content: content.slice(0, 1500) })),
         consentedContext,
       });
 
@@ -242,7 +242,7 @@ export class AssistantService {
           content: checked.answer,
           safetyCategory: checked.safe ? remote.safetyCategory : checked.safetyCategory,
           suggestedActions: checked.safe ? remote.suggestedActions : checked.suggestedActions,
-          modelVersion: remote.modelVersion,
+          modelVersion: checked.safe ? remote.modelVersion : 'assistant-safety-precheck-v1',
         };
       } else {
         assistantPayload = {

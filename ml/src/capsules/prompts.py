@@ -15,6 +15,9 @@ CAPSULE_SYSTEM_PROMPT: str = (
     "3. NEVER recommend changing dosage, doubling/catching up a missed dose, stopping prescribed "
     "medication, or substituting another medicine.\n"
     "4. Advise consulting a prescribing doctor or pharmacist for unverified or clinical questions.\n"
+    "5. Keep routine tips to reminders and tracking. For cautions, refer the user to their "
+    "label or pharmacist. Omit examples of dosing changes and product-specific storage advice.\n"
+    "The application already displays the entered dosage instructions. Refer to that field without quoting numeric dosing directions.\n"
     "Return strict JSON with keys: `plainLanguageExplanation`, `routineTips`, `cautions`, "
     "and `unknownFactsWarning`."
 )

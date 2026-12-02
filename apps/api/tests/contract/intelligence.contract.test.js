@@ -54,6 +54,7 @@ describe('Contract: Express <-> FastAPI internal intelligence schemas', () => {
       ...contract.endpoints.assistantRespond.requestExample,
       priorTurns: [],
     });
+    expect(chat.modelVersion).toBe(contract.endpoints.assistantRespond.responseExample.meta.modelVersion);
     expect(chat.safetyCategory).toBe('MEDICATION');
 
     const weekly = await client.generateWeeklyInsight({

@@ -1,5 +1,4 @@
-import { apiClient, getPaged, IS_DEMO_MODE } from './client';
-import { INITIAL_PREDICTIONS, INITIAL_TIMELINE, SYMPTOM_TREND_CHART, WEEKLY_ADHERENCE_CHART } from '@/store/demoStore';
+import { apiClient, getPaged } from './client';
 import { ApiEnvelope, MissedDosePrediction, TimelineEvent } from '@/types';
 
 type AdherenceCounts = {
@@ -11,14 +10,6 @@ type AdherenceCounts = {
 
 export const dashboardService = {
   async getTodaySummary() {
-    if (IS_DEMO_MODE) return {
-      score: 88,
-      components: [
-        { label: 'Capsule Adherence', value: 91 },
-        { label: 'Symptom Stability', value: 87 },
-        { label: 'Routine Engagement', value: 86 },
-      ],
-    };
     const { data } = await apiClient.get<ApiEnvelope<{
       wellnessScore: {
         overallScore: number | null;
@@ -37,10 +28,6 @@ export const dashboardService = {
   },
 
   async getAdherence(days: number) {
-    if (IS_DEMO_MODE) return {
-      series: WEEKLY_ADHERENCE_CHART,
-      summary: { takenCount: 25, missedCount: 2, skippedCount: 1, adherencePct: 91 },
-    };
     const { data } = await apiClient.get<ApiEnvelope<{
       summary: AdherenceCounts; series: (AdherenceCounts & { periodStart: string })[];
     }>>('/dashboard/adherence', {
@@ -56,7 +43,6 @@ export const dashboardService = {
   },
 
   async getSymptomTrends(days: number) {
-    if (IS_DEMO_MODE) return { series: SYMPTOM_TREND_CHART, average: 3.8 };
     const { data } = await apiClient.get<ApiEnvelope<{
       totalEntries: number; series: { periodStart: string; averageSeverity: number; count: number }[];
     }>>('/dashboard/symptom-trends', {
@@ -72,7 +58,6 @@ export const dashboardService = {
 
 export const predictionService = {
   async getUpcoming(): Promise<MissedDosePrediction[]> {
-    if (IS_DEMO_MODE) return INITIAL_PREDICTIONS;
     const rows = await getPaged<{
       id: string; occurrenceId: string; capsuleName: string; dueAt: string;
       riskBand: MissedDosePrediction['riskLevel']; probability: number | null;
@@ -88,7 +73,6 @@ export const predictionService = {
 
 export const timelineService = {
   async list(): Promise<TimelineEvent[]> {
-    if (IS_DEMO_MODE) return INITIAL_TIMELINE;
     const types: Record<string, TimelineEvent['type']> = {
       TAKEN: 'DOSE_TAKEN', SKIPPED: 'DOSE_SKIPPED', AUTO_MISSED: 'DOSE_MISSED', MISSED: 'DOSE_MISSED',
       SYMPTOM: 'SYMPTOM_LOGGED', ASSESSMENT: 'SYMPTOM_ASSESSED', APPOINTMENT: 'APPOINTMENT',
@@ -108,10 +92,6 @@ export const timelineService = {
 
 export const insightsService = {
   async getRoutineTips(): Promise<string[]> {
-    if (IS_DEMO_MODE) return [
-      'A 15-minute lead alert can help you keep a consistent schedule.',
-      'Review your Care Grants before your next clinician visit.',
-    ];
     const { data } = await apiClient.get<ApiEnvelope<{ tips: string[] }>>('/insights/routine-tips');
     return data.data.tips;
   },

@@ -3,7 +3,6 @@ import { ApiEnvelope, ApiErrorEnvelope } from '@/types';
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '');
 const SESSION_KEY = 'mednex.session';
-export const IS_DEMO_MODE = import.meta.env.VITE_APP_MODE === 'demo';
 
 type SavedSession = { id: string; refreshToken: string };
 
@@ -19,8 +18,8 @@ function loadSession(storage: Storage): SavedSession | null {
 }
 
 let accessToken: string | null = null;
-let storage = !IS_DEMO_MODE && !loadSession(sessionStorage) && loadSession(localStorage) ? localStorage : sessionStorage;
-let session = IS_DEMO_MODE ? null : loadSession(storage);
+let storage = !loadSession(sessionStorage) && loadSession(localStorage) ? localStorage : sessionStorage;
+let session = loadSession(storage);
 let refreshing: Promise<string> | undefined;
 let onUnauthorizedHandler: (() => void) | undefined;
 
@@ -87,7 +86,6 @@ export function refreshSession(): Promise<string> {
 export const apiClient = axios.create({ baseURL: API_BASE_URL, timeout: 15000 });
 
 apiClient.interceptors.request.use((config) => {
-  if (IS_DEMO_MODE && config.url !== '/health/live') throw new Error('Demo mode');
   if (accessToken) config.headers.Authorization = `Bearer ${accessToken}`;
   return config;
 });

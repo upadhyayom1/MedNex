@@ -1,6 +1,5 @@
 import { BackendDose, mapDose } from './doseService';
-import { apiClient, getPaged, IS_DEMO_MODE } from './client';
-import { INITIAL_CAPSULES } from '@/store/demoStore';
+import { apiClient, getPaged } from './client';
 import { ApiEnvelope, PowerCapsule } from '@/types';
 
 interface BackendCapsule {
@@ -60,13 +59,8 @@ function mapCapsule(raw: BackendCapsule): PowerCapsule {
 
 export const capsuleService = {
   async list(): Promise<PowerCapsule[]> {
-    try {
-      const groups = await Promise.all([getPaged<BackendCapsule>('/capsules'), getPaged<BackendCapsule>('/capsules', { status: 'ARCHIVED' })]);
-      return [...new Map(groups.flat().map((item) => [item.id, item])).values()].map(mapCapsule);
-    } catch (err) {
-      if (IS_DEMO_MODE) return [...INITIAL_CAPSULES];
-      throw err;
-    }
+    const groups = await Promise.all([getPaged<BackendCapsule>('/capsules'), getPaged<BackendCapsule>('/capsules', { status: 'ARCHIVED' })]);
+    return [...new Map(groups.flat().map((item) => [item.id, item])).values()].map(mapCapsule);
   },
 
   async getHistory(id: string) {
@@ -88,63 +82,32 @@ export const capsuleService = {
   },
 
   async create(payload: Partial<PowerCapsule>): Promise<PowerCapsule> {
-    try {
-      const res = await apiClient.post<ApiEnvelope<BackendCapsule>>('/capsules', {
-        name: payload.name || 'New Capsule',
-        strength: payload.strength || '100 mg',
-        unit: payload.unit || 'Capsule',
-        dosageInstructions: payload.instructions || 'Take as directed',
-        route: (payload.route || 'ORAL').toUpperCase(),
-        startDate: payload.startDate || new Date().toISOString().slice(0, 10),
-        endDate: payload.endDate || undefined,
-        prescribingDoctorName: payload.prescribingDoctor?.trim() || undefined,
-        reminderEnabled: payload.reminderEnabled,
-        schedule: {
-          timezone: payload.timezone || 'UTC',
-          localTimes: payload.doseTimes ?? [],
-          recurrenceType: payload.frequency === 'WEEKLY' || payload.frequency === 'AS_NEEDED' ? payload.frequency : 'DAILY',
-          daysOfWeek: payload.frequency === 'WEEKLY' ? payload.specificDays?.map((day) => WEEKDAYS.indexOf(day)) : undefined,
-          quantityPerDose: payload.dosageQuantity || 1,
-        },
-      });
-      return mapCapsule(res.data.data);
-    } catch (err) {
-      if (!IS_DEMO_MODE) throw err;
-    }
-
-    return {
-      id: `cap-${Date.now()}`,
-      name: payload.name || 'New Capsule',
-      strength: payload.strength || '100 mg',
-      dosageQuantity: payload.dosageQuantity || 1,
+    const res = await apiClient.post<ApiEnvelope<BackendCapsule>>('/capsules', {
+      name: payload.name,
+      strength: payload.strength,
       unit: payload.unit || 'Capsule',
-      route: payload.route || 'Oral',
-      instructions: payload.instructions || '',
+      dosageInstructions: payload.instructions,
+      route: (payload.route || 'ORAL').toUpperCase(),
       startDate: payload.startDate || new Date().toISOString().slice(0, 10),
-      endDate: payload.endDate,
-      frequency: payload.frequency || 'DAILY',
-      specificDays: payload.specificDays || ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
-      doseTimes: payload.doseTimes || ['08:00'],
-      timezone: payload.timezone || 'Asia/Kolkata',
-      reminderEnabled: payload.reminderEnabled ?? true,
-      prescribingDoctor: payload.prescribingDoctor,
-      status: 'ACTIVE',
-      adherenceRate: 100,
-      nextScheduledDose: new Date(Date.now() + 3600_000 * 4).toISOString(),
-      aiExplanation:
-        'Advisory summary will synchronize from your prescribed regimen once connected to the backend.',
-    };
+      endDate: payload.endDate || undefined,
+      prescribingDoctorName: payload.prescribingDoctor?.trim() || undefined,
+      reminderEnabled: payload.reminderEnabled,
+      schedule: {
+        timezone: payload.timezone || 'UTC',
+        localTimes: payload.doseTimes ?? [],
+        recurrenceType: payload.frequency === 'WEEKLY' || payload.frequency === 'AS_NEEDED' ? payload.frequency : 'DAILY',
+        daysOfWeek: payload.frequency === 'WEEKLY' ? payload.specificDays?.map((day) => WEEKDAYS.indexOf(day)) : undefined,
+        quantityPerDose: payload.dosageQuantity || 1,
+      },
+    });
+    return mapCapsule(res.data.data);
   },
 
   async updateStatus(id: string, action: 'pause' | 'resume' | 'archive'): Promise<void> {
-    try {
-      if (action === 'archive') {
-        await apiClient.delete(`/capsules/${id}`);
-      } else {
-        await apiClient.post(`/capsules/${id}/${action}`, action === 'pause' ? {} : undefined);
-      }
-    } catch (err) {
-      if (!IS_DEMO_MODE) throw err;
+    if (action === 'archive') {
+      await apiClient.delete(`/capsules/${id}`);
+    } else {
+      await apiClient.post(`/capsules/${id}/${action}`, action === 'pause' ? {} : undefined);
     }
   },
 };

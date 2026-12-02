@@ -1,10 +1,10 @@
-import { apiClient, IS_DEMO_MODE } from './client';
+import { apiClient } from './client';
 
 const publicKey = import.meta.env.VITE_VAPID_PUBLIC_KEY?.trim();
 
 export const pushService = {
   async requestPermission() {
-    if (IS_DEMO_MODE || !publicKey || !('Notification' in window) ||
+    if (!publicKey || !('Notification' in window) ||
       !('serviceWorker' in navigator) || !('PushManager' in window)) return false;
     return await Notification.requestPermission() === 'granted';
   },

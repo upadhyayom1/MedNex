@@ -1,6 +1,5 @@
-import { apiClient, getPaged, IS_DEMO_MODE } from './client';
-import { INITIAL_SYMPTOMS } from '@/store/demoStore';
-import { ApiEnvelope, SymptomAssessment, SymptomRecord, UrgencyLevel } from '@/types';
+import { apiClient, getPaged } from './client';
+import { ApiEnvelope, SymptomRecord, UrgencyLevel } from '@/types';
 
 export interface CheckSymptomPayload {
   name: string;
@@ -74,113 +73,52 @@ function mapSymptom(raw: BackendSymptom): SymptomRecord {
 
 export const symptomService = {
   async list(): Promise<SymptomRecord[]> {
-    try {
-      return (await getPaged<BackendSymptom>('/symptoms')).map(mapSymptom);
-    } catch (err) {
-      if (IS_DEMO_MODE) return [...INITIAL_SYMPTOMS];
-      throw err;
-    }
+    return (await getPaged<BackendSymptom>('/symptoms')).map(mapSymptom);
   },
 
   async check(payload: CheckSymptomPayload): Promise<SymptomRecord> {
-    try {
-      const measuredValues: Record<string, number> = {};
-      if (payload.measurements?.temperature) {
-        const t = parseFloat(payload.measurements.temperature);
-        if (!Number.isNaN(t) && t >= 30 && t <= 45) measuredValues.temperatureC = t;
-      }
-      if (payload.measurements?.heartRate) {
-        const hr = parseInt(payload.measurements.heartRate, 10);
-        if (!Number.isNaN(hr) && hr >= 20 && hr <= 300) measuredValues.heartRateBpm = hr;
-      }
-
-      const bloodPressure = /^(\d+)\s*\/\s*(\d+)$/.exec(payload.measurements?.bloodPressure?.trim() ?? '');
-      if (bloodPressure) {
-        measuredValues.systolicBp = Number(bloodPressure[1]);
-        measuredValues.diastolicBp = Number(bloodPressure[2]);
-      } else if (payload.measurements?.bloodPressure) {
-        throw new Error('Enter blood pressure in systolic/diastolic format');
-      }
-
-      const createRes = await apiClient.post<ApiEnvelope<{ entry: BackendSymptom; assessment?: BackendSymptom['assessment'] } | BackendSymptom>>(
-        '/symptoms',
-        {
-          symptomName: payload.name,
-          symptomCode: payload.category,
-          severity: payload.severity,
-          startedAt: new Date(payload.startDate).toISOString(),
-          notes: payload.notes || undefined,
-          reportedDuration: payload.duration,
-          measuredValues: Object.keys(measuredValues).length ? measuredValues : undefined,
-        }
-      );
-
-      const created = createRes.data.data;
-      const entry = 'entry' in created ? created.entry : created;
-      let assessment = 'assessment' in created ? created.assessment : undefined;
-
-      if (!assessment) {
-        const checkRes = await apiClient.post<ApiEnvelope<BackendSymptom['assessment']>>(
-          '/symptoms/check',
-          { entryIds: [entry.id] }
-        );
-        assessment = checkRes.data.data;
-      }
-      return mapSymptom({ ...entry, assessment });
-    } catch (err) {
-      if (!IS_DEMO_MODE) throw err;
+    const measuredValues: Record<string, number> = {};
+    if (payload.measurements?.temperature) {
+      const t = parseFloat(payload.measurements.temperature);
+      if (!Number.isNaN(t) && t >= 30 && t <= 45) measuredValues.temperatureC = t;
+    }
+    if (payload.measurements?.heartRate) {
+      const hr = parseInt(payload.measurements.heartRate, 10);
+      if (!Number.isNaN(hr) && hr >= 20 && hr <= 300) measuredValues.heartRateBpm = hr;
     }
 
-    const lower = `${payload.name} ${payload.notes || ''}`.toLowerCase();
-    const isEmergency =
-      lower.includes('chest') ||
-      lower.includes('shortness of breath') ||
-      lower.includes('unconscious') ||
-      payload.severity >= 9;
+    const bloodPressure = /^(\d+)\s*\/\s*(\d+)$/.exec(payload.measurements?.bloodPressure?.trim() ?? '');
+    if (bloodPressure) {
+      measuredValues.systolicBp = Number(bloodPressure[1]);
+      measuredValues.diastolicBp = Number(bloodPressure[2]);
+    } else if (payload.measurements?.bloodPressure) {
+      throw new Error('Enter blood pressure in systolic/diastolic format');
+    }
 
-    const urgency: UrgencyLevel = isEmergency
-      ? 'EMERGENCY'
-      : payload.severity >= 7
-      ? 'URGENT'
-      : payload.severity >= 4
-      ? 'ROUTINE'
-      : 'SELF_CARE';
+    const createRes = await apiClient.post<ApiEnvelope<{ entry: BackendSymptom; assessment?: BackendSymptom['assessment'] } | BackendSymptom>>(
+      '/symptoms',
+      {
+        symptomName: payload.name,
+        symptomCode: payload.category,
+        severity: payload.severity,
+        startedAt: new Date(payload.startDate).toISOString(),
+        notes: payload.notes || undefined,
+        reportedDuration: payload.duration,
+        measuredValues: Object.keys(measuredValues).length ? measuredValues : undefined,
+      }
+    );
 
-    const assessment: SymptomAssessment = {
-      id: `ass-${Date.now()}`,
-      urgency,
-      possibleExplanations: isEmergency
-        ? ['Potential acute cardiopulmonary or high-severity event requiring immediate clinical evaluation.']
-        : [
-            `Self-reported ${payload.name.toLowerCase()} may reflect transient strain, hydration changes, or recovery load.`,
-            'Multiple everyday or clinical factors can cause similar symptoms.',
-          ],
-      redFlagWarnings: isEmergency
-        ? [
-            'Chest tightness, breathing difficulty, or severity >= 9 requires immediate emergency care.',
-            'Call local emergency services or go to the nearest Emergency Department right away.',
-          ]
-        : [],
-      recommendedNextSteps: isEmergency
-        ? [
-            'Seek emergency medical attention immediately.',
-            'Do not wait for routine clinic hours.',
-          ]
-        : [
-            'Monitor symptom progression, rest, and stay hydrated.',
-            'Book a routine consultation with your clinician if symptoms worsen or persist.',
-          ],
-      professionalCareRecommended: urgency === 'EMERGENCY' || urgency === 'URGENT' || payload.severity >= 6,
-      assessedAt: new Date().toISOString(),
-      disclaimer:
-        'Advisory assessment only. Never treat automated guidance as a confirmed medical diagnosis.',
-    };
+    const created = createRes.data.data;
+    const entry = 'entry' in created ? created.entry : created;
+    let assessment = 'assessment' in created ? created.assessment : undefined;
 
-    return {
-      id: `sym-${Date.now()}`,
-      ...payload,
-      createdAt: new Date().toISOString(),
-      assessment,
-    };
+    if (!assessment) {
+      const checkRes = await apiClient.post<ApiEnvelope<BackendSymptom['assessment']>>(
+        '/symptoms/check',
+        { entryIds: [entry.id] }
+      );
+      assessment = checkRes.data.data;
+    }
+    return mapSymptom({ ...entry, assessment });
   },
 };

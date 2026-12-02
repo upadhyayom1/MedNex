@@ -1,5 +1,4 @@
-import { apiClient, getPaged, IS_DEMO_MODE } from './client';
-import { INITIAL_DOSES } from '@/store/demoStore';
+import { apiClient, getPaged } from './client';
 import { ApiEnvelope, DoseOccurrence, DoseStatus } from '@/types';
 import { createIdempotencyKey } from '@/utils/date';
 
@@ -35,7 +34,6 @@ export function mapDose(raw: BackendDose): DoseOccurrence {
 
 export const doseService = {
   async getToday(): Promise<DoseOccurrence[]> {
-    if (IS_DEMO_MODE) return INITIAL_DOSES;
     const { data } = await apiClient.get<ApiEnvelope<
       Record<'overdue' | 'upcoming' | 'taken' | 'missed' | 'skipped', BackendDose[]>
     >>('/doses/today');
@@ -44,7 +42,6 @@ export const doseService = {
   },
 
   async list(from?: string, to?: string): Promise<DoseOccurrence[]> {
-    if (IS_DEMO_MODE) return INITIAL_DOSES;
     return (await getPaged<BackendDose>('/doses', { from, to })).map(mapDose);
   },
 
@@ -54,12 +51,6 @@ export const doseService = {
     statusOverride?: DoseStatus
   ): Promise<Pick<DoseOccurrence, 'status' | 'takenAt' | 'snoozedUntil'>> {
     const takenAt = new Date().toISOString();
-    if (IS_DEMO_MODE) {
-      if (action === 'snooze') return { status: 'SNOOZED', snoozedUntil: new Date(Date.now() + 15 * 60_000).toISOString() };
-      if (action === 'skip') return { status: 'SKIPPED' };
-      const status = statusOverride ?? 'TAKEN';
-      return { status, takenAt: status === 'TAKEN' ? takenAt : undefined };
-    }
     const headers = { 'Idempotency-Key': createIdempotencyKey('dose') };
     if (action === 'snooze') {
       const { data } = await apiClient.post<ApiEnvelope<{ snoozedUntil: string }>>(

@@ -1,12 +1,10 @@
-import { apiClient, IS_DEMO_MODE, setAuthTokens, refreshSession } from './client';
-import { DEMO_USERS } from '@/store/demoStore';
+import { apiClient, setAuthTokens, refreshSession } from './client';
 import { ApiEnvelope, User, UserRole } from '@/types';
 
 export interface LoginPayload {
   email: string;
   password: string;
   rememberMe?: boolean;
-  roleOverride?: UserRole;
 }
 
 export interface RegisterPayload {
@@ -64,7 +62,6 @@ function mapBackendUser(raw: BackendAuthResponse['user'], fallbackName?: string)
     email: raw.email,
     role: raw.role,
     timezone: (profile.timezone as string) || 'UTC',
-    healthStatus: 'OPTIMAL',
     aiConsent: Boolean((profile.consentFlags as Record<string, unknown>)?.assistantContextEnabled ?? true),
     doctorVerified: (profile.verificationStatus as string) === 'VERIFIED',
     specialization: (profile.specialization as string) || undefined,
@@ -80,123 +77,64 @@ function mapBackendUser(raw: BackendAuthResponse['user'], fallbackName?: string)
 }
 
 export const authService = {
-  async login(payload: LoginPayload): Promise<{ user: User; accessToken: string; isDemo: boolean }> {
-    try {
-      if (!IS_DEMO_MODE || !payload.roleOverride) {
-        const res = await apiClient.post<ApiEnvelope<BackendAuthResponse>>('/auth/login', {
-          email: payload.email,
-          password: payload.password,
-          deviceName: 'Ranger Med-Core Web',
-        });
-        const { user, tokens, sessionId } = res.data.data;
-        setAuthTokens(tokens.accessToken, tokens.refreshToken, { sessionId, remember: payload.rememberMe ?? false });
-        const me = await authService.getMe().catch(() => mapBackendUser(user));
-        return {
-          user: me || mapBackendUser(user),
-          accessToken: tokens.accessToken,
-          isDemo: false,
-        };
-      }
-    } catch (err) {
-      if (!IS_DEMO_MODE) throw err;
-    }
-
-    const role: UserRole =
-      payload.roleOverride ||
-      (payload.email.includes('doc') || payload.email.includes('billy')
-        ? 'DOCTOR'
-        : payload.email.includes('admin') || payload.email.includes('ops')
-        ? 'HEALTH_ADMIN'
-        : 'RANGER');
-    const user = { ...DEMO_USERS[role] };
-    const token = `demo-token-${role.toLowerCase()}`;
-    setAuthTokens(token, null);
-    return { user, accessToken: token, isDemo: true };
+  async login(payload: LoginPayload): Promise<{ user: User; accessToken: string }> {
+    const res = await apiClient.post<ApiEnvelope<BackendAuthResponse>>('/auth/login', {
+      email: payload.email,
+      password: payload.password,
+      deviceName: 'Ranger Med-Core Web',
+    });
+    const { user, tokens, sessionId } = res.data.data;
+    setAuthTokens(tokens.accessToken, tokens.refreshToken, { sessionId, remember: payload.rememberMe ?? false });
+    const me = await authService.getMe().catch(() => mapBackendUser(user));
+    return {
+      user: me || mapBackendUser(user),
+      accessToken: tokens.accessToken,
+    };
   },
 
-  async register(payload: RegisterPayload): Promise<{ user: User; accessToken: string; isDemo: boolean }> {
-    try {
-      const res = await apiClient.post<ApiEnvelope<BackendAuthResponse>>('/auth/register', {
-        email: payload.email,
-        password: payload.password,
-        displayName: payload.fullName,
-        timezone: payload.timezone,
-        birthYear: payload.birthYear,
-        notificationPreferences: { email: payload.notificationPreferences.email, channels: payload.notificationPreferences.push ? ['IN_APP', 'WEB_PUSH'] : ['IN_APP'] },
-        deviceName: 'Ranger Med-Core Web',
-      });
-      const { user, tokens, sessionId } = res.data.data;
-      setAuthTokens(tokens.accessToken, tokens.refreshToken, { sessionId, remember: false });
-      return {
-        user: await authService.getMe().catch(() => mapBackendUser({
-          ...user,
-          profile: {
-            displayName: payload.fullName, timezone: payload.timezone,
-            notificationPreferences: { email: payload.notificationPreferences.email, channels: payload.notificationPreferences.push ? ['WEB_PUSH'] : ['IN_APP'] },
-          },
-        })),
-        accessToken: tokens.accessToken,
-        isDemo: false,
-      };
-    } catch (err) {
-      if (!IS_DEMO_MODE) throw err;
-    }
-
-    const user: User = {
-      ...DEMO_USERS.RANGER,
-      id: `usr-${Date.now()}`,
-      rangerId: `RGR-${Math.floor(10 + Math.random() * 89)}-NEW`,
-      fullName: payload.fullName,
+  async register(payload: RegisterPayload): Promise<{ user: User; accessToken: string }> {
+    const res = await apiClient.post<ApiEnvelope<BackendAuthResponse>>('/auth/register', {
       email: payload.email,
+      password: payload.password,
+      displayName: payload.fullName,
       timezone: payload.timezone,
-      notificationPreferences: {
-        ...DEMO_USERS.RANGER.notificationPreferences,
-        email: payload.notificationPreferences.email,
-        push: payload.notificationPreferences.push,
-      },
+      birthYear: payload.birthYear,
+      notificationPreferences: { email: payload.notificationPreferences.email, channels: payload.notificationPreferences.push ? ['IN_APP', 'WEB_PUSH'] : ['IN_APP'] },
+      deviceName: 'Ranger Med-Core Web',
+    });
+    const { user, tokens, sessionId } = res.data.data;
+    setAuthTokens(tokens.accessToken, tokens.refreshToken, { sessionId, remember: false });
+    return {
+      user: await authService.getMe().catch(() => mapBackendUser({
+        ...user,
+        profile: {
+          displayName: payload.fullName, timezone: payload.timezone,
+          notificationPreferences: { email: payload.notificationPreferences.email, channels: payload.notificationPreferences.push ? ['WEB_PUSH'] : ['IN_APP'] },
+        },
+      })),
+      accessToken: tokens.accessToken,
     };
-    const token = 'demo-token-ranger';
-    setAuthTokens(token, null);
-    return { user, accessToken: token, isDemo: true };
   },
 
-  async registerDoctor(payload: RegisterDoctorPayload): Promise<{ user: User; accessToken: string; isDemo: boolean }> {
-    try {
-      const res = await apiClient.post<ApiEnvelope<BackendAuthResponse>>('/auth/register-doctor', {
-        email: payload.email,
-        password: payload.password,
-        name: payload.fullName,
-        specialization: payload.specialization,
-        licenseId: payload.licenseNumber,
-        clinicName: payload.clinicName,
-        clinicCity: payload.city,
-        deviceName: 'Ranger Med-Core Web',
-      });
-      const { user, tokens, sessionId } = res.data.data;
-      setAuthTokens(tokens.accessToken, tokens.refreshToken, { sessionId, remember: false });
-      return {
-        user: await authService.getMe().catch(() => mapBackendUser({
-          ...user, profile: { name: payload.fullName, specialization: payload.specialization, verificationStatus: 'UNVERIFIED' },
-        })),
-        accessToken: tokens.accessToken,
-        isDemo: false,
-      };
-    } catch (err) {
-      if (!IS_DEMO_MODE) throw err;
-    }
-
-    const user: User = {
-      ...DEMO_USERS.DOCTOR,
-      id: `usr-doc-${Date.now()}`,
-      rangerId: `DOC-${Math.floor(100 + Math.random() * 899)}`,
-      fullName: payload.fullName,
+  async registerDoctor(payload: RegisterDoctorPayload): Promise<{ user: User; accessToken: string }> {
+    const res = await apiClient.post<ApiEnvelope<BackendAuthResponse>>('/auth/register-doctor', {
       email: payload.email,
-      doctorVerified: false,
+      password: payload.password,
+      name: payload.fullName,
       specialization: payload.specialization,
+      licenseId: payload.licenseNumber,
+      clinicName: payload.clinicName,
+      clinicCity: payload.city,
+      deviceName: 'Ranger Med-Core Web',
+    });
+    const { user, tokens, sessionId } = res.data.data;
+    setAuthTokens(tokens.accessToken, tokens.refreshToken, { sessionId, remember: false });
+    return {
+      user: await authService.getMe().catch(() => mapBackendUser({
+        ...user, profile: { name: payload.fullName, specialization: payload.specialization, verificationStatus: 'UNVERIFIED' },
+      })),
+      accessToken: tokens.accessToken,
     };
-    const token = 'demo-token-doctor';
-    setAuthTokens(token, null);
-    return { user, accessToken: token, isDemo: true };
   },
 
   async restoreSession(): Promise<User> {
@@ -224,9 +162,6 @@ export const authService = {
   },
 
   async requestPasswordReset(email: string): Promise<{ message: string }> {
-    if (IS_DEMO_MODE) {
-      return { message: `If an account is registered for ${email}, password recovery steps have been prepared.` };
-    }
     const res = await apiClient.post<ApiEnvelope<{ message: string }>>('/auth/forgot-password', {
       email,
     });
@@ -242,7 +177,7 @@ export const authService = {
     try {
       await apiClient.post('/auth/logout');
     } catch {
-      // ignore if demo session
+      // Clear local credentials even when the server is unreachable.
     } finally {
       setAuthTokens(null, null);
     }

@@ -1,16 +1,5 @@
-import { apiClient, getPaged, IS_DEMO_MODE } from './client';
+import { apiClient, getPaged } from './client';
 import { assistantService } from './assistantService';
-import {
-  INITIAL_ADMIN_USERS,
-  INITIAL_APPOINTMENTS,
-  INITIAL_ASSIGNED_RANGERS,
-  INITIAL_AUDIT_LOGS,
-  INITIAL_CARE_GRANTS,
-  INITIAL_DOCTORS,
-  INITIAL_HOSPITALS,
-  INITIAL_JOBS,
-  INITIAL_NOTIFICATIONS,
-} from '@/store/demoStore';
 import {
   AdminUserSummary,
   ApiEnvelope,
@@ -48,7 +37,6 @@ type BackendDoctor = {
 
 export const doctorService = {
   async list(): Promise<DoctorProfile[]> {
-    if (IS_DEMO_MODE) return INITIAL_DOCTORS;
     return (await getPaged<BackendDoctor>('/doctors')).map((d) => ({
       id: d.id,
       fullName: d.name,
@@ -56,14 +44,11 @@ export const doctorService = {
       clinicName: d.clinicName,
       location: d.clinicCity ?? '',
       verified: true,
-      bio: '',
-      availableSlots: [],
       avatarInitials: d.name.split(' ').filter(Boolean).slice(0, 2).map((p) => p[0]).join(''),
     }));
   },
 
   async getAssignedRangers(): Promise<AssignedRanger[]> {
-    if (IS_DEMO_MODE) return INITIAL_ASSIGNED_RANGERS;
     const ids = await getPaged<{ id: string }>('/doctors/me/rangers');
     const summaries = await Promise.all(ids.map(async ({ id }) => {
       const { data } = await apiClient.get<ApiEnvelope<{
@@ -97,7 +82,6 @@ export const doctorService = {
   },
 
   async getSlots(id: string, params?: { from: string; to: string; timezone: string }): Promise<AppointmentSlot[]> {
-    if (IS_DEMO_MODE) return [];
     const { data } = await apiClient.get<ApiEnvelope<{ slots: AppointmentSlot[] }>>(`/doctors/${id}/availability`, { params });
     return data.data.slots;
   },
@@ -109,7 +93,6 @@ export const doctorService = {
   },
 
   async updateAvailability(labels: string[], timezone: string, slotDurationMinutes: number): Promise<void> {
-    if (IS_DEMO_MODE) return;
     const slots = labels.map((label) => {
       const match = /^(Sun|Mon|Tue|Wed|Thu|Fri|Sat)[a-z]*\s+(\d{2}:\d{2})\s*[–-]\s*(\d{2}:\d{2})$/i.exec(label.trim());
       if (!match) throw new Error('Enter an availability window like Mon 09:00 - 12:00');
@@ -123,7 +106,6 @@ export const doctorService = {
   },
 
   async updateProfile(specialization: string): Promise<void> {
-    if (IS_DEMO_MODE) return;
     await apiClient.patch('/doctors/me', { specialization });
   },
 };
@@ -156,12 +138,10 @@ function mapAppointment(a: BackendAppointment): Appointment {
 
 export const appointmentService = {
   async list(): Promise<Appointment[]> {
-    if (IS_DEMO_MODE) return INITIAL_APPOINTMENTS;
     return (await getPaged<BackendAppointment>('/appointments')).map(mapAppointment);
   },
 
   async book(payload: Omit<Appointment, 'id' | 'status'>): Promise<Appointment> {
-    if (IS_DEMO_MODE) return { ...payload, id: createIdempotencyKey('apt'), status: 'PENDING' };
     const { data } = await apiClient.post<ApiEnvelope<BackendAppointment>>('/appointments', {
       doctorId: payload.doctorId, startAt: payload.dateTime, endAt: payload.endTime,
       reason: payload.reason, mode: payload.mode,
@@ -183,8 +163,12 @@ export const appointmentService = {
 };
 
 export const hospitalService = {
+  async getSamples() {
+    const { data } = await apiClient.get<ApiEnvelope<{ items: { id: string; name: string; category: string }[] }>>('/hospitals/samples');
+    return data.data.items;
+  },
+
   async getNearby(lat: number, lon: number, radiusMeters = 10000): Promise<Hospital[]> {
-    if (IS_DEMO_MODE) return INITIAL_HOSPITALS;
     const { data } = await apiClient.get<ApiEnvelope<{ items: {
       externalId: string; name: string; address: string | null; distanceMeters: number; phone: string | null;
       emergency: boolean | null; lat: number; lon: number; openingHours: string | null;
@@ -234,7 +218,6 @@ const NOTIFICATION_CATEGORIES: Record<string, AppNotification['category']> = {
 
 export const notificationService = {
   async list(): Promise<AppNotification[]> {
-    if (IS_DEMO_MODE) return INITIAL_NOTIFICATIONS;
     const rows = await getPaged<{
       id: string; category: string; title: string; body: string; createdAt: string;
       readAt: string | null; payload?: { occurrenceId?: string };
@@ -250,10 +233,10 @@ export const notificationService = {
     });
   },
   async markRead(id: string): Promise<void> {
-    if (!IS_DEMO_MODE) await apiClient.patch(`/notifications/${id}/read`);
+    await apiClient.patch(`/notifications/${id}/read`);
   },
   async markAllRead(): Promise<void> {
-    if (!IS_DEMO_MODE) await apiClient.post('/notifications/read-all');
+    await apiClient.post('/notifications/read-all');
   },
 };
 
@@ -272,17 +255,12 @@ export const reminderSettingsService = {
     channels: Array<'IN_APP' | 'WEB_PUSH'>;
     revealMedicationNameInPush: boolean;
   }) {
-    try {
-      await apiClient.put('/reminder-settings', payload);
-    } catch (err) {
-      if (!IS_DEMO_MODE) throw err;
-    }
+    await apiClient.put('/reminder-settings', payload);
   },
 };
 
 export const careGrantService = {
   async list(doctors: DoctorProfile[]): Promise<CareGrant[]> {
-    if (IS_DEMO_MODE) return INITIAL_CARE_GRANTS;
     const rows = await getPaged<{
       id: string; doctorId: string; doctorName: string | null; scope: CareGrantScope;
       grantedAt: string; revokedAt: string | null; expiresAt: string | null;
@@ -315,7 +293,6 @@ export const careGrantService = {
 
 export const adminService = {
   async getUsers(): Promise<AdminUserSummary[]> {
-    if (IS_DEMO_MODE) return INITIAL_ADMIN_USERS;
     const rows = await getPaged<Omit<AdminUserSummary, 'fullName'> & {
       displayName?: string | null;
       doctorVerification?: { verificationStatus: string; specialization: string };
@@ -329,13 +306,12 @@ export const adminService = {
     }));
   },
   async verifyDoctor(id: string, decision: 'APPROVED' | 'REJECTED') {
-    if (!IS_DEMO_MODE) await apiClient.post(`/admin/doctors/${id}/verify`, { verificationStatus: decision === 'APPROVED' ? 'VERIFIED' : 'REJECTED' });
+    await apiClient.post(`/admin/doctors/${id}/verify`, { verificationStatus: decision === 'APPROVED' ? 'VERIFIED' : 'REJECTED' });
   },
   async setUserStatus(id: string, status: 'ACTIVE' | 'SUSPENDED') {
-    if (!IS_DEMO_MODE) await apiClient.patch(`/admin/users/${id}/status`, { status });
+    await apiClient.patch(`/admin/users/${id}/status`, { status });
   },
   async getJobsHealth(): Promise<SystemJobHealth[]> {
-    if (IS_DEMO_MODE) return INITIAL_JOBS;
     const { data } = await apiClient.get<ApiEnvelope<{
       timestamp: string; queues: Record<string, { completed: number; failed: number }> | null;
     }>>('/admin/jobs/health');
@@ -345,7 +321,6 @@ export const adminService = {
     }));
   },
   async getAuditLogs(): Promise<AuditLogEntry[]> {
-    if (IS_DEMO_MODE) return INITIAL_AUDIT_LOGS;
     const rows = await getPaged<{
       id: string; actorRole: AuditLogEntry['actorRole']; action: string; objectType: string; recordedAt: string;
     }>('/admin/audit');

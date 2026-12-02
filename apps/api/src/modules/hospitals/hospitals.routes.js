@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { env } from '../../config/env.js';
 import { requireAuth } from '../../common/auth.js';
 import { openApiRegistry } from '../../common/openapi.js';
 import { sendSuccess } from '../../common/response.js';
@@ -20,6 +21,14 @@ openApiRegistry.registerPath({
 });
 
 hospitalsRouter.use(requireAuth);
+hospitalsRouter.get('/samples', (req, res) => {
+  const items = env.ENABLE_EVALUATION_DATA ? [
+    { id: 'cedar', name: 'Cedar Sample Hospital', category: 'General hospital' },
+    { id: 'riverbend', name: 'Riverbend Sample Medical Centre', category: 'Outpatient centre' },
+    { id: 'juniper', name: 'Juniper Sample Clinic', category: 'Community clinic' },
+  ] : [];
+  sendSuccess(req, res, { items }, 200);
+});
 hospitalsRouter.get(
   '/nearby',
   validate({ query: nearbyHospitalsQuerySchema }),

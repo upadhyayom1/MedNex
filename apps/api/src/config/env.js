@@ -36,6 +36,7 @@ const envSchema = z.object({
   GOOGLE_CLIENT_SECRET: z.string().default(''),
   GOOGLE_REDIRECT_URI: z.string().default('http://localhost:5173/calendar'),
 
+  ENABLE_EVALUATION_DATA: z.enum(['true', 'false']).default('false').transform((value) => value === 'true'),
   OSM_PROVIDER_URL: z.string().url().default('https://overpass-api.de/api/interpreter'),
   OSM_USER_AGENT: z.string().default('MedNex/0.1 (ops@mednex.local)'),
 });

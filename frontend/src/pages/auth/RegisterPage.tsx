@@ -89,7 +89,7 @@ export const RegisterPage: React.FC = () => {
               <input
                 id="fullName"
                 type="text"
-                placeholder="Kimberly Ann Hart"
+                placeholder="Your full name"
                 {...register('fullName')}
                 className="mt-1.5 w-full rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] px-3 py-2.5 text-sm text-[#171717] focus:border-[#07858A] focus:bg-white"
               />
@@ -105,7 +105,7 @@ export const RegisterPage: React.FC = () => {
               <input
                 id="reg-email"
                 type="email"
-                placeholder="ranger@rangermed.io"
+                placeholder="Your email address"
                 {...register('email')}
                 className="mt-1.5 w-full rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] px-3 py-2.5 text-sm text-[#171717] focus:border-[#07858A] focus:bg-white"
               />

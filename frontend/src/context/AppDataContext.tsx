@@ -6,7 +6,6 @@ import {
   AssignedRanger,
   AssistantConversation,
   AuditLogEntry,
-  CalendarEvent,
   CareGrant,
   CareGrantScope,
   DoctorProfile,
@@ -19,24 +18,6 @@ import {
   SystemJobHealth,
   TimelineEvent,
 } from '@/types';
-import {
-  INITIAL_ADMIN_USERS,
-  INITIAL_APPOINTMENTS,
-  INITIAL_ASSIGNED_RANGERS,
-  INITIAL_AUDIT_LOGS,
-  INITIAL_CALENDAR_EVENTS,
-  INITIAL_CAPSULES,
-  INITIAL_CARE_GRANTS,
-  INITIAL_CONVERSATIONS,
-  INITIAL_DOCTORS,
-  INITIAL_DOSES,
-  INITIAL_HOSPITALS,
-  INITIAL_JOBS,
-  INITIAL_NOTIFICATIONS,
-  INITIAL_PREDICTIONS,
-  INITIAL_SYMPTOMS,
-  INITIAL_TIMELINE,
-} from '@/store/demoStore';
 import {
   adminService,
   appointmentService,
@@ -72,7 +53,6 @@ interface AppDataContextValue {
   appointments: Appointment[];
   hospitals: Hospital[];
   notifications: AppNotification[];
-  calendarEvents: CalendarEvent[];
   conversations: AssistantConversation[];
   careGrants: CareGrant[];
   assignedRangers: AssignedRanger[];
@@ -107,7 +87,7 @@ const AppDataContext = createContext<AppDataContextValue | undefined>(undefined)
 const DEFAULT_GRANT_SCOPES: CareGrantScope[] = ['SUMMARY'];
 
 export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user, isDemoSession } = useAuth();
+  const { user } = useAuth();
   const queryClient = useQueryClient();
   const userId = user?.id;
   useEffect(() => () => {
@@ -116,31 +96,31 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
       queryClient.removeQueries({ queryKey: [key, userId] });
     }
   }, [queryClient, userId]);
-  return <SessionDataProvider key={`${user?.id ?? 'guest'}:${isDemoSession}`}>{children}</SessionDataProvider>;
+  return <SessionDataProvider key={user?.id ?? 'guest'}>{children}</SessionDataProvider>;
 };
 
 const SessionDataProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user, isDemoSession } = useAuth();
+  const { user } = useAuth();
   const queryClient = useQueryClient();
   const [apiConnected, setApiConnected] = useState(false);
-  const [isHydrating, setIsHydrating] = useState(Boolean(user && !isDemoSession));
-  const [capsules, setCapsules] = useState(isDemoSession ? INITIAL_CAPSULES : []);
-  const [doses, setDoses] = useState(isDemoSession ? INITIAL_DOSES : []);
-  const [todayDoses, setTodayDoses] = useState(isDemoSession ? INITIAL_DOSES : []);
-  const [predictions, setPredictions] = useState(isDemoSession ? INITIAL_PREDICTIONS : []);
-  const [symptoms, setSymptoms] = useState(isDemoSession ? INITIAL_SYMPTOMS : []);
-  const [timeline, setTimeline] = useState(isDemoSession ? INITIAL_TIMELINE : []);
-  const [doctors, setDoctors] = useState(isDemoSession ? INITIAL_DOCTORS : []);
-  const [appointments, setAppointments] = useState(isDemoSession ? INITIAL_APPOINTMENTS : []);
-  const [hospitals, setHospitals] = useState(isDemoSession ? INITIAL_HOSPITALS : []);
-  const [notifications, setNotifications] = useState(isDemoSession ? INITIAL_NOTIFICATIONS : []);
-  const [conversations, setConversations] = useState(isDemoSession ? INITIAL_CONVERSATIONS : []);
-  const [careGrants, setCareGrants] = useState(isDemoSession ? INITIAL_CARE_GRANTS : []);
-  const [assignedRangers, setAssignedRangers] = useState(isDemoSession ? INITIAL_ASSIGNED_RANGERS : []);
-  const [adminUsers, setAdminUsers] = useState(isDemoSession ? INITIAL_ADMIN_USERS : []);
-  const [systemJobs, setSystemJobs] = useState(isDemoSession ? INITIAL_JOBS : []);
-  const [auditLogs, setAuditLogs] = useState(isDemoSession ? INITIAL_AUDIT_LOGS : []);
-  const [googleCalendarConnected, setCalendarConnected] = useState(isDemoSession);
+  const [isHydrating, setIsHydrating] = useState(Boolean(user));
+  const [capsules, setCapsules] = useState<PowerCapsule[]>([]);
+  const [doses, setDoses] = useState<DoseOccurrence[]>([]);
+  const [todayDoses, setTodayDoses] = useState<DoseOccurrence[]>([]);
+  const [predictions, setPredictions] = useState<MissedDosePrediction[]>([]);
+  const [symptoms, setSymptoms] = useState<SymptomRecord[]>([]);
+  const [timeline, setTimeline] = useState<TimelineEvent[]>([]);
+  const [doctors, setDoctors] = useState<DoctorProfile[]>([]);
+  const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [hospitals, setHospitals] = useState<Hospital[]>([]);
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
+  const [conversations, setConversations] = useState<AssistantConversation[]>([]);
+  const [careGrants, setCareGrants] = useState<CareGrant[]>([]);
+  const [assignedRangers, setAssignedRangers] = useState<AssignedRanger[]>([]);
+  const [adminUsers, setAdminUsers] = useState<AdminUserSummary[]>([]);
+  const [systemJobs, setSystemJobs] = useState<SystemJobHealth[]>([]);
+  const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
+  const [googleCalendarConnected, setCalendarConnected] = useState(false);
   const userId = user?.id;
   const role = user?.role;
   const verified = user?.doctorVerified;
@@ -152,7 +132,7 @@ const SessionDataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   useEffect(() => {
-    if (!userId || isDemoSession) return;
+    if (!userId) return;
     let active = true;
     const load = <T,>(request: Promise<T>, apply: (value: T) => void) =>
       request.then((value) => { if (active) apply(value); });
@@ -192,10 +172,10 @@ const SessionDataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
     void loadRoleData();
     return () => { active = false; };
-  }, [userId, role, verified, isDemoSession]);
+  }, [userId, role, verified]);
 
   useEffect(() => {
-    if (!userId || isDemoSession || (role !== 'RANGER' && role !== 'DOCTOR')) return;
+    if (!userId || (role !== 'RANGER' && role !== 'DOCTOR')) return;
     let active = true;
     const refreshNotifications = async () => {
       if (document.visibilityState !== 'visible') return;
@@ -216,7 +196,7 @@ const SessionDataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       window.clearInterval(interval);
       window.removeEventListener('focus', refreshNotifications);
     };
-  }, [userId, role, isDemoSession]);
+  }, [userId, role]);
 
   const runAction = async (operation: () => Promise<void>, success?: string): Promise<boolean> => {
     try {
@@ -233,7 +213,6 @@ const SessionDataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     void request.then(apply).catch((error) => toast.error(errorMessage(error)));
 
   const refreshRangerDerivedData = () => {
-    if (isDemoSession) return;
     refresh(timelineService.list(), setTimeline);
     void queryClient.invalidateQueries({ queryKey: ['health', userId] });
   };
@@ -251,13 +230,12 @@ const SessionDataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setDoses(apply);
       setTodayDoses(apply);
       refreshRangerDerivedData();
-      if (!isDemoSession) refresh(predictionService.getUpcoming(), setPredictions);
+      refresh(predictionService.getUpcoming(), setPredictions);
       toast.success(`Dose marked as ${result.status.toLowerCase()}`);
     });
   };
 
   const refreshDoses = () => {
-    if (isDemoSession) return;
     refresh(doseService.list(), setDoses);
     refresh(doseService.getToday(), setTodayDoses);
     refreshRangerDerivedData();
@@ -309,8 +287,8 @@ const SessionDataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, `Appointment requested with ${payload.doctorName}`);
 
   const updateAppointmentStatus: AppDataContextValue['updateAppointmentStatus'] = (id, status, notes) => runAction(async () => {
-    const saved = isDemoSession ? undefined : await appointmentService.update(id, status, notes);
-    setAppointments((prev) => prev.map((item) => item.id === id ? saved ?? { ...item, status, notes: notes ?? item.notes } : item));
+    const saved = await appointmentService.update(id, status, notes);
+    setAppointments((prev) => prev.map((item) => item.id === id ? saved : item));
     if (role === 'RANGER') refreshRangerDerivedData();
   }, notes ? 'Appointment note saved' : `Appointment ${status.toLowerCase()}`);
 
@@ -332,11 +310,9 @@ const SessionDataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const target = notifications.find((item) => item.id === id);
     if (!target) return;
     void runAction(async () => {
-      if (!isDemoSession) {
-        if (!target.occurrenceId) throw new Error('The reminder has no dose to snooze');
-        await doseService.updateStatus(target.occurrenceId, 'snooze');
-        refreshDoses();
-      }
+      if (!target.occurrenceId) throw new Error('The reminder has no dose to snooze');
+      await doseService.updateStatus(target.occurrenceId, 'snooze');
+      refreshDoses();
       await notificationService.markRead(id);
       setNotifications((prev) => prev.map((item) => item.id === id ? { ...item, read: true, snoozable: false } : item));
     }, 'Reminder snoozed for 15 minutes');
@@ -346,7 +322,7 @@ const SessionDataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const grant = careGrants.find((item) => item.id === grantId);
     if (!grant) return;
     void runAction(async () => {
-      if (!isDemoSession) await careGrantService.replace(grant.doctorId, scopes);
+      await careGrantService.replace(grant.doctorId, scopes);
       setCareGrants((prev) => prev.map((item) => item.id === grantId
         ? { ...item, scopes, active: scopes.length > 0, grantedAt: item.grantedAt || new Date().toISOString() } : item));
     }, 'Care Grant permissions saved');
@@ -360,13 +336,8 @@ const SessionDataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const verifyDoctor = (userId: string, decision: 'APPROVED' | 'REJECTED' = 'APPROVED') => {
     void runAction(async () => {
       await adminService.verifyDoctor(userId, decision);
-      if (isDemoSession) {
-        setAdminUsers((prev) => prev.map((item) => item.id === userId
-          ? { ...item, doctorVerified: decision === 'APPROVED', status: 'ACTIVE' } : item));
-      } else {
-        refresh(adminService.getUsers(), setAdminUsers);
-        refresh(adminService.getAuditLogs(), setAuditLogs);
-      }
+      refresh(adminService.getUsers(), setAdminUsers);
+      refresh(adminService.getAuditLogs(), setAuditLogs);
     }, decision === 'APPROVED' ? 'Doctor account verified' : 'Doctor verification declined');
   };
 
@@ -376,25 +347,22 @@ const SessionDataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const status = account.status === 'SUSPENDED' ? 'ACTIVE' : 'SUSPENDED';
     void runAction(async () => {
       await adminService.setUserStatus(userId, status);
-      if (isDemoSession) setAdminUsers((prev) => prev.map((item) => item.id === userId ? { ...item, status } : item));
-      else {
-        refresh(adminService.getUsers(), setAdminUsers);
-        refresh(adminService.getAuditLogs(), setAuditLogs);
-      }
+      refresh(adminService.getUsers(), setAdminUsers);
+      refresh(adminService.getAuditLogs(), setAuditLogs);
     }, 'User status updated');
   };
 
   const setGoogleCalendarConnected = (connected: boolean) => runAction(async () => {
-    if (!isDemoSession && connected) {
+    if (connected) {
       await calendarService.connect();
       return;
     }
-    if (!isDemoSession) await calendarService.disconnect();
+    await calendarService.disconnect();
     setCalendarConnected(connected);
   }, connected ? undefined : 'Google Calendar disconnected');
 
   const syncGoogleCalendar = () => runAction(async () => {
-    if (!isDemoSession) await calendarService.sync();
+    await calendarService.sync();
   }, 'Google Calendar sync requested');
 
   const completeCalendarConnection = async (code: string, state: string) => {
@@ -406,7 +374,7 @@ const SessionDataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const exportHealthData = async () => {
     await runAction(async () => {
-      const records = isDemoSession ? { profile: user, capsules, doses, symptoms, appointments } : await profileExport.download();
+      const records = await profileExport.download();
       const url = URL.createObjectURL(new Blob([JSON.stringify(records, null, 2)], { type: 'application/json' }));
       const link = document.createElement('a');
       link.href = url;
@@ -416,12 +384,11 @@ const SessionDataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
   };
 
-  const calendarEvents = isDemoSession ? INITIAL_CALENDAR_EVENTS : [];
 
   return (
     <AppDataContext.Provider value={{
       apiConnected, isHydrating, capsules, doses, todayDoses, predictions, symptoms, timeline, doctors,
-      appointments, hospitals, notifications, calendarEvents, conversations, careGrants, assignedRangers, adminUsers,
+      appointments, hospitals, notifications, conversations, careGrants, assignedRangers, adminUsers,
       systemJobs, auditLogs, googleCalendarConnected, setGoogleCalendarConnected, syncGoogleCalendar, completeCalendarConnection, exportHealthData,
       updateDoseStatus, addCapsule, updateCapsuleStatus, logAndAssessSymptom, sendAssistantMessage, createConversation,
       bookAppointment, updateAppointmentStatus, markNotificationRead, markAllNotificationsRead, snoozeNotification,

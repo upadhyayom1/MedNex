@@ -80,7 +80,7 @@ export const ForgotPasswordPage: React.FC = () => {
                     id="reset-email"
                     type={token ? 'password' : 'email'}
                     autoComplete={token ? 'new-password' : 'email'}
-                    placeholder={token ? 'New password' : 'ranger@rangermed.io'}
+                    placeholder={token ? 'New password' : 'Your email address'}
                     {...register('value')}
                     className="w-full rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] py-2.5 pl-10 pr-3 text-sm text-[#171717] focus:border-[#07858A] focus:bg-white"
                   />

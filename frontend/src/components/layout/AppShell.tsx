@@ -29,7 +29,6 @@ import {
 import { BrandLogo } from '@/components/common/BrandLogo';
 import { useAuth } from '@/context/AuthContext';
 import { useAppData } from '@/context/AppDataContext';
-import { UserRole } from '@/types';
 
 interface NavDestination {
   label: string;
@@ -46,8 +45,8 @@ const RANGER_GROUPS: TopNavGroup[] = [
   {
     label: 'Daily Health',
     items: [
-      { label: 'Command Center', to: '/dashboard', icon: LayoutDashboard },
-      { label: 'Power Capsules', to: '/capsules', icon: Pill },
+      { label: 'Dashboard', to: '/dashboard', icon: LayoutDashboard },
+      { label: 'Medications', to: '/capsules', icon: Pill },
       { label: 'Dose Tracker', to: '/doses', icon: Clock },
       { label: 'Health Timeline', to: '/timeline', icon: Activity },
     ],
@@ -66,7 +65,7 @@ const RANGER_GROUPS: TopNavGroup[] = [
       { label: 'Find a Doctor', to: '/doctors', icon: Stethoscope },
       { label: 'Appointments', to: '/appointments', icon: CalendarClock },
       { label: 'Nearby Hospitals', to: '/hospitals', icon: Hospital },
-      { label: 'Morphin Grid Calendar', to: '/calendar', icon: Calendar },
+      { label: 'Calendar', to: '/calendar', icon: Calendar },
     ],
   },
   {
@@ -95,17 +94,8 @@ const ADMIN_LINKS: NavDestination[] = [
 ];
 
 export const AppShell: React.FC = () => {
-  const { user, isDemoSession, logout, switchDemoRole } = useAuth();
-  const {
-    notifications,
-    apiConnected,
-    doses,
-    appointments,
-    googleCalendarConnected,
-    adminUsers,
-    systemJobs,
-    assignedRangers,
-  } = useAppData();
+  const { user, logout } = useAuth();
+  const { notifications, apiConnected } = useAppData();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -134,13 +124,6 @@ export const AppShell: React.FC = () => {
     return RANGER_GROUPS.flatMap((g) => g.items);
   }, [user?.role]);
 
-  const handleRoleSwitch = (role: UserRole) => {
-    switchDemoRole(role);
-    setProfileMenuOpen(false);
-    if (role === 'DOCTOR') navigate('/doctor/dashboard');
-    else if (role === 'HEALTH_ADMIN') navigate('/admin/dashboard');
-    else navigate('/dashboard');
-  };
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -158,14 +141,6 @@ export const AppShell: React.FC = () => {
     await logout();
     navigate('/login');
   };
-
-  // Real role-appropriate data for the pale blue (#E4F1F3) info strip
-  const takenDoses = doses.filter((d) => d.status === 'TAKEN').length;
-  const upcomingApts = appointments.filter(
-    (a) => a.status === 'CONFIRMED' || a.status === 'PENDING'
-  ).length;
-  const pendingDocs = adminUsers.filter((u) => u.role === 'DOCTOR' && !u.doctorVerified).length;
-  const failedJobs = systemJobs.reduce((sum, j) => sum + j.failedCount, 0);
 
   return (
     <div className="editorial-canvas min-h-screen flex flex-col text-[#171717]">
@@ -393,27 +368,6 @@ export const AppShell: React.FC = () => {
                     </p>
                   </div>
 
-                  <div className="py-1.5 border-b border-[#E5E8E8]">
-                    <p className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#666666]">
-                      Switch Role Workspace
-                    </p>
-                    {(['RANGER', 'DOCTOR', 'HEALTH_ADMIN'] as UserRole[]).map((role) => (
-                      <button
-                        key={role}
-                        type="button"
-                        onClick={() => handleRoleSwitch(role)}
-                        className={`flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-xs ${
-                          user?.role === role
-                            ? 'bg-[#E4F1F3] text-[#07858A] font-semibold'
-                            : 'text-[#171717] hover:bg-[#F7F9F9]'
-                        }`}
-                      >
-                        <span>{role.replace('_', ' ')}</span>
-                        {user?.role === role && <span>Active</span>}
-                      </button>
-                    ))}
-                  </div>
-
                   <div className="pt-1.5">
                     {user?.role === 'RANGER' && (
                       <button
@@ -486,121 +440,15 @@ export const AppShell: React.FC = () => {
         )}
       </header>
 
-      {/* SECONDARY PALE BLUE INFORMATION STRIP (#E4F1F3) */}
-      <div className="bg-[#E4F1F3] border-b border-[#CFE4E7] text-[#171717]">
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
-          {user?.role === 'RANGER' && (
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
-              <span>
-                <strong className="text-[#07858A]">Today’s Schedule:</strong> {takenDoses} of{' '}
-                {doses.length} doses taken
-              </span>
-              <span>
-                <strong className="text-[#07858A]">Appointments:</strong> {upcomingApts} upcoming
-              </span>
-              <span>
-                <strong className="text-[#07858A]">Calendar Sync:</strong>{' '}
-                {googleCalendarConnected ? 'Google Calendar Connected' : 'Not Connected'}
-              </span>
-            </div>
-          )}
-
-          {user?.role === 'DOCTOR' && (
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
-              <span>
-                <strong className="text-[#07858A]">Verification:</strong>{' '}
-                {user.doctorVerified === false ? 'Pending Admin Review' : 'Verified Clinician'}
-              </span>
-              <span>
-                <strong className="text-[#07858A]">Shared Rangers:</strong> {assignedRangers.length}{' '}
-                active Care Grants
-              </span>
-              <span>
-                <strong className="text-[#07858A]">Upcoming Visits:</strong> {upcomingApts}
-              </span>
-            </div>
-          )}
-
-          {user?.role === 'HEALTH_ADMIN' && (
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
-              <span>
-                <strong className="text-[#07858A]">System Health:</strong> 99.2% operational
-              </span>
-              <span>
-                <strong className="text-[#07858A]">Pending Verifications:</strong> {pendingDocs}{' '}
-                clinician(s)
-              </span>
-              <span>
-                <strong className="text-[#07858A]">Queue Failures (24h):</strong> {failedJobs}
-              </span>
-            </div>
-          )}
-
-          <div className="flex items-center gap-2 text-[11px]">
-            {isDemoSession ? (
-              <span className="text-[#666666]">
-                <strong className="text-[#171717]">Sample Data Mode</strong> •{' '}
-                <Link to="/login" className="font-semibold text-[#07858A] underline">
-                  Sign in for live /api/v1 sync
-                </Link>
-              </span>
-            ) : (
-              <span className="font-semibold text-[#15803D]">Live Backend Session (/api/v1)</span>
-            )}
-            <span
-              className={`rounded-full px-2 py-0.5 font-semibold ${
-                apiConnected
-                  ? 'bg-white text-[#15803D] border border-[#BBF7D0]'
-                  : 'bg-white text-[#666666] border border-[#E5E8E8]'
-              }`}
-            >
-              {apiConnected ? 'API Live' : 'API Offline'}
-            </span>
-          </div>
-        </div>
-      </div>
+      {!apiConnected && (
+        <p className="bg-amber-50 px-4 py-2 text-center text-xs text-amber-800">The server is unavailable. Reload to reconnect.</p>
+      )}
 
       {/* MAIN CONTENT AREA */}
       <main className="flex-1 max-w-[1280px] w-full mx-auto px-4 sm:px-6 py-8">
         <Outlet />
       </main>
 
-      {/* CLEAN EDITORIAL FOOTER */}
-      <footer className="border-t border-[#E5E8E8] bg-[#F7F9F9] px-4 sm:px-6 py-8">
-        <div className="max-w-[1280px] mx-auto flex flex-col md:flex-row justify-between gap-6 text-xs text-[#666666]">
-          <div className="max-w-md space-y-2">
-            <BrandLogo />
-            <p className="leading-relaxed">
-              Ranger MED-CORE provides personal medication tracking, educational wellness insights,
-              and consent-based clinician coordination. Automated summaries and symptom guidance are
-              informational only and never replace professional medical advice.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-8">
-            <div className="space-y-1.5">
-              <p className="font-bold uppercase tracking-wider text-[10px] text-[#171717]">
-                Health Tools
-              </p>
-              <div className="flex flex-col gap-1">
-                <Link to="/capsules" className="hover:text-[#07858A]">Power Capsules</Link>
-                <Link to="/doses" className="hover:text-[#07858A]">Dose Tracker</Link>
-                <Link to="/symptoms" className="hover:text-[#07858A]">Symptom Checker</Link>
-                <Link to="/hospitals" className="hover:text-[#07858A]">Nearby Hospitals</Link>
-              </div>
-            </div>
-            <div className="space-y-1.5">
-              <p className="font-bold uppercase tracking-wider text-[10px] text-[#171717]">
-                Care & Privacy
-              </p>
-              <div className="flex flex-col gap-1">
-                <Link to="/doctors" className="hover:text-[#07858A]">Find a Doctor</Link>
-                <Link to="/appointments" className="hover:text-[#07858A]">Appointments</Link>
-                <Link to="/settings" className="hover:text-[#07858A]">Care Grants & Settings</Link>
-              </div>
-            </div>
-          </div>
-        </div>
-      </footer>
     </div>
   );
 };

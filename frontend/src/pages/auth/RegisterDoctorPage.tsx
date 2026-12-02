@@ -60,7 +60,7 @@ export const RegisterDoctorPage: React.FC = () => {
                 <label className="block text-xs font-semibold text-[#171717]">Full Name</label>
                 <input
                   type="text"
-                  placeholder="Dr. Billy Cranston, MD"
+                  placeholder="Clinician name"
                   {...register('fullName')}
                   className="mt-1 w-full rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] px-3 py-2 text-sm text-[#171717]"
                 />
@@ -72,7 +72,7 @@ export const RegisterDoctorPage: React.FC = () => {
                 <label className="block text-xs font-semibold text-[#171717]">Work Email</label>
                 <input
                   type="email"
-                  placeholder="clinician@rangermed.io"
+                  placeholder="Your professional email"
                   {...register('email')}
                   className="mt-1 w-full rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] px-3 py-2 text-sm text-[#171717]"
                 />
@@ -108,7 +108,7 @@ export const RegisterDoctorPage: React.FC = () => {
                 <label className="block text-xs font-semibold text-[#171717]">Clinic / Hospital</label>
                 <input
                   type="text"
-                  placeholder="Angel Grove Medical"
+                  placeholder="Clinic name"
                   {...register('clinicName')}
                   className="mt-1 w-full rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] px-3 py-2 text-sm text-[#171717]"
                 />
@@ -117,7 +117,7 @@ export const RegisterDoctorPage: React.FC = () => {
                 <label className="block text-xs font-semibold text-[#171717]">City</label>
                 <input
                   type="text"
-                  placeholder="Angel Grove"
+                  placeholder="Clinic city"
                   {...register('city')}
                   className="mt-1 w-full rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] px-3 py-2 text-sm text-[#171717]"
                 />

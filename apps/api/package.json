@@ -14,7 +14,7 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:deploy": "prisma migrate deploy",
-    "prisma:seed": "node prisma/seed.js"
+    "admin:create": "node src/create-admin.js"
   },
   "dependencies": {
     "@asteasolutions/zod-to-openapi": "^8.1.0",

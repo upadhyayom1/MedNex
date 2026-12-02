@@ -6,11 +6,38 @@ import {
 
 const timezone = 'Asia/Kolkata';
 const scopes = ['SUMMARY', 'MEDICATIONS'];
-const medications = [
-  { name: 'Sample Morning Capsule', strength: '1', unit: 'capsule', time: '08:00', doctor: 'meera', doctorName: 'Dr. Meera Shah (Sample)' },
-  { name: 'Sample Afternoon Capsule', strength: '1', unit: 'capsule', time: '14:00', doctor: 'arjun', doctorName: 'Dr. Arjun Rao (Sample)' },
-  { name: 'Sample Evening Capsule', strength: '1', unit: 'capsule', time: '21:00', doctor: 'meera', doctorName: 'Dr. Meera Shah (Sample)' },
-];
+const legacyNames = ['Sample Morning Capsule', 'Sample Afternoon Capsule', 'Sample Evening Capsule'];
+const legacyNote = 'Fictional medication for the evaluation demo.';
+const plans = {
+  ranger: [
+    { name: 'Morning Wellness (Sample)', time: '08:00', doctor: 'meera' },
+    { name: 'Midday Routine (Sample)', time: '14:00', doctor: 'arjun' },
+    { name: 'Night Routine (Sample)', time: '21:00', doctor: 'meera' },
+  ],
+  ananya: [
+    { name: 'Vitamin D Routine (Sample)', time: '07:30', doctor: 'arjun' },
+    { name: 'Iron Routine (Sample)', time: '12:45', doctor: 'meera' },
+    { name: 'Evening Supplement (Sample)', time: '19:30', doctor: 'arjun' },
+  ],
+  kabir: [
+    { name: 'Early Capsule (Sample)', time: '06:45', doctor: 'meera' },
+    { name: 'Breakfast Capsule (Sample)', time: '07:45', doctor: 'arjun' },
+    { name: 'Morning Supplement (Sample)', time: '08:30', doctor: 'meera' },
+  ],
+};
+
+function plannedStatus(key, slot, offset) {
+  if (offset > 0) return 'SCHEDULED';
+  if (offset === 0) return slot < { ranger: 1, ananya: 1, kabir: 3 }[key] ? 'TAKEN' : 'SCHEDULED';
+  if (key === 'ananya' && slot === 1 && offset === -1) return 'SKIPPED';
+  if (key === 'kabir' && slot === 1 && offset === -3) return 'MISSED';
+  if (key === 'kabir' && slot === 2 && offset === -1) return 'SKIPPED';
+  return 'TAKEN';
+}
+
+function doctorKeyName(key) {
+  return key === 'meera' ? 'Dr. Meera Shah (Sample)' : 'Dr. Arjun Rao (Sample)';
+}
 
 export async function seedEvaluationMedications(prisma, accounts, now = new Date()) {
   const byKey = new Map(accounts.map((account) => [account.email.split('@')[0], account]));
@@ -20,27 +47,34 @@ export async function seedEvaluationMedications(prisma, accounts, now = new Date
   const counts = [];
 
   await prisma.$transaction(async (tx) => {
-    for (const key of ['ranger', 'ananya', 'kabir']) {
+    for (const [key, medications] of Object.entries(plans)) {
       const ranger = byKey.get(key);
-      for (const medication of medications) {
+      for (const [slot, medication] of medications.entries()) {
         const doctor = byKey.get(medication.doctor);
+        const fixtureNote = `Evaluation fixture: ${key}:${slot}`;
         let capsule = await tx.capsule.findFirst({
-          where: { rangerId: ranger.id, name: medication.name, deletedAt: null },
+          where: { rangerId: ranger.id, notes: fixtureNote, deletedAt: null },
           include: { schedules: { where: { isActive: true }, take: 1 } },
         });
+        if (!capsule) {
+          capsule = await tx.capsule.findFirst({
+            where: { rangerId: ranger.id, name: legacyNames[slot], notes: legacyNote, deletedAt: null },
+            include: { schedules: { where: { isActive: true }, take: 1 } },
+          });
+        }
         if (!capsule) {
           capsule = await tx.capsule.create({
             data: {
               rangerId: ranger.id,
               name: medication.name,
-              strength: medication.strength,
-              unit: medication.unit,
-              dosageInstructions: `Take one sample capsule at ${medication.time}. Demo data only.`,
+              strength: '1',
+              unit: 'capsule',
+              dosageInstructions: `Sample dose at ${medication.time}. Demo data only.`,
               route: 'ORAL',
-              notes: 'Fictional medication for the evaluation demo.',
+              notes: fixtureNote,
               startDate,
               prescribingDoctorId: doctor.id,
-              prescribingDoctorName: medication.doctorName,
+              prescribingDoctorName: doctorKeyName(medication.doctor),
               schedules: { create: {
                 version: 1,
                 timezone,
@@ -50,6 +84,27 @@ export async function seedEvaluationMedications(prisma, accounts, now = new Date
               } },
             },
             include: { schedules: true },
+          });
+        } else if (capsule.notes === legacyNote) {
+          const schedule = capsule.schedules[0];
+          if (schedule && schedule.localTimes[0] !== medication.time) {
+            const nonFixtureEvent = await tx.doseEvent.findFirst({
+              where: { occurrence: { capsuleId: capsule.id }, OR: [{ reason: null }, { reason: { not: 'Sample evaluation data' } }] },
+            });
+            if (nonFixtureEvent) throw new Error(`Cannot change ${capsule.name}: it has a manually recorded dose.`);
+            await tx.doseOccurrence.deleteMany({ where: { capsuleId: capsule.id } });
+            await tx.doseSchedule.update({ where: { id: schedule.id }, data: { localTimes: [medication.time] } });
+            schedule.localTimes = [medication.time];
+          }
+          await tx.capsule.update({
+            where: { id: capsule.id },
+            data: {
+              name: medication.name,
+              notes: fixtureNote,
+              dosageInstructions: `Sample dose at ${medication.time}. Demo data only.`,
+              prescribingDoctorId: doctor.id,
+              prescribingDoctorName: doctorKeyName(medication.doctor),
+            },
           });
         }
 
@@ -65,8 +120,8 @@ export async function seedEvaluationMedications(prisma, accounts, now = new Date
           });
           if (existing) continue;
 
-          const isTaken = offset < 0 || (offset === 0 && medication.time === '08:00');
-          const takenAt = isTaken ? (offset === 0 ? now : new Date(dueAt.getTime() + 5 * 60_000)) : null;
+          const status = plannedStatus(key, slot, offset);
+          const finalizedAt = status === 'SCHEDULED' ? null : offset === 0 ? now : new Date(dueAt.getTime() + 5 * 60_000);
           await tx.doseOccurrence.create({
             data: {
               capsuleId: capsule.id,
@@ -75,13 +130,13 @@ export async function seedEvaluationMedications(prisma, accounts, now = new Date
               scheduleVersion: schedule.version,
               dueAt,
               localDate,
-              status: isTaken ? 'TAKEN' : 'SCHEDULED',
-              takenAt,
-              finalizedAt: takenAt,
-              ...(isTaken ? { events: { create: {
+              status,
+              takenAt: status === 'TAKEN' ? finalizedAt : null,
+              finalizedAt,
+              ...(status !== 'SCHEDULED' ? { events: { create: {
                 actorUserId: ranger.id,
-                action: 'TAKEN',
-                recordedAt: takenAt,
+                action: { TAKEN: 'TAKEN', MISSED: 'AUTO_MISSED', SKIPPED: 'SKIPPED' }[status],
+                recordedAt: finalizedAt,
                 reason: 'Sample evaluation data',
               } } } : {}),
             },
@@ -89,7 +144,7 @@ export async function seedEvaluationMedications(prisma, accounts, now = new Date
         }
       }
 
-      counts.push({ email: ranger.email, capsules: medications.length, takenToday: 1 });
+      counts.push({ email: ranger.email, capsules: medications.length });
       for (const doctorKey of ['meera', 'arjun']) {
         const doctor = byKey.get(doctorKey);
         for (const scope of scopes) {

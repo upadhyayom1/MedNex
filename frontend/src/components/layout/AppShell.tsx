@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Activity,
@@ -106,12 +106,62 @@ export const AppShell: React.FC = () => {
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [quickAddOpen, setQuickAddOpen] = useState(false);
 
-  useEffect(() => {
+  const headerRef = useRef<HTMLElement>(null);
+  const navRef = useRef<HTMLElement>(null);
+  const searchRef = useRef<HTMLDivElement>(null);
+  const quickAddRef = useRef<HTMLDivElement>(null);
+  const profileMenuRef = useRef<HTMLDivElement>(null);
+
+  const closeAllMenus = () => {
     setOpenDropdown(null);
     setMobileMenuOpen(false);
     setProfileMenuOpen(false);
     setQuickAddOpen(false);
-  }, [location.pathname]);
+  };
+
+  useEffect(() => {
+    closeAllMenus();
+  }, [location.pathname, location.search]);
+
+  useEffect(() => {
+    const anyOpen = Boolean(openDropdown || quickAddOpen || profileMenuOpen || searchOpen || mobileMenuOpen);
+    if (!anyOpen) return;
+
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (!target) return;
+
+      if (openDropdown && navRef.current && !navRef.current.contains(target)) {
+        setOpenDropdown(null);
+      }
+      if (quickAddOpen && quickAddRef.current && !quickAddRef.current.contains(target)) {
+        setQuickAddOpen(false);
+      }
+      if (profileMenuOpen && profileMenuRef.current && !profileMenuRef.current.contains(target)) {
+        setProfileMenuOpen(false);
+      }
+      if (searchOpen && searchRef.current && !searchRef.current.contains(target)) {
+        setSearchOpen(false);
+      }
+      if (mobileMenuOpen && headerRef.current && !headerRef.current.contains(target)) {
+        setMobileMenuOpen(false);
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        closeAllMenus();
+        setSearchOpen(false);
+      }
+    };
+
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [openDropdown, quickAddOpen, profileMenuOpen, searchOpen, mobileMenuOpen]);
 
   const unreadCount = useMemo(
     () => notifications.filter((n) => !n.read).length,
@@ -145,7 +195,7 @@ export const AppShell: React.FC = () => {
   return (
     <div className="editorial-canvas min-h-screen flex flex-col text-[#171717]">
       {/* PRIMARY BLACK HORIZONTAL HEADER (#000000) */}
-      <header className="sticky top-0 z-40 bg-[#000000] text-white border-b border-white/10">
+      <header ref={headerRef} className="sticky top-0 z-40 bg-[#000000] text-white border-b border-white/10">
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           {/* Left: Wordmark + Dynamic Top Navigation */}
           <div className="flex items-center gap-6 min-w-0">
@@ -163,7 +213,7 @@ export const AppShell: React.FC = () => {
             </Link>
 
             {/* Desktop Horizontal Nav */}
-            <nav className="hidden lg:flex items-center gap-1" aria-label="Primary Navigation">
+            <nav ref={navRef} className="hidden lg:flex items-center gap-1" aria-label="Primary Navigation">
               {user?.role === 'RANGER' &&
                 RANGER_GROUPS.map((group) => {
                   const isGroupActive = group.items.some((item) =>
@@ -174,14 +224,22 @@ export const AppShell: React.FC = () => {
                     <div
                       key={group.label}
                       className="relative"
-                      onMouseEnter={() => setOpenDropdown(group.label)}
+                      onMouseEnter={() => {
+                        setQuickAddOpen(false);
+                        setProfileMenuOpen(false);
+                        setOpenDropdown(group.label);
+                      }}
                       onMouseLeave={() => setOpenDropdown(null)}
                     >
                       <button
                         type="button"
-                        onClick={() =>
-                          setOpenDropdown((cur) => (cur === group.label ? null : group.label))
-                        }
+                        aria-expanded={isOpen}
+                        aria-haspopup="menu"
+                        onClick={() => {
+                          setQuickAddOpen(false);
+                          setProfileMenuOpen(false);
+                          setOpenDropdown((cur) => (cur === group.label ? null : group.label));
+                        }}
                         className={`inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold rounded-md transition-colors ${
                           isGroupActive
                             ? 'text-[#2DD4BF]'
@@ -256,42 +314,54 @@ export const AppShell: React.FC = () => {
           {/* Right: Search, Quick Add, Notifications, Profile, Mobile Hamburger */}
           <div className="flex items-center gap-2 sm:gap-3">
             {/* Search Toggle / Bar */}
-            {searchOpen ? (
-              <form onSubmit={handleSearchSubmit} className="hidden sm:flex items-center">
-                <input
-                  type="search"
-                  autoFocus
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Jump to page..."
-                  className="w-44 rounded-md border border-white/20 bg-white/10 px-3 py-1.5 text-xs text-white placeholder-white/60 focus:border-[#2DD4BF] focus:outline-none"
-                />
+            <div ref={searchRef} className="hidden sm:flex items-center">
+              {searchOpen ? (
+                <form onSubmit={handleSearchSubmit} className="flex items-center">
+                  <input
+                    type="search"
+                    autoFocus
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Jump to page..."
+                    className="w-44 rounded-md border border-white/20 bg-white/10 px-3 py-1.5 text-xs text-white placeholder-white/60 focus:border-[#2DD4BF] focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setSearchOpen(false)}
+                    className="ml-1 p-1 text-white/70 hover:text-white"
+                    aria-label="Close search"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </form>
+              ) : (
                 <button
                   type="button"
-                  onClick={() => setSearchOpen(false)}
-                  className="ml-1 p-1 text-white/70 hover:text-white"
-                  aria-label="Close search"
+                  onClick={() => {
+                    closeAllMenus();
+                    setSearchOpen(true);
+                  }}
+                  className="flex h-8 w-8 items-center justify-center rounded-full text-white/85 hover:bg-white/10 hover:text-[#2DD4BF]"
+                  aria-label="Search modules"
                 >
-                  <X className="h-4 w-4" />
+                  <Search className="h-4 w-4" />
                 </button>
-              </form>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setSearchOpen(true)}
-                className="hidden sm:flex h-8 w-8 items-center justify-center rounded-full text-white/85 hover:bg-white/10 hover:text-[#2DD4BF]"
-                aria-label="Search modules"
-              >
-                <Search className="h-4 w-4" />
-              </button>
-            )}
+              )}
+            </div>
 
             {/* Quick Add (Ranger) */}
             {user?.role === 'RANGER' && (
-              <div className="relative">
+              <div ref={quickAddRef} className="relative">
                 <button
                   type="button"
-                  onClick={() => setQuickAddOpen((v) => !v)}
+                  aria-expanded={quickAddOpen}
+                  aria-haspopup="menu"
+                  onClick={() => {
+                    setOpenDropdown(null);
+                    setProfileMenuOpen(false);
+                    setMobileMenuOpen(false);
+                    setQuickAddOpen((v) => !v);
+                  }}
                   className="inline-flex items-center gap-1 rounded-full bg-[#07858A] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#05696D]"
                 >
                   <Plus className="h-3.5 w-3.5" />
@@ -301,21 +371,30 @@ export const AppShell: React.FC = () => {
                   <div className="absolute right-0 mt-2 w-48 rounded-lg border border-[#E5E8E8] bg-white p-1.5 shadow-xl text-[#171717] z-50">
                     <button
                       type="button"
-                      onClick={() => navigate('/capsules?new=1')}
+                      onClick={() => {
+                        setQuickAddOpen(false);
+                        navigate('/capsules?new=1');
+                      }}
                       className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-xs font-medium hover:bg-[#F7F9F9]"
                     >
                       <Pill className="h-3.5 w-3.5 text-[#07858A]" /> Add Power Capsule
                     </button>
                     <button
                       type="button"
-                      onClick={() => navigate('/symptoms')}
+                      onClick={() => {
+                        setQuickAddOpen(false);
+                        navigate('/symptoms');
+                      }}
                       className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-xs font-medium hover:bg-[#F7F9F9]"
                     >
                       <HeartPulse className="h-3.5 w-3.5 text-[#B45309]" /> Log Symptom
                     </button>
                     <button
                       type="button"
-                      onClick={() => navigate('/appointments?new=1')}
+                      onClick={() => {
+                        setQuickAddOpen(false);
+                        navigate('/appointments?new=1');
+                      }}
                       className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-xs font-medium hover:bg-[#F7F9F9]"
                     >
                       <CalendarClock className="h-3.5 w-3.5 text-[#07858A]" /> Book Appointment
@@ -329,7 +408,10 @@ export const AppShell: React.FC = () => {
             {user?.role === 'RANGER' && (
               <button
                 type="button"
-                onClick={() => navigate('/notifications')}
+                onClick={() => {
+                  closeAllMenus();
+                  navigate('/notifications');
+                }}
                 className="relative flex h-8 w-8 items-center justify-center rounded-full text-white/85 hover:bg-white/10 hover:text-[#2DD4BF]"
                 aria-label={`Notifications (${unreadCount} unread)`}
               >
@@ -343,10 +425,17 @@ export const AppShell: React.FC = () => {
             )}
 
             {/* Profile & Role Switcher */}
-            <div className="relative">
+            <div ref={profileMenuRef} className="relative">
               <button
                 type="button"
-                onClick={() => setProfileMenuOpen((v) => !v)}
+                aria-expanded={profileMenuOpen}
+                aria-haspopup="menu"
+                onClick={() => {
+                  setOpenDropdown(null);
+                  setQuickAddOpen(false);
+                  setMobileMenuOpen(false);
+                  setProfileMenuOpen((v) => !v);
+                }}
                 className="flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-xs hover:border-[#2DD4BF]"
               >
                 <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#07858A] text-[11px] font-bold text-white">
@@ -372,7 +461,10 @@ export const AppShell: React.FC = () => {
                     {user?.role === 'RANGER' && (
                       <button
                         type="button"
-                        onClick={() => navigate('/settings')}
+                        onClick={() => {
+                          setProfileMenuOpen(false);
+                          navigate('/settings');
+                        }}
                         className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-xs text-[#171717] hover:bg-[#F7F9F9]"
                       >
                         <Settings className="h-3.5 w-3.5 text-[#07858A]" /> Settings & Care Grants
@@ -380,7 +472,10 @@ export const AppShell: React.FC = () => {
                     )}
                     <button
                       type="button"
-                      onClick={handleLogout}
+                      onClick={() => {
+                        setProfileMenuOpen(false);
+                        void handleLogout();
+                      }}
                       className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-xs font-semibold text-[#B91C1C] hover:bg-[#FEF2F2]"
                     >
                       <LogOut className="h-3.5 w-3.5" /> Sign Out

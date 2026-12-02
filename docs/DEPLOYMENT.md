@@ -25,7 +25,7 @@ docker compose logs -f api worker intelligence
 docker compose stop
 ```
 
-Set `APP_PORT` in `.env` to change the host port. Set `APP_ORIGIN` to the browser-facing URL when using an external HTTPS reverse proxy. See the root `.env.example` for Google Calendar, browser push, recovery email, and optional OpenAI settings. Rebuild the frontend after changing the VAPID public key.
+Set `APP_PORT` in `.env` to change the host port. Set `APP_ORIGIN` to the browser-facing URL when using an external HTTPS reverse proxy. See the root `.env.example` for Google Calendar, browser push, recovery email, and optional Gemini settings. Rebuild the frontend after changing the VAPID public key.
 
 A new stack starts with an empty database. Rangers and clinicians register through the sign-in page. To provision an administrator, use the command below from Bash. It creates a new account with the supplied credentials and rejects an email already in use.
 
@@ -38,6 +38,30 @@ unset admin_password
 Express uses its existing baseline for missed-dose predictions when the intelligence prediction endpoint is unavailable.
 
 `docker compose down` removes the stack containers and network while keeping both data volumes.
+
+## Enable Gemini generation
+
+Create a Google AI Studio API key with access to the Gemini Developer API. Set these variables in the ignored `.env` file, or in `.env.evaluation.local` for the evaluation stack. Keep the key in that file or your deployment's secret store.
+
+```dotenv
+ENABLE_LLM_SYMPTOM_EXPLANATIONS=true
+GEMINI_API_KEY=your-key
+# Optional override for a Gemini model supporting structured output
+GEMINI_MODEL=gemini-3.5-flash-lite
+```
+
+Compose passes the credential only to FastAPI. The feature flag enables Gemini for the health assistant, capsule and symptom explanations, weekly insights, symptom-risk explanations, and routine tips. Safety rules and consent checks determine which requests can use Gemini. Missed-dose forecasting uses its separate prediction pipeline.
+
+Apply the settings and verify a real schema-constrained call with fictional input.
+
+```bash
+docker compose up -d --build --wait
+docker compose exec -T intelligence python - < ml/scripts/check_gemini.py
+```
+
+For the evaluation stack, add `--env-file .env.evaluation.local -p mednex-evaluation` after `docker compose` in both commands. The probe exits with a reason such as a missing key, denied credentials, unavailable model, quota limit, or timeout. The intelligence service remains healthy in deterministic mode when Gemini is disabled or unconfigured, and it falls back if a request fails.
+
+[Google Gemini API key setup](https://ai.google.dev/gemini-api/docs/api-key) · [Google Gemini models](https://ai.google.dev/gemini-api/docs/models)
 
 ## Running services outside Compose
 

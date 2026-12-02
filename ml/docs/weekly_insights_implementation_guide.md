@@ -55,7 +55,7 @@ Produces the weekly adherence summary, highlights, symptom observations, routine
     "symptomObservations": ["Mild headache logged once (severity 3/10)."],
     "tips": ["Keep reminders aligned with your consistent dose times."],
     "urgentFlag": false,
-    "model": "gemini-2.5-flash",
+    "model": "gemini-3.5-flash-lite",
     "promptVersion": "weekly_insights_v1",
     "generatedAt": "2026-12-01T17:00:00Z",
     "reportVersion": "v1",
@@ -64,7 +64,7 @@ Produces the weekly adherence summary, highlights, symptom observations, routine
   "meta": {
     "requestId": "req-weekly-001",
     "serviceVersion": "1.0.0",
-    "modelVersion": "gemini-2.5-flash",
+    "modelVersion": "gemini-3.5-flash-lite",
     "promptVersion": "weekly_insights_v1",
     "reportVersion": "v1"
   }
@@ -149,7 +149,7 @@ Generates practical routine and reminder tips without clinical/dosage advice. Ac
 
 - `INTELLIGENCE_SERVICE_TOKEN` — Required internal token checked on `X-Service-Token`.
 - `GEMINI_API_KEY` — Optional Google Gemini API key read from environment by `GeminiClient`.
-- `GEMINI_MODEL` — Configurable Gemini model identifier (`gemini-2.5-flash` default).
+- `GEMINI_MODEL` — Configurable Gemini model identifier (`gemini-3.5-flash-lite` default).
 - `ENABLE_LLM_SYMPTOM_EXPLANATIONS` — Enables optional Gemini generation across intelligence services (`false` by default; `InsightService` safely falls back deterministically when disabled or unconfigured).
 
 ---

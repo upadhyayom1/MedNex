@@ -90,7 +90,8 @@ services:
     environment:
       INTELLIGENCE_SERVICE_TOKEN: *intelligence-token
       ENABLE_LLM_SYMPTOM_EXPLANATIONS: ${ENABLE_LLM_SYMPTOM_EXPLANATIONS:-false}
-      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
     healthcheck:
       test:
         - CMD

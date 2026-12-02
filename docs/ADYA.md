@@ -6,7 +6,7 @@
 
 This is the second server: **Python + FastAPI**. It provides missed-dose forecasting, symptom checker assistance, AI health chat, capsule explanations, weekly summaries, symptom-based insights, and personalized routine/wellness tips. These are required features. Frontends never call this service directly. Express authenticates users, owns Neon PostgreSQL via Prisma, handles consent and authorization, sends the smallest necessary payload, stores selected results, and delivers notifications. FastAPI receives pseudonymous context, validates it, computes a result, and returns it. It does **not** own user accounts, appointments, dose events, calendar tokens, push tokens, or the application database.
 
-Use Python, FastAPI, Pydantic, scikit-learn, pandas/NumPy for offline model development, joblib or a safe model artifact format, pytest, httpx for API tests, and the OpenAI API for generated text. Pin versions. The service needs an isolated deployment, private networking, request timeout, service authentication, and observability. A local training script is allowed; it is not a third HTTP server.
+Use Python, FastAPI, Pydantic, scikit-learn, pandas/NumPy for offline model development, joblib or a safe model artifact format, pytest, httpx for API tests, and the Gemini API for generated text. Pin versions. The service needs an isolated deployment, private networking, request timeout, service authentication, and observability. A local training script is allowed; it is not a third HTTP server.
 
 ## 2. Directory structure to create
 
@@ -17,7 +17,7 @@ apps/intelligence/
   app/api/{health,predictions,symptoms,assistant,insights,capsules}.py
   app/schemas/{common,predictions,symptoms,assistant,insights,capsules}.py
   app/services/{prediction,feature_validation,triage,assistant,insight,
-    capsule_explanation,safety,openai_client}.py
+    capsule_explanation,safety,gemini_client}.py
   app/ml/{features,baseline,model_registry,inference,explain,calibration}.py
   app/prompts/{assistant,insights,capsules}.py
   training/{build_dataset,split,train,evaluate,calibrate,export}.py
@@ -107,7 +107,7 @@ Routes parse Pydantic models, authenticate the Express service, call one service
 
 **Assistant input:** `conversationId`, `question`, up to a bounded number of previous turns, locale, optional capsule metadata, relevant aggregate routine data, and explicit context flags. Express has already checked consent. Do not ask for full profile or entire history. **Output:** `answer`, `safetyCategory` (`GENERAL`, `MEDICATION`, `SYMPTOM`, `URGENT`, `UNSUPPORTED`), `suggestedActions`, `model`, `promptVersion`, `generatedAt`, `disclaimerRequired`.
 
-**Function tasks:** `AssistantService.classify_query`, `SafetyService.precheck` for urgent language/self-harm or overdose signals, `ContextBuilder.minimize` for approved data, `OpenAIClient.generate_structured` with schema-validated output, `SafetyService.postcheck` for unsupported diagnosis/dose-change advice, and `AssistantService.fallback` for LLM outage. Capsule explanations must distinguish user-entered medication details from verified drug facts; absent a trusted medicine knowledge source, explain schedule and general purpose only if supplied and label unknown drug-specific information. Routine suggestions may suggest reminders or discussing concerns with a clinician, never changing prescribed dosage. The model must not turn Ranger fictional framing into unsafe real-world medical claims.
+**Function tasks:** `AssistantService.classify_query`, `SafetyService.precheck` for urgent language/self-harm or overdose signals, `ContextBuilder.minimize` for approved data, `GeminiClient.generate_structured` with schema-validated output, `SafetyService.postcheck` for unsupported diagnosis/dose-change advice, and `AssistantService.fallback` for LLM outage. Capsule explanations must distinguish user-entered medication details from verified drug facts; absent a trusted medicine knowledge source, explain schedule and general purpose only if supplied and label unknown drug-specific information. Routine suggestions may suggest reminders or discussing concerns with a clinician, never changing prescribed dosage. The model must not turn Ranger fictional framing into unsafe real-world medical claims.
 
 **Prompt constraints:** No definitive diagnosis, no prescription changes, no claim that missed doses are harmless, no invented interactions, no medical emergency delay, no revealing another Ranger's data. For a specific missed dose, direct the user to the medication's prescribed instructions/pharmacist/clinician instead of inventing a catch-up dose. Model output is untrusted; validate structure and run safety postcheck. Do not expose system prompts or API credentials.
 
@@ -121,7 +121,7 @@ Routes parse Pydantic models, authenticate the Express service, call one service
 
 **Weekly input:** Ranger pseudonym, `weekStart`/`weekEnd`, `eligibleDoses`, `takenDoses`, `missedDoses`, `skippedDoses`, daily adherence series, symptom counts/severity trends, upcoming appointment count, top reminder patterns, consent flags. **Output:** `summary`, `highlights`, `symptomObservations`, `tips`, `urgentFlag`, `model`, `promptVersion`, `generatedAt`. Cross-check every numeric claim against inputs. Never interpret missing symptom logs as proof of good health. Limit tips to concrete actions the app supports (setting reminders, reviewing a routine, contacting a doctor). If input volume is insufficient, state that rather than generating a misleading trend.
 
-**Function tasks:** `InsightService.validate_period`, `MetricVerifier.recompute` to verify counts, `InsightService.select_facts`, `OpenAIClient.generate_structured`, `InsightService.verify_claims` to reject altered numbers, `SafetyRules.detect_red_flags`, and deterministic `InsightService.fallback_summary` when LLM is unavailable. Keep a stable report version so Express can regenerate a week and compare revisions.
+**Function tasks:** `InsightService.validate_period`, `MetricVerifier.recompute` to verify counts, `InsightService.select_facts`, `GeminiClient.generate_structured`, `InsightService.verify_claims` to reject altered numbers, `SafetyRules.detect_red_flags`, and deterministic `InsightService.fallback_summary` when LLM is unavailable. Keep a stable report version so Express can regenerate a week and compare revisions.
 
 ## 5. Missed-dose ML design and training tasks
 
@@ -172,7 +172,7 @@ Tasks:
 
 ## 7. AI integration implementation detail
 
-Centralize all OpenAI calls in `OpenAIClient`. Read `OPENAI_API_KEY` only from environment/secret manager. Set per-route model, timeout, max output, retry policy, structured-output schema, and cost telemetry. Record prompt version and model identifier in results. Do not use raw user content for analytics or training without consent. Apply data minimization before outbound calls; redact identifiers and avoid unnecessary symptom prose. Keep conversation context bounded to avoid context drift and unintended disclosure. Never let model-generated text call tools, alter dose records, book appointments, or send notifications without Express taking a separately authorized action.
+Centralize all Gemini calls in `GeminiClient`. Read `GEMINI_API_KEY` only from environment/secret manager. Set per-route model, timeout, max output, retry policy, structured-output schema, and cost telemetry. Record prompt version and model identifier in results. Do not use raw user content for analytics or training without consent. Apply data minimization before outbound calls; redact identifiers and avoid unnecessary symptom prose. Keep conversation context bounded to avoid context drift and unintended disclosure. Never let model-generated text call tools, alter dose records, book appointments, or send notifications without Express taking a separately authorized action.
 
 AI output verification tasks:
 
@@ -189,7 +189,7 @@ AI output verification tasks:
 |---|---|---|
 | Model untrained | Baseline or insufficient-data response with version | Show honest state; only send early alert if configured baseline threshold is meaningful. |
 | Prediction timeout | 503 or timeout | Do not fail capsule/dose operations; queue retry, show prediction unavailable. |
-| OpenAI unavailable | Deterministic safe fallback with `fallback=true` when possible | Preserve logged symptom/dose data; show unavailable assistant/insight state if no useful fallback. |
+| Gemini unavailable | Deterministic safe fallback with `fallback=true` when possible | Preserve logged symptom/dose data; show unavailable assistant/insight state if no useful fallback. |
 | Symptom red flag | Rule-driven `EMERGENCY`/`URGENT` | Display promptly; never wait for LLM; log assessment and audit alert. |
 | Malformed payload | 422 schema error | Log request ID and fix contract; do not retry unchanged payload. |
 | Partial batch error | Successful items plus per-ID errors | Persist good predictions; retry only failed IDs. |
@@ -225,7 +225,7 @@ Add contract tests using shared JSON fixtures and run them in both CI pipelines.
 2. **Prediction baseline:** feature schema, validator, cold-start rules, single/batch routes, explanation factors; integrate with Express before trained model exists.
 3. **Training pipeline:** approved export format, as-of dataset construction, splits, logistic regression, baselines, calibration, evaluation, model card, registry and rollback.
 4. **Symptom safety:** catalog, red-flag rules, urgency engine, assessments, safety tests and clinician review material.
-5. **OpenAI client and assistant:** structured output, context minimization, capsule explanation, routine and symptom guidance, fallback and guard tests.
+5. **Gemini client and assistant:** structured output, context minimization, capsule explanation, routine and symptom guidance, fallback and guard tests.
 6. **Insights:** weekly summary, symptom observations, personalized tips, numeric verification, versioning and fallbacks.
 7. **Hardening:** contract CI, load and failure tests, monitoring, privacy review, production deployment and model/prompt rollback.
 
@@ -233,7 +233,7 @@ All advanced requirements remain in scope: missed-dose prediction, early alerts 
 
 ## External API keys and credentials needed
 
-1. **OpenAI:** `OPENAI_API_KEY` in FastAPI only; choose an allowed model and configure usage limits. This is needed for assistant answers and generated explanations/insights.
+1. **Gemini:** `GEMINI_API_KEY` in FastAPI only; choose an allowed model and configure usage limits. This is needed for assistant answers and generated explanations/insights.
 2. **Internal service authentication:** `INTELLIGENCE_SERVICE_TOKEN` shared with Express, or mTLS certificates and private network identity. Rotate it without downtime.
 3. **Neon PostgreSQL:** FastAPI does **not** need a Neon key or `DATABASE_URL`; Express owns Prisma and the database. Authorized offline training exports should be delivered through a controlled data pipeline, not direct production DB access.
 4. **Redis:** FastAPI does **not** need a Redis credential for the initial design; Express owns jobs and notifications.

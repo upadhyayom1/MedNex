@@ -2,10 +2,20 @@
 
 ## 1. Run the evaluation
 
-Install Docker with the Compose plugin, start Docker, and open a terminal at the MedNex repository root. The setup script uses Bash and OpenSSL. On Windows, run it in WSL with Docker integration enabled. The first build downloads images and dependencies.
+Install Docker with the Compose plugin, start Docker, and open a terminal at the MedNex repository root. The setup commands use Bash and OpenSSL. On Windows, run it in WSL with Docker integration enabled. The first build downloads images and dependencies.
 
 ```bash
-bash scripts/start-evaluation.sh
+if [ ! -e .env.evaluation.local ]; then
+  (umask 077
+   for key in POSTGRES_PASSWORD JWT_ACCESS_SECRET JWT_REFRESH_SECRET ENCRYPTION_KEY INTELLIGENCE_SERVICE_TOKEN EVALUATION_PASSWORD; do
+     printf '%s=%s\n' "$key" "$(openssl rand -hex 32)"
+   done
+   printf 'APP_PORT=8081\nENABLE_EVALUATION_DATA=true\n'
+  ) > .env.evaluation.local
+fi
+docker compose --env-file .env.evaluation.local -p mednex-evaluation up --build -d --wait
+sed -n 's/^EVALUATION_PASSWORD=//p' .env.evaluation.local |
+  docker compose --env-file .env.evaluation.local -p mednex-evaluation exec -T api node src/seed-evaluation.js
 ```
 
 Open [MedNex evaluation](http://localhost:8081). Use the value of `EVALUATION_PASSWORD` in the local file `.env.evaluation.local`. This ignored file contains the generated database, authentication, and evaluation credentials.
@@ -20,7 +30,7 @@ Open [MedNex evaluation](http://localhost:8081). Use the value of `EVALUATION_PA
 
 Use separate browser profiles or a private window to switch between the Ranger and clinician. Leave **Keep this session active** unchecked when using different roles in tabs of the same profile.
 
-The script generates configuration on the first run and reuses it on later runs. Compose uses its own containers and database volumes under `mednex-evaluation`. It applies migrations, waits for readiness, and seeds the sample accounts via one database transaction. Re-running the script preserves appointments, records, and verification decisions made during rehearsal. Fictional hospital cards appear under **Nearby Hospitals → Show sample facilities**. This list requires neither a location permission nor an upstream request. Bookings with sample doctors use ordinary database records and the same checks as other bookings.
+The setup generates configuration on the first run and reuses it on later runs. Compose uses its own containers and database volumes under `mednex-evaluation`. It applies migrations, waits for readiness, and seeds the sample accounts via one database transaction. Re-running the setup preserves appointments, records, and verification decisions made during rehearsal. Fictional hospital cards appear under **Nearby Hospitals → Show sample facilities**. This list requires neither a location permission nor an upstream request. Bookings with sample doctors use ordinary database records and the same checks as other bookings.
 
 ### Status, stop, and restart
 
@@ -29,10 +39,12 @@ docker compose --env-file .env.evaluation.local -p mednex-evaluation ps -a
 curl -fsS http://localhost:8081/api/v1/health/ready
 docker compose --env-file .env.evaluation.local -p mednex-evaluation logs --tail=60 api worker intelligence
 docker compose --env-file .env.evaluation.local -p mednex-evaluation stop
-bash scripts/start-evaluation.sh
+docker compose --env-file .env.evaluation.local -p mednex-evaluation up -d --wait
 ```
 
-Expect the migration container to exit with code 0. The frontend, API, worker, intelligence service, PostgreSQL, and Redis should report healthy. If port 8081 is busy, change `APP_PORT` in `.env.evaluation.local`, rerun the script, and use the new port in the browser. If Docker reports a connection error, start Docker and wait for its engine. For the standard installation with user-registered accounts and live hospital lookup, follow the [deployment guide](DEPLOYMENT.md). Its default port is 8080.
+Expect the migration container to exit with code 0. The frontend, API, worker, intelligence service, PostgreSQL, and Redis should report healthy. If port 8081 is busy, change `APP_PORT` in `.env.evaluation.local`, rerun Compose, and use the new port in the browser. If Docker reports a connection error, start Docker and wait for its engine. For the standard installation with user-registered accounts and live hospital lookup, follow the [deployment guide](DEPLOYMENT.md). Its default port is 8080.
+
+To show live Gemini generation, configure the evaluation environment and pass the synthetic connectivity probe before presenting. [Gemini setup and verification](DEPLOYMENT.md#enable-gemini-generation)
 
 ## 2. Opening explanation
 
@@ -141,7 +153,6 @@ Use these references to answer implementation questions.
 
 - [Feature-to-route and test coverage map](FEATURE_CHECKLIST.md)
 - [Normal deployment and configuration](DEPLOYMENT.md)
-- [Evaluation startup script](../scripts/start-evaluation.sh)
 - [Evaluation account loader](../apps/api/src/seed-evaluation.js)
 - [Data model and relationships](../apps/api/prisma/schema.prisma)
 - [ML pipeline, data limitations, and training workflow](../ml/README.md)

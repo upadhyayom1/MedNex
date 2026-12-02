@@ -118,7 +118,8 @@ def ready(
     response.headers["X-Request-Id"] = req_id
     triage: TriageService = _get_triage_service(request)
     pred_service: PredictionApiService = _get_prediction_service(request)
-    llm_configured = bool(triage.gemini_client and triage.gemini_client.is_configured)
+    gemini = triage.gemini_client
+    llm_configured = bool(triage.enable_llm and gemini and gemini.is_configured)
     model_status = pred_service.model_status()
     return {
         "data": {
@@ -127,6 +128,8 @@ def ready(
             "rulesetVersion": triage.safety_rules.ruleset_version,
             "catalogVersion": triage.catalog.catalog_version,
             "llmConfigured": llm_configured,
+            "llmProvider": "gemini",
+            "llmModel": gemini.model if llm_configured else None,
         },
         "meta": ResponseMeta(
             requestId=req_id,

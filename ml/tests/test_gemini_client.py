@@ -98,7 +98,7 @@ def test_gemini_client_sdk_structured_output_and_usage_metadata() -> None:
     assert isinstance(cfg, genai_types.GenerateContentConfig)
     assert cfg.system_instruction == "Follow safety rules strictly."
     assert cfg.response_mime_type == "application/json"
-    assert cfg.response_schema is _DemoSchema
+    assert cfg.response_json_schema == _DemoSchema.model_json_schema()
 
 
 def test_gemini_error_classification_retries_and_fallbacks() -> None:
@@ -233,3 +233,39 @@ def test_optional_live_gemini_smoke() -> None:
     )
     assert res.succeeded is True
     assert isinstance(res.parsed, _DemoSchema)
+
+
+def test_sdk_serializes_native_schema_and_ignores_thought_parts() -> None:
+    from google import genai
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        assert request.url.path.endswith(f"/models/{DEFAULT_GEMINI_MODEL}:generateContent")
+        assert request.headers["x-goog-api-key"] == "test-key"
+        assert "key" not in request.url.params
+        body = json.loads(request.content)
+        assert body["systemInstruction"]["parts"][0]["text"] == "Use the supplied facts."
+        config = body["generationConfig"]
+        assert config["responseMimeType"] == "application/json"
+        assert config["responseJsonSchema"]["additionalProperties"] is False
+        return httpx.Response(200, json={
+            "candidates": [{"finishReason": "STOP", "content": {"parts": [
+                {"text": "Internal reasoning", "thought": True},
+                {"text": '{"summary":"Practice data only","tips":[]}'},
+            ]}}],
+            "modelVersion": DEFAULT_GEMINI_MODEL,
+        })
+
+    with genai.Client(
+        api_key="test-key", vertexai=False,
+        http_options=genai_types.HttpOptions(client_args={"transport": httpx.MockTransport(handle)}),
+    ) as sdk:
+        result = GeminiClient(model=DEFAULT_GEMINI_MODEL, sdk_client=sdk).generate_json(
+            system_prompt="Use the supplied facts.",
+            user_payload={"example": True},
+            response_model=_DemoSchema,
+            prompt_version="test-v1",
+        )
+
+    assert result.succeeded, result.reason
+    assert isinstance(result.parsed, _DemoSchema)
+    assert result.parsed.summary == "Practice data only"

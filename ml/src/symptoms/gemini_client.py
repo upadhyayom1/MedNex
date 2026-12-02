@@ -23,7 +23,7 @@ from src.symptoms.safety_rules import RuleEvaluationOutcome
 TModel = TypeVar("TModel", bound=BaseModel)
 
 PROMPT_VERSION: str = "symptom-explain-v1"
-DEFAULT_GEMINI_MODEL: str = "gemini-2.5-flash"
+DEFAULT_GEMINI_MODEL: str = "gemini-3.5-flash-lite"
 
 _SYSTEM_PROMPT: str = (
     "You are a medical-communication assistant rephrasing pre-computed symptom triage "
@@ -160,7 +160,7 @@ def _extract_gemini_text(raw_response: Any) -> str | None:
     for cand in candidates:
         content = getattr(cand, "content", None)
         parts = getattr(content, "parts", None) or []
-        chunks = [getattr(p, "text", "") for p in parts if isinstance(getattr(p, "text", None), str)]
+        chunks = [getattr(p, "text", "") for p in parts if not getattr(p, "thought", False) and isinstance(getattr(p, "text", None), str)]
         joined = "".join(chunks).strip()
         if joined:
             return joined
@@ -221,13 +221,13 @@ class GeminiClient:
         *,
         api_key: str | None = None,
         model: str | None = None,
-        timeout_seconds: float = 4.0,
-        max_output_tokens: int = 512,
-        max_retries: int = 1,
+        timeout_seconds: float = 6.0,
+        max_output_tokens: int = 2048,
+        max_retries: int = 0,
         sdk_client: Any | None = None,
         transport_fn: Callable[[dict[str, Any]], Any] | None = None,
     ) -> None:
-        self._api_key = api_key if api_key is not None else os.environ.get("GEMINI_API_KEY", "")
+        self._api_key = (api_key if api_key is not None else os.environ.get("GEMINI_API_KEY", "")).strip()
         env_model = os.environ.get("GEMINI_MODEL", "").strip()
         self.model = (model.strip() if model else "") or env_model or DEFAULT_GEMINI_MODEL
         self.timeout_seconds = max(0.5, float(timeout_seconds))
@@ -249,6 +249,7 @@ class GeminiClient:
             timeout_ms = max(1000, int(round(self.timeout_seconds * 1000)))
             self._sdk_client = genai.Client(
                 api_key=self._api_key,
+                vertexai=False,
                 http_options=genai_types.HttpOptions(
                     timeout=timeout_ms,
                     retry_options=genai_types.HttpRetryOptions(attempts=1),
@@ -277,6 +278,13 @@ class GeminiClient:
             )
 
         serialized_payload = json.dumps(user_payload)
+        response_schema = response_model.model_json_schema()
+        generation_options = {
+            "temperature": temperature,
+            "max_output_tokens": self.max_output_tokens,
+            "response_mime_type": "application/json",
+            "response_json_schema": response_schema,
+        }
         started = time.perf_counter()
         last_reason = "GEMINI_MALFORMED_RESPONSE"
         attempts = self.max_retries + 1
@@ -288,22 +296,14 @@ class GeminiClient:
                         "model": self.model,
                         "system_instruction": system_prompt,
                         "contents": serialized_payload,
-                        "config": {
-                            "temperature": temperature,
-                            "max_output_tokens": self.max_output_tokens,
-                            "response_mime_type": "application/json",
-                            "response_schema": response_model.model_json_schema(),
-                        },
+                        "config": generation_options,
                     }
                     raw_response = self._transport_fn(request_envelope)
                 else:
                     client = self._get_sdk_client()
                     config = genai_types.GenerateContentConfig(
                         system_instruction=system_prompt,
-                        temperature=temperature,
-                        max_output_tokens=self.max_output_tokens,
-                        response_mime_type="application/json",
-                        response_schema=response_model,
+                        **generation_options,
                     )
                     raw_response = client.models.generate_content(
                         model=self.model,

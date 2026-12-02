@@ -51,7 +51,7 @@
     "supportingInformation": [],
     "disclaimerRequired": false,
     "fallback": false,
-    "model": "gemini-2.5-flash",
+    "model": "gemini-3.5-flash-lite",
     "promptVersion": "assistant-v1",
     "generatedAt": "2026-11-30T18:00:00Z"
   },
@@ -59,7 +59,7 @@
     "requestId": "66666666-6666-4666-8666-666666666666",
     "serviceVersion": "1.0.0",
     "rulesetVersion": "triage-rules-v1",
-    "modelVersion": "gemini-2.5-flash",
+    "modelVersion": "gemini-3.5-flash-lite",
     "promptVersion": "assistant-v1"
   }
 }
@@ -79,7 +79,7 @@
 ## 4. Environment Configuration
 - `INTELLIGENCE_SERVICE_TOKEN` — Shared internal secret for `X-Service-Token` verification (required in runtime environment).
 - `GEMINI_API_KEY` — Optional Google Gemini API key read solely from environment (`GeminiClient`). Never committed or logged.
-- `GEMINI_MODEL` — Configurable Gemini model identifier (`gemini-2.5-flash` default).
+- `GEMINI_MODEL` — Configurable Gemini model identifier (`gemini-3.5-flash-lite` default).
 - `ENABLE_LLM_SYMPTOM_EXPLANATIONS` — Controls optional LLM phrasing (`false` by default; `AssistantService` falls back cleanly with `fallback=true` whenever Gemini is disabled, unconfigured, timed out, or rejected by postcheck).
 
 ## 5. Fallback Behavior & Known Limitations

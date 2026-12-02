@@ -278,7 +278,7 @@ Write meaningful unit tests for pure schedule/score/state functions, integration
 2. **Redis:** `REDIS_URL` (managed service credential in deployment; local Redis in Compose).
 3. **Web Push:** VAPID public/private key pair and contact subject; public key may be exposed to frontend, private key never.
 4. **Google Calendar:** OAuth client ID, client secret, redirect URI, authorized scopes; encrypt user refresh tokens. Needed for two-way sync.
-5. **OpenAI:** `OPENAI_API_KEY` lives only on FastAPI; Express never receives it.
+5. **Gemini:** `GEMINI_API_KEY` lives only on FastAPI; Express never receives it.
 6. **OpenStreetMap data provider:** plain public OSM data may not need a key, but production geocoding/POI provider may require its own token and usage agreement. Choose a provider and record its credentials before deployment.
 7. **Internal service authentication:** long random `INTELLIGENCE_SERVICE_TOKEN` shared by Express/FastAPI, or private mTLS credentials.
 8. **Application secrets:** access/refresh token signing keys, encryption key for calendar/push credentials, and allowed frontend origins. These are generated secrets, not third-party API keys.

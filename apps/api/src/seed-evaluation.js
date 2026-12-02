@@ -2,11 +2,17 @@ import { text } from 'node:stream/consumers';
 import { hashPassword } from './common/crypto.js';
 import { env } from './config/env.js';
 import { prisma } from './config/prisma.js';
+import { seedEvaluationMedications } from './seed-evaluation-medications.js';
 
 const clinicians = [
   { key: 'meera', name: 'Dr. Meera Shah (Sample)', specialty: 'Internal Medicine', clinic: 'Riverbend Sample Medical Centre' },
   { key: 'arjun', name: 'Dr. Arjun Rao (Sample)', specialty: 'Family Medicine', clinic: 'Juniper Sample Clinic' },
   { key: 'isha', name: 'Dr. Isha Sen (Sample)', specialty: 'General Medicine', clinic: 'Cedar Sample Hospital', pending: true },
+];
+const rangers = [
+  { key: 'ranger', name: 'Evaluation Ranger' },
+  { key: 'ananya', name: 'Ananya Patel (Sample)' },
+  { key: 'kabir', name: 'Kabir Nair (Sample)' },
 ];
 const timezone = 'Asia/Kolkata';
 
@@ -26,9 +32,12 @@ try {
     }
 
     const admin = await createAccount('admin', 'HEALTH_ADMIN');
-    const ranger = await createAccount('ranger', 'RANGER', {
-      rangerProfile: { create: { displayName: 'Evaluation Ranger', timezone } },
-    });
+    const rangerAccounts = [];
+    for (const ranger of rangers) {
+      rangerAccounts.push(await createAccount(ranger.key, 'RANGER', {
+        rangerProfile: { create: { displayName: ranger.name, timezone } },
+      }));
+    }
     const doctors = [];
     for (const doctor of clinicians) {
       doctors.push(await createAccount(doctor.key, 'DOCTOR', {
@@ -48,9 +57,11 @@ try {
         })) },
       }));
     }
-    return [ranger, ...doctors, admin];
+    return [...rangerAccounts, ...doctors, admin];
   });
+  const seeded = await seedEvaluationMedications(prisma, accounts);
   console.log('Evaluation accounts:', accounts.map(({ email }) => email).join(', '));
+  console.log(`Sample capsule data for ${seeded.localDate}:`, seeded.rangers);
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;

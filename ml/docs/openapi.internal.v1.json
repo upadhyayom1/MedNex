@@ -35,7 +35,7 @@
           "internal-intelligence"
         ],
         "summary": "Ready",
-        "description": "Readiness status for model registry, ruleset, catalog, and optional OpenAI client.",
+        "description": "Readiness status for model registry, ruleset, catalog, and optional Gemini client.",
         "operationId": "ready_internal_v1_health_ready_get",
         "parameters": [
           {
@@ -465,7 +465,7 @@
           "internal-intelligence"
         ],
         "summary": "Generate Routine Tips Insights",
-        "description": "Generate personalized routine tips using OpenAI when enabled, with deterministic fallback.",
+        "description": "Generate personalized routine tips using Gemini when enabled, with deterministic fallback.",
         "operationId": "generate_routine_tips_insights_internal_v1_insights_routine_tips_post",
         "parameters": [
           {
@@ -541,7 +541,7 @@
           "internal-intelligence"
         ],
         "summary": "Generate Symptom Risk Insights",
-        "description": "Analyze symptom trends with deterministic red-flag safety gating and optional OpenAI phrasing.",
+        "description": "Analyze symptom trends with deterministic red-flag safety gating and optional Gemini phrasing.",
         "operationId": "generate_symptom_risk_insights_internal_v1_insights_symptom_risk_post",
         "parameters": [
           {
@@ -617,7 +617,7 @@
           "internal-intelligence"
         ],
         "summary": "Generate Weekly Insights",
-        "description": "Generate a weekly health summary using verified metrics, OpenAI when enabled, and deterministic fallback.",
+        "description": "Generate a weekly health summary using verified metrics, Gemini when enabled, and deterministic fallback.",
         "operationId": "generate_weekly_insights_internal_v1_insights_weekly_post",
         "parameters": [
           {

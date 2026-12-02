@@ -13,7 +13,7 @@
 | `POST /internal/v1/predictions/missed-dose` | `PredictionApiService.predict_one()` | Required | Single occurrence forecast with strict `asOf` leakage check |
 | `POST /internal/v1/predictions/missed-dose/batch` | `PredictionApiService.predict_batch()` | Required | Up to 100 occurrences; order-preserving with per-item `ERROR` isolation |
 | `POST /internal/v1/predictions/explain` | `PredictionApiService.explain_prediction()` | Required | Top-3 interpretable factors; preserves `storedPrediction` values if provided |
-| `POST /internal/v1/symptoms/assess` | `TriageService.assess()` | Required | Rules-first red-flag triage + optional OpenAI explanation |
+| `POST /internal/v1/symptoms/assess` | `TriageService.assess()` | Required | Rules-first red-flag triage + optional Gemini explanation |
 | `POST /internal/v1/symptoms/reassess` | `TriageService.assess()` | Required | Stateless reassessment referencing `priorAssessmentId` |
 | `POST /internal/v1/assistant/respond` | `AssistantService.respond()` | Required | Confidence/answerability gate, consent context minimization, pre/postcheck |
 | `POST /internal/v1/capsules/explain` | `CapsuleExplanationService.explain()` | Required | Separates user-entered capsule fields from verified/unknown clinical facts |
@@ -55,7 +55,7 @@ Outputs private contract specification to `ml/docs/openapi.internal.v1.json`.
 
 ### 3.3 Prompt Version Rollback
 - Prompt versions are explicitly pinned in code (`symptom-explain-v1`, `assistant-v1`, `capsule-explain-v1`, `weekly_insights_v1`, `symptom_risk_v1`, `routine_tips_v1`).
-- Setting `ENABLE_LLM_SYMPTOM_EXPLANATIONS=false` in the FastAPI environment immediately disables all OpenAI calls across Symptom, Assistant, Capsule, and Insights endpoints and serves deterministic fallbacks (`fallback=true`) with zero downtime.
+- Setting `ENABLE_LLM_SYMPTOM_EXPLANATIONS=false` in the FastAPI environment immediately disables all Google Gemini calls across Symptom, Assistant, Capsule, and Insights endpoints and serves deterministic fallbacks (`fallback=true`) with zero downtime.
 
 ---
 

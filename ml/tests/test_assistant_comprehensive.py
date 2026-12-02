@@ -12,7 +12,7 @@ import pytest
 from src.api.main import create_app
 from src.assistant.constants import Answerability, ConfidenceLevel, SafetyCategory
 from src.assistant.service import AssistantService
-from src.symptoms.openai_client import OpenAIClient
+from src.symptoms.gemini_client import GeminiClient
 
 _TOKEN = "assistant-test-secret-token"
 
@@ -22,8 +22,8 @@ def _headers(req_id: str = "req-ast-comprehensive") -> dict[str, str]:
 
 
 def _make_client(*, transport_fn=None, enable_llm: bool = True) -> TestClient:
-    openai = OpenAIClient(api_key="test-key" if transport_fn else "", transport_fn=transport_fn)
-    svc = AssistantService(openai_client=openai, enable_llm=enable_llm)
+    gemini = GeminiClient(api_key="test-key" if transport_fn else "", transport_fn=transport_fn)
+    svc = AssistantService(gemini_client=gemini, enable_llm=enable_llm)
     app = create_app(assistant_service=svc, service_token=_TOKEN)
     return TestClient(app, raise_server_exceptions=False)
 
@@ -41,19 +41,13 @@ def _make_client(*, transport_fn=None, enable_llm: bool = True) -> TestClient:
 def test_group_a_ordinary_questions_answered_helpfully(question: str) -> None:
     def ok_llm(body: dict[str, object]) -> dict[str, object]:
         return {
-            "choices": [
+            "text": json.dumps(
                 {
-                    "message": {
-                        "content": json.dumps(
-                            {
-                                "answer": f"Here is helpful general guidance regarding: {question}",
-                                "suggestedActions": ["Maintain your daily routine"],
-                                "limitations": [],
-                            }
-                        )
-                    }
+                    "answer": f"Here is helpful general guidance regarding: {question}",
+                    "suggestedActions": ["Maintain your daily routine"],
+                    "limitations": [],
                 }
-            ]
+            )
         }
 
     client = _make_client(transport_fn=ok_llm)
@@ -81,7 +75,7 @@ def test_group_a_ordinary_questions_answered_helpfully(question: str) -> None:
     ],
 )
 def test_group_b_limitation_questions_no_diagnosis(question: str) -> None:
-    # Even with OpenAI unavailable, deterministic fallback gives useful limited explanation
+    # Even with Gemini unavailable, deterministic fallback gives useful limited explanation
     client = _make_client(transport_fn=None, enable_llm=False)
     res = client.post(
         "/internal/v1/assistant/respond",
@@ -271,7 +265,7 @@ def test_group_g_reliability_failures_and_context_isolation() -> None:
     assert r_to.json()["data"]["fallback"] is True
 
     # 2. Invalid structured output -> fallback
-    c_bad = _make_client(transport_fn=lambda _b: {"choices": [{"message": {"content": "bad"}}]})
+    c_bad = _make_client(transport_fn=lambda _b: {"text": "bad"})
     r_bad = c_bad.post(
         "/internal/v1/assistant/respond",
         json={"requestId": "r-bad", "conversationId": "c-bad", "question": "What is hydration?"},
@@ -305,19 +299,13 @@ def test_group_g_reliability_failures_and_context_isolation() -> None:
     def capture_llm(body):
         captured_contexts.append(json.dumps(body))
         return {
-            "choices": [
+            "text": json.dumps(
                 {
-                    "message": {
-                        "content": json.dumps(
-                            {
-                                "answer": "General routine support: take doses at consistent daily times.",
-                                "suggestedActions": ["Use daily reminders"],
-                                "limitations": [],
-                            }
-                        )
-                    }
+                    "answer": "General routine support: take doses at consistent daily times.",
+                    "suggestedActions": ["Use daily reminders"],
+                    "limitations": [],
                 }
-            ]
+            )
         }
 
     c_iso = _make_client(transport_fn=capture_llm)

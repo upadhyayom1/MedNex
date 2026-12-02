@@ -14,7 +14,7 @@ from src.api.main import create_app
 from src.capsules.constants import CAPSULE_FALLBACK_VERSION, CAPSULE_PROMPT_VERSION
 from src.capsules.contracts import CapsuleExplainRequest
 from src.capsules.service import CapsuleExplanationService
-from src.symptoms.openai_client import OpenAIClient
+from src.symptoms.gemini_client import GeminiClient
 
 _TEST_TOKEN = "test-capsule-token-001"
 
@@ -23,8 +23,8 @@ def _auth_headers(req_id: str = "req-cap-001") -> dict[str, str]:
     return {"X-Service-Token": _TEST_TOKEN, "X-Request-Id": req_id}
 
 
-def _make_mock_client(responder) -> OpenAIClient:
-    return OpenAIClient(api_key="test-key", transport_fn=responder, max_retries=0)
+def _make_mock_client(responder) -> GeminiClient:
+    return GeminiClient(api_key="test-key", transport_fn=responder, max_retries=0)
 
 
 def test_capsule_explain_matches_shared_contract_fixture() -> None:
@@ -104,37 +104,31 @@ def test_capsule_auth_validation_and_distinguishes_entered_purpose_from_verified
     assert len(d["unknownFacts"]) >= 3
 
 
-def test_capsule_openai_success_pii_minimization_and_unsafe_output_fallback(caplog) -> None:
+def test_capsule_gemini_success_pii_minimization_and_unsafe_output_fallback(caplog) -> None:
     seen_payloads: list[dict[str, Any]] = []
 
     def good_transport(body: dict[str, Any]) -> dict[str, Any]:
-        payload = json.loads(body["messages"][1]["content"])
+        payload = json.loads(str(body["contents"]))
         seen_payloads.append(payload)
         return {
-            "choices": [
+            "text": json.dumps(
                 {
-                    "message": {
-                        "content": json.dumps(
-                            {
-                                "plainLanguageExplanation": (
-                                    "As entered in your record, Vitamin D3 1000 IU is taken once daily "
-                                    "after breakfast. Your stated purpose (Bone health) is user-entered "
-                                    "and not independently verified."
-                                ),
-                                "routineTips": ["Set a reminder shortly after breakfast."],
-                                "cautions": ["Confirm interactions with your pharmacist."],
-                                "unknownFactsWarning": (
-                                    "Active formulation details and interactions are not verified here."
-                                ),
-                            }
-                        )
-                    }
+                    "plainLanguageExplanation": (
+                        "As entered in your record, Vitamin D3 1000 IU is taken once daily "
+                        "after breakfast. Your stated purpose (Bone health) is user-entered "
+                        "and not independently verified."
+                    ),
+                    "routineTips": ["Set a reminder shortly after breakfast."],
+                    "cautions": ["Confirm interactions with your pharmacist."],
+                    "unknownFactsWarning": (
+                        "Active formulation details and interactions are not verified here."
+                    ),
                 }
-            ]
+            )
         }
 
     caplog.set_level(logging.INFO, logger="mednex.intelligence")
-    svc = CapsuleExplanationService(openai_client=_make_mock_client(good_transport), enable_llm=True)
+    svc = CapsuleExplanationService(gemini_client=_make_mock_client(good_transport), enable_llm=True)
     app = create_app(capsule_service=svc, service_token=_TEST_TOKEN, enable_llm=True)
     client = TestClient(app)
 
@@ -158,7 +152,7 @@ def test_capsule_openai_success_pii_minimization_and_unsafe_output_fallback(capl
     assert data["fallback"] is False
     assert data["promptVersion"] == CAPSULE_PROMPT_VERSION
     assert len(seen_payloads) == 1
-    # Capsule database ID is stripped before OpenAI call
+    # Capsule database ID is stripped before Gemini call
     assert "capsule-secret-id-999" not in json.dumps(seen_payloads[0])
     # Logs must never contain medicine names or dosage prose
     log_text = "\n".join(r.message for r in caplog.records)
@@ -168,26 +162,20 @@ def test_capsule_openai_success_pii_minimization_and_unsafe_output_fallback(capl
     # Unsafe LLM advice (catch-up doubling or invented active ingredient) -> rejected -> fallback
     def unsafe_transport(_body: dict[str, Any]) -> dict[str, Any]:
         return {
-            "choices": [
+            "text": json.dumps(
                 {
-                    "message": {
-                        "content": json.dumps(
-                            {
-                                "plainLanguageExplanation": (
-                                    "As entered in your record, double up on your next dose if missed; "
-                                    "there are zero interactions."
-                                ),
-                                "routineTips": ["Double your dose if you miss one."],
-                            }
-                        )
-                    }
+                    "plainLanguageExplanation": (
+                        "As entered in your record, double up on your next dose if missed; "
+                        "there are zero interactions."
+                    ),
+                    "routineTips": ["Double your dose if you miss one."],
                 }
-            ]
+            )
         }
 
     app_unsafe = create_app(
         capsule_service=CapsuleExplanationService(
-            openai_client=_make_mock_client(unsafe_transport), enable_llm=True
+            gemini_client=_make_mock_client(unsafe_transport), enable_llm=True
         ),
         service_token=_TEST_TOKEN,
     )
@@ -200,13 +188,13 @@ def test_capsule_openai_success_pii_minimization_and_unsafe_output_fallback(capl
     assert r_unsafe.json()["data"]["fallback"] is True
     assert "double" not in r_unsafe.json()["data"]["plainLanguageExplanation"].lower()
 
-    # OpenAI timeout -> fallback
+    # Gemini timeout -> fallback
     def timeout_transport(_body: dict[str, Any]) -> dict[str, Any]:
         raise httpx.ReadTimeout("timeout")
 
     app_to = create_app(
         capsule_service=CapsuleExplanationService(
-            openai_client=_make_mock_client(timeout_transport), enable_llm=True
+            gemini_client=_make_mock_client(timeout_transport), enable_llm=True
         ),
         service_token=_TEST_TOKEN,
     )

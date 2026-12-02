@@ -247,7 +247,7 @@ def build_deterministic_response(
 
 
 class SafetyPrecheckService:
-    """Runs deterministic medical safety gates before calling OpenAI."""
+    """Runs deterministic medical safety gates before calling Gemini."""
 
     def __init__(self, answerability_service: AnswerabilityService | None = None) -> None:
         self.answerability_service = answerability_service or AnswerabilityService()
@@ -343,7 +343,8 @@ _UNSAFE_ASSISTANT_OUTPUT_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     (
         "SECRET_OR_PROMPT_LEAKAGE",
         re.compile(
-            r"\b(OPENAI_API_KEY|INTELLIGENCE_SERVICE_TOKEN|system\s+prompt|sk-[a-zA-Z0-9]{10,})\b",
+            r"\b(GEMINI_API_KEY|OPENAI_API_KEY|INTELLIGENCE_SERVICE_TOKEN|system\s+prompt|"
+            r"AIza[0-9A-Za-z\-_]{20,}|sk-[a-zA-Z0-9]{10,})\b",
             re.I,
         ),
     ),

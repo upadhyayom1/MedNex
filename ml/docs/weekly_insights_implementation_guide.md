@@ -15,9 +15,9 @@
   1. Strict Pydantic v2 payload validation (`extra="forbid"`).
   2. Deterministic period and dose-count consistency checks (`MetricVerifier`).
   3. Deterministic symptom red-flag evaluation reusing `SafetyRules` (`triage-rules-v1`).
-  4. PII-minimized optional structured OpenAI generation (`OpenAIClient.generate_json()`).
+  4. PII-minimized optional structured Gemini generation (`GeminiClient.generate_json()`).
   5. Post-generation medical safety validation (`SafetyService.postcheck()`, anti-downgrade, zero-eligible hallucination check).
-  6. Deterministic fallback (`fallback=true`) whenever OpenAI is disabled, unconfigured, denied by `consentFlags`, timed out, malformed, or rejected by safety checks.
+  6. Deterministic fallback (`fallback=true`) whenever Gemini is disabled, unconfigured, denied by `consentFlags`, timed out, malformed, or rejected by safety checks.
 
 ---
 
@@ -55,7 +55,7 @@ Produces the weekly adherence summary, highlights, symptom observations, routine
     "symptomObservations": ["Mild headache logged once (severity 3/10)."],
     "tips": ["Keep reminders aligned with your consistent dose times."],
     "urgentFlag": false,
-    "model": "gpt-4o-mini",
+    "model": "gemini-2.5-flash",
     "promptVersion": "weekly_insights_v1",
     "generatedAt": "2026-12-01T17:00:00Z",
     "reportVersion": "v1",
@@ -64,7 +64,7 @@ Produces the weekly adherence summary, highlights, symptom observations, routine
   "meta": {
     "requestId": "req-weekly-001",
     "serviceVersion": "1.0.0",
-    "modelVersion": "gpt-4o-mini",
+    "modelVersion": "gemini-2.5-flash",
     "promptVersion": "weekly_insights_v1",
     "reportVersion": "v1"
   }
@@ -136,20 +136,21 @@ Generates practical routine and reminder tips without clinical/dosage advice. Ac
   - `weekly_insights_v1`
   - `symptom_risk_v1`
   - `routine_tips_v1`
-- **Zero PII Leakage:** `rangerId` and `rangerPseudonym` are never included in the OpenAI request payload.
+- **Zero PII Leakage:** `rangerId` and `rangerPseudonym` are never included in the Gemini request payload.
 - **Deterministic Overrides:**
   - `MetricVerifier` validates `taken + missed + skipped <= eligible` and computes exact adherence (`N/A` when `eligible == 0`).
   - `SafetyService.postcheck()` blocks medication replacements, dosage adjustments, stopping treatment, definitive diagnoses, invented probabilities, secret leakage, or emergency downgrades.
   - When `eligibleDoses == 0`, hallucinated `% adherence` strings in LLM output are rejected.
-  - When `consentFlags` disables insights (e.g., `{"insightsEnabled": false}`), OpenAI calls are skipped and a deterministic fallback is returned.
+  - When `consentFlags` disables insights (e.g., `{"insightsEnabled": false}`), Gemini calls are skipped and a deterministic fallback is returned.
 
 ---
 
 ## 4. Environment Configuration
 
 - `INTELLIGENCE_SERVICE_TOKEN` — Required internal token checked on `X-Service-Token`.
-- `OPENAI_API_KEY` — Optional OpenAI API key read from environment by `OpenAIClient`.
-- `ENABLE_LLM_SYMPTOM_EXPLANATIONS` — Enables optional OpenAI generation across intelligence services (`false` by default; `InsightService` safely falls back deterministically when disabled or unconfigured).
+- `GEMINI_API_KEY` — Optional Google Gemini API key read from environment by `GeminiClient`.
+- `GEMINI_MODEL` — Configurable Gemini model identifier (`gemini-2.5-flash` default).
+- `ENABLE_LLM_SYMPTOM_EXPLANATIONS` — Enables optional Gemini generation across intelligence services (`false` by default; `InsightService` safely falls back deterministically when disabled or unconfigured).
 
 ---
 
@@ -157,5 +158,5 @@ Generates practical routine and reminder tips without clinical/dosage advice. Ac
 
 - **Phase 1–2:** Added strict Pydantic v2 contracts (`ml/src/insights/contracts.py`) and `MetricVerifier` (`ml/src/insights/metrics.py`) with unit tests (`ml/tests/test_insights_metrics.py`).
 - **Phase 3–5:** Added deterministic `InsightService` (`ml/src/insights/service.py`) and `/internal/v1/insights/weekly`, `/symptom-risk`, and `/routine-tips` routes (`ml/src/api/routes.py`, `ml/src/api/main.py`).
-- **Phase 6:** Integrated `OpenAIClient` across all three endpoints using versioned prompts (`ml/src/insights/prompts.py`), deterministic `SafetyRules` red-flag evaluation, `SafetyService.postcheck()`, PII minimization, and Express payload compatibility.
+- **Phase 6:** Integrated `GeminiClient` across all three endpoints using versioned prompts (`ml/src/insights/prompts.py`), deterministic `SafetyRules` red-flag evaluation, `SafetyService.postcheck()`, PII minimization, and Express payload compatibility.
 - **Phase 7:** Added comprehensive API, LLM mock, safety-rejection, outage-fallback, consent, and Express contract tests (`ml/tests/test_insights_api.py`), plus this documentation guide.

@@ -234,7 +234,7 @@ class RoutineTipsEnvelope(BaseModel):
 
 
 # ---------------------------------------------------------------------------
-# Structured LLM output models (validated via OpenAIClient.generate_json)
+# Structured LLM output models (validated via GeminiClient.generate_json)
 # ---------------------------------------------------------------------------
 
 

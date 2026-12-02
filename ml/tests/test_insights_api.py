@@ -15,7 +15,7 @@ from src.insights.prompts import (
     WEEKLY_PROMPT_VERSION,
 )
 from src.insights.service import InsightService
-from src.symptoms.openai_client import OpenAIClient
+from src.symptoms.gemini_client import GeminiClient
 
 _TEST_TOKEN = "test-insights-token-xyz"
 
@@ -46,8 +46,8 @@ def _weekly_body(**overrides: Any) -> dict[str, Any]:
     return body
 
 
-def _make_mock_client(responder) -> OpenAIClient:
-    return OpenAIClient(api_key="test-key", transport_fn=responder, max_retries=0)
+def _make_mock_client(responder) -> GeminiClient:
+    return GeminiClient(api_key="test-key", transport_fn=responder, max_retries=0)
 
 
 # ---------------------------------------------------------------------------
@@ -212,15 +212,15 @@ def test_deterministic_fallbacks_cover_weekly_zero_eligible_symptom_red_flags_an
 
 
 # ---------------------------------------------------------------------------
-# OpenAI structured generation + PII minimization + safety gating + outage fallback
+# Gemini structured generation + PII minimization + safety gating + outage fallback
 # ---------------------------------------------------------------------------
 
 
-def test_openai_generation_succeeds_for_all_endpoints_and_minimizes_pii() -> None:
+def test_gemini_generation_succeeds_for_all_endpoints_and_minimizes_pii() -> None:
     seen_user_contents: list[str] = []
 
     def mock_transport(body: dict[str, Any]) -> dict[str, Any]:
-        user_msg = body["messages"][1]["content"]
+        user_msg = str(body["contents"])
         seen_user_contents.append(user_msg)
         payload = json.loads(user_msg)
 
@@ -252,9 +252,9 @@ def test_openai_generation_succeeds_for_all_endpoints_and_minimizes_pii() -> Non
                     "urgentFlag": False,
                 }
             )
-        return {"choices": [{"message": {"content": content}}]}
+        return {"text": content}
 
-    service = InsightService(openai_client=_make_mock_client(mock_transport), enable_llm=True)
+    service = InsightService(gemini_client=_make_mock_client(mock_transport), enable_llm=True)
     app = create_app(insight_service=service, service_token=_TEST_TOKEN, enable_llm=True)
     client = TestClient(app)
 
@@ -304,7 +304,7 @@ def test_openai_generation_succeeds_for_all_endpoints_and_minimizes_pii() -> Non
     assert r_json["data"]["fallback"] is False
     assert r_json["data"]["promptVersion"] == ROUTINE_TIPS_PROMPT_VERSION
 
-    # Ensure Ranger ID was never transmitted to OpenAI
+    # Ensure Ranger ID was never transmitted to Gemini
     assert len(seen_user_contents) == 3
     for serialized in seen_user_contents:
         assert "secret-ranger-identifier-999" not in serialized
@@ -314,22 +314,16 @@ def test_unsafe_llm_outputs_and_outages_trigger_deterministic_fallback() -> None
     # 1. Unsafe dosage advice in routine-tips -> falls back
     def unsafe_tips_transport(_body: dict[str, Any]) -> dict[str, Any]:
         return {
-            "choices": [
+            "text": json.dumps(
                 {
-                    "message": {
-                        "content": json.dumps(
-                            {
-                                "tips": ["You should double your dose tonight to catch up."],
-                                "urgentFlag": False,
-                            }
-                        )
-                    }
+                    "tips": ["You should double your dose tonight to catch up."],
+                    "urgentFlag": False,
                 }
-            ]
+            )
         }
 
     app_unsafe = create_app(
-        insight_service=InsightService(openai_client=_make_mock_client(unsafe_tips_transport)),
+        insight_service=InsightService(gemini_client=_make_mock_client(unsafe_tips_transport)),
         service_token=_TEST_TOKEN,
     )
     client_unsafe = TestClient(app_unsafe)
@@ -352,24 +346,18 @@ def test_unsafe_llm_outputs_and_outages_trigger_deterministic_fallback() -> None
     # 2. LLM tries to downgrade a deterministic urgent red flag -> falls back with urgentFlag=True
     def downgrade_transport(_body: dict[str, Any]) -> dict[str, Any]:
         return {
-            "choices": [
+            "text": json.dumps(
                 {
-                    "message": {
-                        "content": json.dumps(
-                            {
-                                "observations": ["Probably harmless, nothing urgent."],
-                                "urgentFlag": False,
-                                "urgency": "SELF_CARE",
-                                "uncertainty": "Not a diagnosis.",
-                            }
-                        )
-                    }
+                    "observations": ["Probably harmless, nothing urgent."],
+                    "urgentFlag": False,
+                    "urgency": "SELF_CARE",
+                    "uncertainty": "Not a diagnosis.",
                 }
-            ]
+            )
         }
 
     app_downgrade = create_app(
-        insight_service=InsightService(openai_client=_make_mock_client(downgrade_transport)),
+        insight_service=InsightService(gemini_client=_make_mock_client(downgrade_transport)),
         service_token=_TEST_TOKEN,
     )
     client_downgrade = TestClient(app_downgrade)
@@ -388,12 +376,12 @@ def test_unsafe_llm_outputs_and_outages_trigger_deterministic_fallback() -> None
     assert res_downgrade.json()["data"]["fallback"] is True
     assert res_downgrade.json()["data"]["urgentFlag"] is True
 
-    # 3. OpenAI timeout -> falls back cleanly
+    # 3. Gemini timeout -> falls back cleanly
     def timeout_transport(_body: dict[str, Any]) -> dict[str, Any]:
         raise httpx.ReadTimeout("timed out")
 
     app_timeout = create_app(
-        insight_service=InsightService(openai_client=_make_mock_client(timeout_transport)),
+        insight_service=InsightService(gemini_client=_make_mock_client(timeout_transport)),
         service_token=_TEST_TOKEN,
     )
     client_timeout = TestClient(app_timeout)
@@ -412,10 +400,10 @@ def test_consent_disabled_skips_llm_and_express_payloads_are_compatible() -> Non
     def counting_transport(_body: dict[str, Any]) -> dict[str, Any]:
         nonlocal calls
         calls += 1
-        return {"choices": [{"message": {"content": "{}"}}]}
+        return {"text": "{}"}
 
     app = create_app(
-        insight_service=InsightService(openai_client=_make_mock_client(counting_transport)),
+        insight_service=InsightService(gemini_client=_make_mock_client(counting_transport)),
         service_token=_TEST_TOKEN,
     )
     client = TestClient(app)

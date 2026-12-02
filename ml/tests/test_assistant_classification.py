@@ -75,7 +75,7 @@ def test_assistant_response_envelope_validates() -> None:
             suggestedActions=["Set a daily reminder"],
             disclaimerRequired=False,
             fallback=False,
-            model="gpt-4o-mini",
+            model="gemini-2.5-flash",
             generatedAt=datetime.now(timezone.utc),
         ),
         meta=ResponseMeta(requestId="req-1", promptVersion="assistant-v1"),

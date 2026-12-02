@@ -53,7 +53,7 @@ class QuestionTopic(str, Enum):
 
 
 ASSISTANT_PROMPT_VERSION: str = "assistant-v1"
-ASSISTANT_MODEL_DEFAULT: str = "gpt-4o-mini"
+ASSISTANT_MODEL_DEFAULT: str = "gemini-2.5-flash"
 ASSISTANT_FALLBACK_VERSION: str = "assistant-fallback-v1"
 ASSISTANT_SAFETY_PRECHECK_VERSION: str = "assistant-safety-precheck-v1"
 

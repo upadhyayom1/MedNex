@@ -9,7 +9,7 @@ from src.assistant.constants import Answerability, SafetyCategory
 from src.assistant.contracts import AssistantConsentedContext, SymptomAssessmentSummaryItem
 from src.assistant.safety import SafetyPrecheckService, SafetyService
 from src.assistant.service import AssistantService
-from src.symptoms.openai_client import OpenAIClient
+from src.symptoms.gemini_client import GeminiClient
 
 
 def test_medicine_replacement_refusal_is_helpful_and_blocks_llm() -> None:
@@ -87,17 +87,11 @@ def test_postcheck_rejects_unsafe_llm_output_and_api_replaces_with_fallback() ->
 
     def unsafe_llm(_body):
         return {
-            "choices": [
-                {
-                    "message": {
-                        "content": '{"answer":"You definitely have migraine (90% chance). Take 600mg now.","suggestedActions":["Stop taking your medication"],"limitations":[]}'
-                    }
-                }
-            ]
+            "text": '{"answer":"You definitely have migraine (90% chance). Take 600mg now.","suggestedActions":["Stop taking your medication"],"limitations":[]}'
         }
 
     assistant = AssistantService(
-        openai_client=OpenAIClient(api_key="test-key", transport_fn=unsafe_llm),
+        gemini_client=GeminiClient(api_key="test-key", transport_fn=unsafe_llm),
         enable_llm=True,
     )
     app = create_app(assistant_service=assistant, service_token="tok-123")

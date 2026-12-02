@@ -4,7 +4,7 @@ WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 COPY requirements.txt ./
 RUN python -m pip install --no-cache-dir --only-binary=:all: -c requirements.txt \
-    fastapi uvicorn httpx pydantic numpy pandas scikit-learn scipy joblib
+    fastapi uvicorn httpx pydantic numpy pandas scikit-learn scipy joblib google-genai
 
 RUN useradd --create-home mednex
 COPY --chown=mednex:mednex src/ src/

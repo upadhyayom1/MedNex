@@ -103,7 +103,7 @@ class CapsuleExplainEnvelope(BaseModel):
 
 
 class CapsuleExplainLLMOutput(BaseModel):
-    """Structured JSON schema expected from OpenAIClient.generate_json()."""
+    """Structured JSON schema expected from GeminiClient.generate_json()."""
 
     model_config = ConfigDict(extra="ignore")
 

@@ -1,4 +1,4 @@
-"""Structured OpenAI response generator for the AI Health Assistant."""
+"""Structured Gemini response generator for the AI Health Assistant."""
 
 from __future__ import annotations
 
@@ -11,11 +11,11 @@ from src.assistant.answerability import AnswerabilityDecision
 from src.assistant.constants import ASSISTANT_PROMPT_VERSION
 from src.assistant.context_builder import MinimizedAssistantContext
 from src.assistant.prompts import ASSISTANT_SYSTEM_PROMPT
-from src.symptoms.openai_client import OpenAIClient
+from src.symptoms.gemini_client import GeminiClient
 
 
 class LLMAssistantOutput(BaseModel):
-    """Strict schema expected from OpenAI structured assistant responses."""
+    """Strict schema expected from Gemini structured assistant responses."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -26,7 +26,7 @@ class LLMAssistantOutput(BaseModel):
 
 @dataclass(frozen=True)
 class AssistantGenerationOutcome:
-    """Outcome of invoking OpenAI for a SAFE_TO_ANSWER / ANSWER_WITH_LIMITATIONS query."""
+    """Outcome of invoking Gemini for a SAFE_TO_ANSWER / ANSWER_WITH_LIMITATIONS query."""
 
     succeeded: bool
     used_fallback: bool
@@ -39,10 +39,10 @@ class AssistantGenerationOutcome:
 
 
 class AssistantLLMGenerator:
-    """Invokes shared OpenAIClient with versioned assistant prompt and minimized context."""
+    """Invokes shared GeminiClient with versioned assistant prompt and minimized context."""
 
-    def __init__(self, openai_client: OpenAIClient | None = None) -> None:
-        self.openai_client = openai_client or OpenAIClient()
+    def __init__(self, gemini_client: GeminiClient | None = None) -> None:
+        self.gemini_client = gemini_client or GeminiClient()
 
     def generate(
         self,
@@ -60,7 +60,7 @@ class AssistantLLMGenerator:
             "missingInformation": decision.missing_information,
             "context": minimized_context.to_prompt_dict(),
         }
-        res = self.openai_client.generate_json(
+        res = self.gemini_client.generate_json(
             system_prompt=ASSISTANT_SYSTEM_PROMPT,
             user_payload=user_payload,
             response_model=LLMAssistantOutput,

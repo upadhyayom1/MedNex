@@ -11,7 +11,7 @@ import httpx
 from src.api.main import create_app
 from src.symptoms.constants import DEFAULT_RULESET_VERSION
 from src.symptoms.exceptions import AssessmentUnavailableError
-from src.symptoms.openai_client import OpenAIClient
+from src.symptoms.gemini_client import GeminiClient
 from src.symptoms.triage import TriageService
 
 _TEST_TOKEN = "test-service-token-abc123"
@@ -150,7 +150,7 @@ def test_api_handles_invalid_payload_unsupported_symptom_emergency_and_llm_outag
         raise httpx.ReadTimeout("timeout")
 
     triage = TriageService(
-        openai_client=OpenAIClient(api_key="k", transport_fn=failing_llm),
+        gemini_client=GeminiClient(api_key="k", transport_fn=failing_llm),
         enable_llm=True,
     )
     app = create_app(triage_service=triage, service_token=_TEST_TOKEN)

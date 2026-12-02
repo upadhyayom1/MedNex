@@ -30,7 +30,7 @@ def _redact_pii(text: str) -> str:
 
 @dataclass(frozen=True)
 class MinimizedAssistantContext:
-    """Strictly minimized, consent-filtered context safe to pass to OpenAI."""
+    """Strictly minimized, consent-filtered context safe to pass to Gemini."""
 
     conversation_id: str
     consent_enabled: bool

@@ -20,7 +20,7 @@ from src.assistant.llm_generator import AssistantLLMGenerator
 from src.assistant.safety import SafetyService, build_deterministic_response
 from src.symptoms.constants import DEFAULT_RULESET_VERSION, SERVICE_VERSION
 from src.symptoms.contracts import ResponseMeta
-from src.symptoms.openai_client import OpenAIClient
+from src.symptoms.gemini_client import GeminiClient
 
 
 class AssistantService:
@@ -32,7 +32,7 @@ class AssistantService:
         safety_service: SafetyService | None = None,
         context_builder: ContextBuilder | None = None,
         llm_generator: AssistantLLMGenerator | None = None,
-        openai_client: OpenAIClient | None = None,
+        gemini_client: GeminiClient | None = None,
         enable_llm: bool = True,
     ) -> None:
         self.safety_service = safety_service or SafetyService()
@@ -40,7 +40,7 @@ class AssistantService:
         if llm_generator is not None:
             self.llm_generator = llm_generator
         else:
-            self.llm_generator = AssistantLLMGenerator(openai_client=openai_client)
+            self.llm_generator = AssistantLLMGenerator(gemini_client=gemini_client)
         self.enable_llm = enable_llm
 
     def respond(
@@ -49,7 +49,7 @@ class AssistantService:
         *,
         now_utc: datetime | None = None,
     ) -> AssistantRespondEnvelope:
-        """Classify, gate, minimize context, optionally generate via OpenAI, and post-check."""
+        """Classify, gate, minimize context, optionally generate via Gemini, and post-check."""
         req = (
             request
             if isinstance(request, AssistantRespondRequest)
@@ -84,9 +84,9 @@ class AssistantService:
             consented_context=req.consentedContext,
         )
 
-        # 3. Optional structured OpenAI generation + postcheck
+        # 3. Optional structured Gemini generation + postcheck
         response_data: AssistantResponseData | None = None
-        if self.enable_llm and self.llm_generator.openai_client.is_configured:
+        if self.enable_llm and self.llm_generator.gemini_client.is_configured:
             gen = self.llm_generator.generate(
                 question=req.question,
                 decision=decision,

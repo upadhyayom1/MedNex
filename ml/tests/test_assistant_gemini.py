@@ -1,4 +1,4 @@
-"""Phase 5 tests for shared OpenAIClient structured generation, telemetry, and fallback."""
+"""Phase 5 tests for shared GeminiClient structured generation, telemetry, and fallback."""
 
 from __future__ import annotations
 
@@ -10,31 +10,32 @@ from src.assistant.answerability import AnswerabilityService
 from src.assistant.constants import ASSISTANT_PROMPT_VERSION, QuestionTopic
 from src.assistant.context_builder import ContextBuilder
 from src.assistant.llm_generator import AssistantLLMGenerator
-from src.symptoms.openai_client import OpenAIClient
+from src.symptoms.gemini_client import DEFAULT_GEMINI_MODEL, GeminiClient
 
 
 def test_structured_assistant_generation_with_telemetry() -> None:
     def fake_transport(body: dict[str, object]) -> dict[str, object]:
-        assert ASSISTANT_PROMPT_VERSION in str(body["messages"][0]["content"])  # type: ignore[index]
+        assert ASSISTANT_PROMPT_VERSION in str(body["system_instruction"])
         return {
-            "choices": [
+            "text": json.dumps(
                 {
-                    "message": {
-                        "content": json.dumps(
-                            {
-                                "answer": "Taking medication at a consistent time helps establish a steady daily habit.",
-                                "suggestedActions": ["Set a reminder 15 minutes before dose time"],
-                                "limitations": [],
-                            }
-                        )
-                    }
+                    "answer": "Taking medication at a consistent time helps establish a steady daily habit.",
+                    "suggestedActions": ["Set a reminder 15 minutes before dose time"],
+                    "limitations": [],
                 }
-            ],
-            "usage": {"prompt_tokens": 120, "completion_tokens": 40, "total_tokens": 160},
+            ),
+            "model_version": DEFAULT_GEMINI_MODEL,
+            "usage_metadata": {
+                "prompt_token_count": 120,
+                "candidates_token_count": 40,
+                "total_token_count": 160,
+            },
         }
 
-    client = OpenAIClient(api_key="test-key", model="gpt-4o-mini", transport_fn=fake_transport)
-    gen = AssistantLLMGenerator(openai_client=client)
+    client = GeminiClient(
+        api_key="test-key", model=DEFAULT_GEMINI_MODEL, transport_fn=fake_transport
+    )
+    gen = AssistantLLMGenerator(gemini_client=client)
     decision = AnswerabilityService().classify_and_assess(
         "Why is a consistent medication routine important?"
     )
@@ -52,14 +53,14 @@ def test_structured_assistant_generation_with_telemetry() -> None:
     )
     assert out.succeeded is True
     assert out.used_fallback is False
-    assert out.model == "gpt-4o-mini"
+    assert out.model == DEFAULT_GEMINI_MODEL
     assert out.prompt_version == ASSISTANT_PROMPT_VERSION
-    assert out.usage == {"prompt_tokens": 120, "completion_tokens": 40, "total_tokens": 160}
+    assert out.usage == {"prompt_tokens": 120, "candidates_tokens": 40, "total_tokens": 160}
     assert out.output is not None
     assert "consistent time" in out.output.answer
 
 
-def test_openai_timeout_retry_and_malformed_json_fallback() -> None:
+def test_gemini_timeout_retry_and_malformed_json_fallback() -> None:
     calls = 0
 
     def timeout_transport(_body: dict[str, object]) -> dict[str, object]:
@@ -67,8 +68,8 @@ def test_openai_timeout_retry_and_malformed_json_fallback() -> None:
         calls += 1
         raise httpx.ReadTimeout("timed out")
 
-    client = OpenAIClient(api_key="test-key", max_retries=1, transport_fn=timeout_transport)
-    gen = AssistantLLMGenerator(openai_client=client)
+    client = GeminiClient(api_key="test-key", max_retries=1, transport_fn=timeout_transport)
+    gen = AssistantLLMGenerator(gemini_client=client)
     decision = AnswerabilityService().classify_and_assess("What is hydration?")
     ctx = ContextBuilder().minimize(
         conversation_id="c2",
@@ -79,7 +80,7 @@ def test_openai_timeout_retry_and_malformed_json_fallback() -> None:
     out = gen.generate(question="What is hydration?", decision=decision, minimized_context=ctx)
     assert out.succeeded is False
     assert out.used_fallback is True
-    assert out.reason == "OPENAI_TIMEOUT"
+    assert out.reason == "GEMINI_TIMEOUT"
     assert calls == 2
 
     # Malformed JSON should NOT retry needlessly and should fall back cleanly
@@ -88,10 +89,10 @@ def test_openai_timeout_retry_and_malformed_json_fallback() -> None:
     def bad_json_transport(_body: dict[str, object]) -> dict[str, object]:
         nonlocal bad_calls
         bad_calls += 1
-        return {"choices": [{"message": {"content": "not json"}}]}
+        return {"text": "not json"}
 
-    bad_client = OpenAIClient(api_key="test-key", max_retries=1, transport_fn=bad_json_transport)
-    bad_out = AssistantLLMGenerator(openai_client=bad_client).generate(
+    bad_client = GeminiClient(api_key="test-key", max_retries=1, transport_fn=bad_json_transport)
+    bad_out = AssistantLLMGenerator(gemini_client=bad_client).generate(
         question="What is hydration?", decision=decision, minimized_context=ctx
     )
     assert bad_out.succeeded is False

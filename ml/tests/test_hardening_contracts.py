@@ -128,8 +128,10 @@ def test_monitoring_psi_calibration_openapi_and_env_example(tmp_path: Path) -> N
     ):
         assert path in schema["paths"], f"Missing {path} in OpenAPI schema"
 
-    # ml/.env.example contains no Neon/Redis secrets
+    # ml/.env.example uses Gemini config and contains no Neon/Redis/OpenAI secrets
     env_text = (Path(__file__).resolve().parents[1] / ".env.example").read_text(encoding="utf-8")
     assert "INTELLIGENCE_SERVICE_TOKEN" in env_text
-    assert "OPENAI_API_KEY" in env_text
+    assert "GEMINI_API_KEY" in env_text
+    assert "GEMINI_MODEL" in env_text
+    assert "OPENAI_API_KEY" not in env_text
     assert "postgres://" not in env_text.lower()

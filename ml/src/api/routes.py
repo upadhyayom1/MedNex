@@ -113,12 +113,12 @@ def ready(
     response: Response,
     x_request_id: str | None = Header(default=None, alias="X-Request-Id"),
 ) -> dict[str, object]:
-    """Readiness status for model registry, ruleset, catalog, and optional OpenAI client."""
+    """Readiness status for model registry, ruleset, catalog, and optional Gemini client."""
     req_id = _resolve_request_id(x_request_id)
     response.headers["X-Request-Id"] = req_id
     triage: TriageService = _get_triage_service(request)
     pred_service: PredictionApiService = _get_prediction_service(request)
-    llm_configured = bool(triage.openai_client and triage.openai_client.is_configured)
+    llm_configured = bool(triage.gemini_client and triage.gemini_client.is_configured)
     model_status = pred_service.model_status()
     return {
         "data": {
@@ -319,7 +319,7 @@ def generate_routine_tips_insights(
     response: Response,
     x_request_id: str | None = Header(default=None, alias="X-Request-Id"),
 ) -> RoutineTipsEnvelope:
-    """Generate personalized routine tips using OpenAI when enabled, with deterministic fallback."""
+    """Generate personalized routine tips using Gemini when enabled, with deterministic fallback."""
     started = time.perf_counter()
     req_id = _resolve_request_id(x_request_id, payload.requestId)
     request.state.request_id = req_id
@@ -354,7 +354,7 @@ def generate_symptom_risk_insights(
     response: Response,
     x_request_id: str | None = Header(default=None, alias="X-Request-Id"),
 ) -> SymptomRiskEnvelope:
-    """Analyze symptom trends with deterministic red-flag safety gating and optional OpenAI phrasing."""
+    """Analyze symptom trends with deterministic red-flag safety gating and optional Gemini phrasing."""
     started = time.perf_counter()
     req_id = _resolve_request_id(x_request_id, payload.requestId)
     request.state.request_id = req_id
@@ -390,7 +390,7 @@ def generate_weekly_insights(
     response: Response,
     x_request_id: str | None = Header(default=None, alias="X-Request-Id"),
 ) -> WeeklyInsightsEnvelope:
-    """Generate a weekly health summary using verified metrics, OpenAI when enabled, and deterministic fallback."""
+    """Generate a weekly health summary using verified metrics, Gemini when enabled, and deterministic fallback."""
     started = time.perf_counter()
     req_id = _resolve_request_id(x_request_id, payload.requestId)
     request.state.request_id = req_id

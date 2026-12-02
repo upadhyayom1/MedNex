@@ -22,7 +22,7 @@ from src.capsules.contracts import (
 from src.capsules.prompts import capsule_explain_v1
 from src.symptoms.constants import DEFAULT_MODEL_VERSION, SERVICE_VERSION
 from src.symptoms.contracts import ResponseMeta
-from src.symptoms.openai_client import OpenAIClient
+from src.symptoms.gemini_client import GeminiClient
 
 _CAPSULE_UNSAFE_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(
@@ -43,11 +43,11 @@ class CapsuleExplanationService:
 
     def __init__(
         self,
-        openai_client: OpenAIClient | None = None,
+        gemini_client: GeminiClient | None = None,
         *,
         enable_llm: bool = True,
     ) -> None:
-        self.openai_client = openai_client
+        self.gemini_client = gemini_client
         self.enable_llm = enable_llm
 
     @staticmethod
@@ -170,8 +170,8 @@ class CapsuleExplanationService:
             header_bits.append(f"({c.route.lower()})")
         header = " ".join(header_bits)
 
-        if self.enable_llm and self.openai_client is not None and self.openai_client.is_configured:
-            # Never transmit capsule DB IDs or PII to OpenAI
+        if self.enable_llm and self.gemini_client is not None and self.gemini_client.is_configured:
+            # Never transmit capsule DB IDs or PII to Gemini
             minimized_payload: dict[str, Any] = {
                 "instruction": capsule_explain_v1["user_template"],
                 "locale": req.locale,
@@ -187,7 +187,7 @@ class CapsuleExplanationService:
                 },
                 "verifiedFacts": verified_facts,
             }
-            res = self.openai_client.generate_json(
+            res = self.gemini_client.generate_json(
                 system_prompt=capsule_explain_v1["system"],
                 user_payload=minimized_payload,
                 response_model=CapsuleExplainLLMOutput,

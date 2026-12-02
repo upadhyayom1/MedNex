@@ -26,7 +26,7 @@ from src.symptoms.contracts import (
 )
 from src.symptoms.explanations_kb import EducationalKnowledgeBase
 from src.symptoms.normalization import NormalizationResult, normalize_symptom_entries
-from src.symptoms.openai_client import OpenAIClient, build_minimized_symptom_context
+from src.symptoms.gemini_client import GeminiClient, build_minimized_symptom_context
 from src.symptoms.safety_rules import RuleEvaluationOutcome, SafetyRules
 
 
@@ -110,13 +110,13 @@ class TriageService:
         catalog: SymptomCatalog | None = None,
         safety_rules: SafetyRules | None = None,
         knowledge_base: EducationalKnowledgeBase | None = None,
-        openai_client: OpenAIClient | None = None,
+        gemini_client: GeminiClient | None = None,
         enable_llm: bool = False,
     ) -> None:
         self.catalog = catalog or SymptomCatalog.from_json()
         self.safety_rules = safety_rules or SafetyRules.from_json()
         self.knowledge_base = knowledge_base or EducationalKnowledgeBase.from_json()
-        self.openai_client = openai_client
+        self.gemini_client = gemini_client
         self.enable_llm = enable_llm
 
     def normalize_symptoms(
@@ -271,11 +271,11 @@ class TriageService:
         # Safety precheck: NEVER delay EMERGENCY, URGENT, or UNCERTAIN on LLM calls
         if (
             self.enable_llm
-            and self.openai_client is not None
+            and self.gemini_client is not None
             and urgency in (UrgencyLevel.ROUTINE, UrgencyLevel.SELF_CARE)
         ):
             minimized = build_minimized_symptom_context(norm_result, rule_outcome, urgency)
-            llm_res = self.openai_client.generate_structured(minimized)
+            llm_res = self.gemini_client.generate_structured(minimized)
             if llm_res.succeeded and llm_res.payload is not None:
                 candidate = SymptomAssessmentData(
                     assessmentId=req.assessmentId,

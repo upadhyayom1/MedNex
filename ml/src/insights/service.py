@@ -1,9 +1,9 @@
 """Insight service for Weekly Health Insights, Symptom Risk, and Routine Tips.
 
 Combines deterministic metric verification and red-flag safety checks with
-optional structured OpenAI generation (`OpenAIClient.generate_json`) and
+optional structured Gemini generation (`GeminiClient.generate_json`) and
 post-generation safety validation (`SafetyService.postcheck`), always falling back
-deterministically when OpenAI is disabled, unconfigured, unavailable, or unsafe.
+deterministically when Gemini is disabled, unconfigured, unavailable, or unsafe.
 """
 
 from __future__ import annotations
@@ -44,7 +44,7 @@ from src.symptoms.constants import (
     URGENCY_PRECEDENCE,
     UrgencyLevel,
 )
-from src.symptoms.openai_client import OpenAIClient
+from src.symptoms.gemini_client import GeminiClient
 from src.symptoms.safety_rules import SafetyRules
 
 _DEFAULT_UNCERTAINTY = (
@@ -63,12 +63,12 @@ class InsightService:
 
     def __init__(
         self,
-        openai_client: OpenAIClient | None = None,
+        gemini_client: GeminiClient | None = None,
         *,
         enable_llm: bool = True,
         safety_rules: SafetyRules | None = None,
     ) -> None:
-        self.openai_client = openai_client
+        self.gemini_client = gemini_client
         self.enable_llm = enable_llm
         self.safety_rules = safety_rules or SafetyRules.from_json()
 
@@ -121,7 +121,7 @@ class InsightService:
             for key in ("insightsEnabled", "aiInsightsEnabled", "healthInsights", "enabled"):
                 if consent_flags.get(key) is False:
                     return False
-        return bool(self.enable_llm and self.openai_client is not None and self.openai_client.is_configured)
+        return bool(self.enable_llm and self.gemini_client is not None and self.gemini_client.is_configured)
 
     def _detect_symptom_red_flags(
         self,
@@ -264,7 +264,7 @@ class InsightService:
     def generate_weekly(
         self, request: WeeklyInsightsRequest, request_id: str
     ) -> WeeklyInsightsEnvelope:
-        """Generate a weekly health summary using OpenAI when available, else deterministic fallback."""
+        """Generate a weekly health summary using Gemini when available, else deterministic fallback."""
         self.validate_period(request)
         adherence = self.verify_metrics(request)
         facts = self.select_facts(request, adherence)
@@ -275,7 +275,7 @@ class InsightService:
         now = datetime.now(timezone.utc)
 
         if self._is_llm_available(request.consentFlags):
-            assert self.openai_client is not None
+            assert self.gemini_client is not None
             llm_payload = {
                 "instruction": weekly_insights_v1["user_template"],
                 "facts": facts,
@@ -284,7 +284,7 @@ class InsightService:
                 "topReminderPatterns": request.topReminderPatterns[:10],
                 "deterministicUrgentFlag": det_urgent,
             }
-            res = self.openai_client.generate_json(
+            res = self.gemini_client.generate_json(
                 system_prompt=weekly_insights_v1["system"],
                 user_payload=llm_payload,
                 response_model=WeeklyInsightsLLMOutput,
@@ -386,14 +386,14 @@ class InsightService:
     def symptom_risk(
         self, request: SymptomRiskRequest, request_id: str
     ) -> SymptomRiskEnvelope:
-        """Analyze recurring symptom trends with deterministic red-flag gating and optional OpenAI phrasing."""
+        """Analyze recurring symptom trends with deterministic red-flag gating and optional Gemini phrasing."""
         self.validate_period(request)
         trends = request.combined_trends
         det_urgent, det_urgency = self._detect_symptom_red_flags(trends)
         now = datetime.now(timezone.utc)
 
         if self._is_llm_available():
-            assert self.openai_client is not None
+            assert self.gemini_client is not None
             llm_payload = {
                 "instruction": symptom_risk_v1["user_template"],
                 "symptomTrends": trends[:20],
@@ -401,7 +401,7 @@ class InsightService:
                 "deterministicUrgentFlag": det_urgent,
                 "deterministicUrgency": det_urgency.value,
             }
-            res = self.openai_client.generate_json(
+            res = self.gemini_client.generate_json(
                 system_prompt=symptom_risk_v1["system"],
                 user_payload=llm_payload,
                 response_model=SymptomRiskLLMOutput,
@@ -481,12 +481,12 @@ class InsightService:
     def routine_tips(
         self, request: RoutineTipsRequest, request_id: str
     ) -> RoutineTipsEnvelope:
-        """Generate practical routine and reminder tips with optional OpenAI generation and deterministic fallback."""
+        """Generate practical routine and reminder tips with optional Gemini generation and deterministic fallback."""
         self.validate_period(request)
         now = datetime.now(timezone.utc)
 
         if self._is_llm_available():
-            assert self.openai_client is not None
+            assert self.gemini_client is not None
             llm_payload = {
                 "instruction": routine_tips_v1["user_template"],
                 "dailyAdherence": request.dailyAdherence[:14],
@@ -495,7 +495,7 @@ class InsightService:
                 "adherence30dPct": request.adherence30dPct,
                 "peakMissHours": request.peakMissHours[:5],
             }
-            res = self.openai_client.generate_json(
+            res = self.gemini_client.generate_json(
                 system_prompt=routine_tips_v1["system"],
                 user_payload=llm_payload,
                 response_model=RoutineTipsLLMOutput,

@@ -20,7 +20,7 @@ from src.predictions.service import PredictionApiService
 from src.symptoms.constants import ErrorCode
 from src.symptoms.contracts import ErrorDetail, ErrorEnvelope
 from src.symptoms.exceptions import SymptomServiceError
-from src.symptoms.openai_client import OpenAIClient
+from src.symptoms.gemini_client import GeminiClient
 from src.symptoms.triage import TriageService
 
 
@@ -172,20 +172,23 @@ def create_app(
     app.state.service_token = settings.service_token
     app.state.max_request_bytes = settings.max_request_bytes
     app.state.metrics = metrics
+    shared_gemini_client = (
+        GeminiClient(model=settings.gemini_model) if llm_enabled else None
+    )
     app.state.triage_service = triage_service or TriageService(
-        openai_client=OpenAIClient() if llm_enabled else None,
+        gemini_client=shared_gemini_client,
         enable_llm=llm_enabled,
     )
     app.state.assistant_service = assistant_service or AssistantService(
-        openai_client=OpenAIClient() if llm_enabled else None,
+        gemini_client=shared_gemini_client,
         enable_llm=llm_enabled,
     )
     app.state.insight_service = insight_service or InsightService(
-        openai_client=OpenAIClient() if llm_enabled else None,
+        gemini_client=shared_gemini_client,
         enable_llm=llm_enabled,
     )
     app.state.capsule_service = capsule_service or CapsuleExplanationService(
-        openai_client=OpenAIClient() if llm_enabled else None,
+        gemini_client=shared_gemini_client,
         enable_llm=llm_enabled,
     )
     app.state.prediction_api_service = prediction_api_service or PredictionApiService()

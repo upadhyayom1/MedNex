@@ -8,7 +8,6 @@ export interface User {
   role: UserRole;
   timezone: string;
   avatarUrl?: string;
-  healthStatus: 'OPTIMAL' | 'ATTENTION_NEEDED' | 'CRITICAL';
   notificationPreferences: {
     email: boolean;
     push: boolean;
@@ -162,10 +161,6 @@ export interface DoctorProfile {
   clinicName: string;
   location: string;
   verified: boolean;
-  bio: string;
-  experienceYears?: number;
-  rating?: number;
-  availableSlots: string[];
   avatarInitials: string;
 }
 

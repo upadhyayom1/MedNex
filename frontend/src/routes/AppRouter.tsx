@@ -253,22 +253,6 @@ export const AppRouter: React.FC = () => {
             }
           />
           <Route
-            path="/admin/verifications"
-            element={
-              <ProtectedRoute roles={['HEALTH_ADMIN']}>
-                <AdminUsersPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/jobs"
-            element={
-              <ProtectedRoute roles={['HEALTH_ADMIN']}>
-                <AdminDashboardPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
             path="/admin/audit"
             element={
               <ProtectedRoute roles={['HEALTH_ADMIN']}>

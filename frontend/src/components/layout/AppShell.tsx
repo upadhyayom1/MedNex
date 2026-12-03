@@ -9,7 +9,6 @@ import {
   CalendarClock,
   ChevronDown,
   Clock,
-  FileCheck2,
   HeartPulse,
   Hospital,
   LayoutDashboard,
@@ -18,7 +17,6 @@ import {
   Pill,
   Plus,
   Search,
-  ServerCog,
   Settings,
   ShieldAlert,
   ShieldCheck,
@@ -88,8 +86,6 @@ const DOCTOR_LINKS: NavDestination[] = [
 const ADMIN_LINKS: NavDestination[] = [
   { label: 'Admin Console', to: '/admin/dashboard', icon: ShieldCheck },
   { label: 'User Management', to: '/admin/users', icon: Users },
-  { label: 'Verifications', to: '/admin/verifications', icon: FileCheck2 },
-  { label: 'System Jobs', to: '/admin/jobs', icon: ServerCog },
   { label: 'Audit Logs', to: '/admin/audit', icon: ShieldAlert },
 ];
 
